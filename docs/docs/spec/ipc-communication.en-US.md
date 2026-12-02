@@ -8,7 +8,9 @@ group:
 
 # Two-Way IPC Communication Between Main and Renderer Processes
 
-JadeView 2.0 provides a two-way IPC communication mechanism between the main process and the renderer process, built on a custom protocol. The renderer process exchanges data efficiently with the main process (C/C++) code through `jade.invoke` / `jade.on`.
+JadeView 3.0 provides a two-way IPC communication mechanism between the main process and the renderer process, built on a custom protocol. The renderer process exchanges data efficiently with the main process (C/C++) code through `jade.invoke` / `jade.on`.
+
+> In JadeView 3.0, both the first parameter of a `register_ipc_handler` callback and the first parameter of `send_ipc_message` are the **`webview_id`** (not the Window ID).
 
 :::info{title="Terminology Reference (Consistent with Electron)"}
 JadeView uses the same process-model terminology as Electron:
@@ -56,8 +58,8 @@ const data = await jade.invoke('heavy-task', payload, { timeout: 10000 });
 #include "JadeView.h"
 
 // IPC callback: handles the renderer process's jade.invoke('get-config', ...)
-const char* get_config_callback(uint32_t window_id, const char* event_data) {
-    printf("Received get-config, window: %u, data: %s\n", window_id, event_data);
+const char* get_config_callback(uint32_t webview_id, const char* event_data) {
+    printf("Received get-config, WebView: %u, data: %s\n", webview_id, event_data);
 
     // Processing logic...
     // Return the result to the renderer process (must be allocated with jade_text_create)
@@ -65,8 +67,9 @@ const char* get_config_callback(uint32_t window_id, const char* event_data) {
 }
 
 // Register in app-ready
-const char* app_ready_callback(uint32_t window_id, const char* event_data) {
-    if (window_id == 1) {  // window_id==1 means success; event_data is JSON, and on failure (window_id==0) it is a plain-text error code
+const char* app_ready_callback(uint32_t source_id, const char* event_data) {
+    (void)source_id;
+    if (event_data && strstr(event_data, "\"ok\":true")) {
         // Register the IPC handler
         register_ipc_handler("get-config", get_config_callback);
 
@@ -88,8 +91,8 @@ The return value of the `register_ipc_handler` callback must be allocated with `
 
 ```c
 // Push an event to the renderer process
-void notify_frontend(uint32_t window_id) {
-    send_ipc_message(window_id, "data-update",
+void notify_frontend(uint32_t webview_id) {
+    send_ipc_message(webview_id, "data-update",
         "{\"status\":\"ok\",\"timestamp\":123456}");
 }
 ```
@@ -145,36 +148,38 @@ document.getElementById('btn').onclick = async () => {
 #include "JadeView.h"
 
 // Handle get-config
-const char* get_config_callback(uint32_t window_id, const char* event_data) {
-    return jade_text_create("{\"theme\":\"dark\",\"version\":\"2.1\"}");
+const char* get_config_callback(uint32_t webview_id, const char* event_data) {
+    (void)webview_id;
+    (void)event_data;
+    return jade_text_create("{\"theme\":\"dark\",\"version\":\"3.0\"}");
 }
 
 // Handle do-action
-const char* do_action_callback(uint32_t window_id, const char* event_data) {
+const char* do_action_callback(uint32_t webview_id, const char* event_data) {
     printf("do-action received: %s\n", event_data);
 
     // After processing, push the result to the renderer process
-    send_ipc_message(window_id, "data-update",
+    send_ipc_message(webview_id, "data-update",
         "{\"status\":\"saved\"}");
 
     return jade_text_create("{\"ok\":true}");
 }
 
-const char* app_ready_callback(uint32_t window_id, const char* event_data) {
-    if (window_id == 1) {  // window_id==1 means success; event_data is JSON, and on failure (window_id==0) it is a plain-text error code
+const char* app_ready_callback(uint32_t source_id, const char* event_data) {
+    (void)source_id;
+    if (event_data && strstr(event_data, "\"ok\":true")) {
         // Register the IPC handlers
         register_ipc_handler("get-config", get_config_callback);
         register_ipc_handler("do-action", do_action_callback);
 
         // Create the window
-        WebViewWindowOptions options = {
-            .title = "IPC Example",
-            .width = 800,
-            .height = 600,
-            .frame_style = "normal"
-        };
+        WebViewWindowOptions options;
+        window_options_default(&options, sizeof(options));
+        options.title = "IPC Example";
+        options.width = 800;
+        options.height = 600;
 
-        create_webview_window("https://example.com", 0, &options, NULL);
+        create_webview_window("https://example.com", 0, &options, NULL, NULL);
     }
     return NULL;
 }
@@ -215,4 +220,4 @@ int main() {
 3. Keep a single Control-channel message within 64KB (`IPC_INLINE_MAX_BYTES`); larger payloads should be sent in chunks over the Bulk channel (256KB per chunk by default)
 4. The renderer process API is only available on pages loaded via the JadeView protocol (`set_protocol_service_path` or JAPK)
 
-> Detailed API reference: [Frontend Communication API](/en-US/docs/api/javascript-api) | [IPC Communication API](/en-US/docs/api/ipc-api) | [Event Types](/en-US/docs/api/event-types)
+> Detailed API reference: [Frontend Communication API](/en-US/docs/v3api/frontend/javascript-api) | [IPC Communication API](/en-US/docs/v3api/messaging/ipc-api) | [Event Types](/en-US/docs/v3api/messaging/event-types)

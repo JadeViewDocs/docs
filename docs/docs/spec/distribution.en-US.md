@@ -42,7 +42,7 @@ JAPK is JadeView's dedicated format for packaging frontend resources, bundling H
 | JadePack obfuscated package | 3-layer reversible transform (XOR + byte permutation + bit rotation), non-plaintext | Distribution with basic protection |
 | JadePack signed package | Ed25519 signature + AES-256-GCM encryption | Production environments, commercial distribution |
 
-For detailed information, see [JAPK Resource Package Format](/en-US/docs/api/japk).
+For detailed information, see [JAPK Resource Package Format](/en-US/docs/v3api/resources/japk).
 
 ---
 
@@ -62,7 +62,7 @@ Provides a complete security solution combining Ed25519 signatures and AES-256-G
 - **Forgery protection**: Only those holding the private key can build a verifiable signed package
 - **Rollback protection**: Once a public key is set, a failed signed-package load will not fall back to the obfuscated-package logic
 
-Signed packages are recommended for production environments. For details, see [JadePack Build Tool](/en-US/docs/api/jadepack).
+Signed packages are recommended for production environments. For details, see [JadePack Build Tool](/en-US/docs/v3api/resources/jadepack).
 
 ---
 
@@ -86,12 +86,12 @@ JadeView_init(1, NULL, NULL, "MyApp", "com.example.app", 0);
 int rc = JadeView_load_from_bytes(japk_data, data_size);
 
 // 3. Get the protocol URL and create a window
-char url_buffer[256];
+char url_buffer[512];
 set_protocol_service_path("", url_buffer, sizeof(url_buffer), 0);  // 4th arg hot_reload: 0 = disabled, 1 = enabled
-create_webview_window(url_buffer, 0, &options, NULL);
+create_webview_window(url_buffer, 0, &options, NULL, NULL);
 ```
 
-For the full API documentation, see [Loading from Memory](/en-US/docs/api/japk-load-memory).
+For the full API documentation, see [Loading from Memory](/en-US/docs/v3api/resources/japk-load-memory).
 
 ---
 

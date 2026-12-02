@@ -42,7 +42,7 @@ JAPK 是 JadeView 专属的前端资源打包格式，将 HTML、CSS、JavaScrip
 | JadePack 混淆包 | 3 层可逆变换（XOR + 字节置换 + 位旋转），非明文 | 基础保护的分发 |
 | JadePack 签名包 | Ed25519 签名 + AES-256-GCM 加密 | 生产环境、商业分发 |
 
-详细说明见 [JAPK 资源包格式](/docs/api/japk)。
+详细说明见 [JAPK 资源包格式](/docs/v3api/resources/japk)。
 
 ---
 
@@ -62,7 +62,7 @@ JAPK 是 JadeView 专属的前端资源打包格式，将 HTML、CSS、JavaScrip
 - **防伪造**：只有持有私钥的人才能构建可验证的签名包
 - **防回退**：设置公钥后，签名包加载失败不会回退到混淆包逻辑
 
-生产环境推荐使用签名包。详见 [JadePack 构建工具](/docs/api/jadepack)。
+生产环境推荐使用签名包。详见 [JadePack 构建工具](/docs/v3api/resources/jadepack)。
 
 ---
 
@@ -86,12 +86,12 @@ JadeView_init(1, NULL, NULL, "MyApp", "com.example.app", 0);
 int rc = JadeView_load_from_bytes(japk_data, data_size);
 
 // 3. 获取协议 URL 并创建窗口
-char url_buffer[256];
+char url_buffer[512];
 set_protocol_service_path("", url_buffer, sizeof(url_buffer), 0);  // 第 4 参 hot_reload: 0=禁用, 1=启用
-create_webview_window(url_buffer, 0, &options, NULL);
+create_webview_window(url_buffer, 0, &options, NULL, NULL);
 ```
 
-完整 API 说明见 [从内存载入](/docs/api/japk-load-memory)。
+完整 API 说明见 [从内存载入](/docs/v3api/resources/japk-load-memory)。
 
 ---
 

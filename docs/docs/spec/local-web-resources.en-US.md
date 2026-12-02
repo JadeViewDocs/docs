@@ -28,24 +28,33 @@ JadeView registers a custom protocol handler via `set_protocol_service_path`, ma
 #include <string.h>
 #include "JadeView.h"
 
-// Window control IPC callbacks
-const char* minimize_callback(uint32_t window_id, const char* event_data) {
-    minimize_window(window_id);
+static uint32_t g_window_id = 0;
+
+// Window control IPC callbacks (first argument in v3 is webview_id)
+const char* minimize_callback(uint32_t webview_id, const char* event_data) {
+    (void)webview_id;
+    (void)event_data;
+    if (g_window_id) minimize_window(g_window_id);
     return jade_text_create("{\"ok\":true}");
 }
 
-const char* maximize_callback(uint32_t window_id, const char* event_data) {
-    toggle_maximize_window(window_id);
+const char* maximize_callback(uint32_t webview_id, const char* event_data) {
+    (void)webview_id;
+    (void)event_data;
+    if (g_window_id) toggle_maximize_window(g_window_id);
     return jade_text_create("{\"ok\":true}");
 }
 
-const char* close_callback(uint32_t window_id, const char* event_data) {
-    close_window(window_id);
+const char* close_callback(uint32_t webview_id, const char* event_data) {
+    (void)webview_id;
+    (void)event_data;
+    if (g_window_id) close_window(g_window_id);
     return jade_text_create("{\"ok\":true}");
 }
 
-const char* app_ready_callback(uint32_t window_id, const char* event_data) {
-    if (window_id == 1) {  // window_id==1 means success; event_data is JSON, and on failure (window_id==0) it is a plain-text error code
+const char* app_ready_callback(uint32_t source_id, const char* event_data) {
+    (void)source_id;
+    if (event_data && strstr(event_data, "\"ok\":true")) {
         printf("JadeView is ready\n");
 
         // Register window control commands
@@ -54,7 +63,7 @@ const char* app_ready_callback(uint32_t window_id, const char* event_data) {
         register_ipc_handler("close-window", close_callback);
 
         // Set up the local protocol service —— map the ./web directory to JADE://com.example.myapp
-        char url_buffer[256];
+        char url_buffer[512];
         int result = set_protocol_service_path(
             "./web",              // local resource directory
             url_buffer,           // output protocol URL buffer
@@ -64,17 +73,16 @@ const char* app_ready_callback(uint32_t window_id, const char* event_data) {
 
         if (result == 1) {
             printf("Protocol URL: %s\n", url_buffer);
-            // url_buffer content looks like: JADE://com.example.myapp
 
-            WebViewWindowOptions options = {
-                .title = "Local Resource Example",
-                .width = 800,
-                .height = 600,
-                .resizable = 1,
-                .frame_style = "normal"
-            };
+            WebViewWindowOptions options;
+            window_options_default(&options, sizeof(options));
+            options.title = "Local Resource Example";
+            options.width = 800;
+            options.height = 600;
+            options.resizable = 1;
+            options.noframe = 1;
 
-            create_webview_window(url_buffer, 0, &options, NULL);
+            g_window_id = create_webview_window(url_buffer, 0, &options, NULL, NULL);
         } else {
             printf("Failed to set up protocol service\n");
         }
@@ -138,7 +146,6 @@ Create a `web` folder and an `index.html` in your project directory:
             align-items: center;
             justify-content: space-between;
             padding-left: 12px;
-            -webkit-app-region: drag;
             user-select: none;
         }
         .titlebar-controls {
@@ -146,7 +153,6 @@ Create a `web` folder and an `index.html` in your project directory:
             height: 100%;
         }
         .titlebar-btn {
-            -webkit-app-region: no-drag;
             width: 46px;
             height: 100%;
             border: none;
@@ -175,9 +181,9 @@ Create a `web` folder and an `index.html` in your project directory:
     </style>
 </head>
 <body>
-    <div class="titlebar">
+    <div class="titlebar" jade-region-drag>
         <span>Local Resource Example</span>
-        <div class="titlebar-controls">
+        <div class="titlebar-controls" jade-region-no-drag>
             <button class="titlebar-btn" id="minBtn">─</button>
             <button class="titlebar-btn" id="maxBtn">□</button>
             <button class="titlebar-btn close" id="closeBtn">✕</button>
@@ -257,23 +263,22 @@ In addition to local directories, `set_protocol_service_path` also supports JAPK
 
 ```c
 // Load a JAPK file
-char url_buffer[256];
+char url_buffer[512];
 set_protocol_service_path("app.japk", url_buffer, sizeof(url_buffer), 0);
-// url_buffer → JADE://com.example.myapp
-create_webview_window(url_buffer, 0, &options, NULL);
+create_webview_window(url_buffer, 0, &options, NULL, NULL);
 ```
 
 Communication inside a JAPK also uses `jade.invoke` / `jade.on`, with no additional configuration required.
 
-> More information: [JAPK Resource Bundle](/en-US/docs/api/japk) | [Loading from Memory](/en-US/docs/api/japk-load-memory)
+> More information: [JAPK Resource Bundle](/en-US/docs/v3api/resources/japk) | [Loading from Memory](/en-US/docs/v3api/resources/japk-load-memory)
 
 ---
 
 ## Notes
 
 1. **Not an HTTP server**: `JADE://{app_signature}` does not listen on any port and cannot be accessed by external browsers
-2. **`jade.invoke` requires a CORS whitelist** (v2.1+): if the page is not loaded through the protocol service, you must set the allowed origins in `WebViewSettings.cors_whitelist`
+2. **`jade.invoke` requires a CORS allowlist**: if the page is not loaded through the protocol service, set the allowed origins in `WebViewSettings.cors_allowed_origins`
 3. **`app_signature` determines the domain**: the protocol URL domain is taken from the `app_signature` parameter of `JadeView_init` (lowercased), not from `app_name`
-4. **Page path mapping**: `JADE://com.example.myapp/css/style.css` → `./web/css/style.css`
+4. **Page path mapping**: `./web/css/style.css` maps to `/css/style.css`
 
-> Detailed API: [Core API - Local Protocol Service](/en-US/docs/api#本地协议服务) | [Frontend Communication API](/en-US/docs/api/javascript-api)
+> Detailed API: [Local Protocol Service API](/en-US/docs/v3api/resources/local-server-api) | [Frontend Communication API](/en-US/docs/v3api/frontend/javascript-api)

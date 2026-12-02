@@ -21,8 +21,8 @@ const zh = {
     },
     docsSections: {
       spec: { title: '文档指南', desc: '入门教程、核心设计原理与程序发行行为。' },
-      api: { title: 'API', desc: '窗口、WebView、IPC、原生 UI 等完整 C API 参考。' },
-      v3api: { title: 'v3 API（测试版）', desc: 'JadeView 3.0 独立 API 文档，与 v2 不兼容。' },
+      v3api: { title: 'v3 API', desc: 'JadeView 3.0 独立 API 文档，与 v2 不兼容。' },
+      api: { title: 'v2 API', desc: '窗口、WebView、IPC、原生 UI 等完整 C API 参考。' },
     },
     download: { title: 'SDK 下载中心', desc: '获取各端 SDK 安装包与历史版本' },
     products: {
@@ -35,7 +35,7 @@ const zh = {
   // 首页 HomeExtra
   home: {
     v3: {
-      badge: '全新版本 · 测试版',
+      badge: '全新版本',
       title: 'JadeView 3.0',
       desc: '对象模型重新设计：窗口与页面各自独立，原生右键菜单、原生标题栏自定义、只读 JAPK 挂载，桌面应用开发更直接。',
       cta: '看看改了什么',
@@ -363,8 +363,8 @@ const en: typeof zh = {
     },
     docsSections: {
       spec: { title: 'Guide', desc: 'Getting-started tutorials, core design principles and release behavior.' },
-      api: { title: 'API', desc: 'Complete C API reference: windows, WebView, IPC, native UI and more.' },
-      v3api: { title: 'v3 API (Preview)', desc: 'Standalone JadeView 3.0 API reference; not compatible with v2.' },
+      v3api: { title: 'v3 API', desc: 'Standalone JadeView 3.0 API reference; not compatible with v2.' },
+      api: { title: 'v2 API', desc: 'Complete C API reference: windows, WebView, IPC, native UI and more.' },
     },
     download: { title: 'SDK Download Center', desc: 'Get SDK installers and past versions for every platform' },
     products: {
@@ -376,7 +376,7 @@ const en: typeof zh = {
   },
   home: {
     v3: {
-      badge: 'New major version · Preview',
+      badge: 'New major version',
       title: 'JadeView 3.0',
       desc: 'A redesigned object model: windows and pages are separate objects, with native context menus, native title bar styling and read-only JAPK mounts for more direct desktop development.',
       cta: 'Explore v3 docs',

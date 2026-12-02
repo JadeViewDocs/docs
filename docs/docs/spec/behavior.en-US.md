@@ -173,7 +173,7 @@ The 2.4 SharedBuffer path is particularly useful for large host-to-renderer mess
 - bulk processing results;
 - multi-window applications that need lower private-memory pressure.
 
-See [IPC Communication API](/docs/api/ipc-api) for interface definitions, threading rules, and return-value semantics.
+See [IPC Communication API](/en-US/docs/v3api/messaging/ipc-api) for interface definitions, threading rules, and return-value semantics.
 
 ## `jade.invoke` Small-Request/Large-Response Performance
 

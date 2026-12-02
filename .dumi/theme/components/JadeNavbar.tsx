@@ -50,20 +50,18 @@ const DOCS_SECTIONS = [
     iconBg: '#F97316',
   },
   {
-    key: 'api' as const,
-    link: '/docs/api',
-    icon: <Code2 size={18} />,
-    grad: 'linear-gradient(135deg, rgba(251,191,36,0.22), rgba(234,88,12,0.10))',
-    iconBg: 'linear-gradient(135deg, #FBBF24, #EA580C)',
-  },
-  {
-    // v3 是独立文档（测试版）：与 v2 的 orange/amber 区分开，用冷色表示「预览」；
-    // 图标与侧边栏 v3 分区同款（FlaskConical）。
     key: 'v3api' as const,
     link: '/docs/v3api',
     icon: <FlaskConical size={18} />,
     grad: 'linear-gradient(135deg, rgba(56,189,248,0.22), rgba(14,165,233,0.05))',
     iconBg: 'linear-gradient(135deg, #38BDF8, #0EA5E9)',
+  },
+  {
+    key: 'api' as const,
+    link: '/docs/api',
+    icon: <Code2 size={18} />,
+    grad: 'linear-gradient(135deg, rgba(251,191,36,0.22), rgba(234,88,12,0.10))',
+    iconBg: 'linear-gradient(135deg, #FBBF24, #EA580C)',
   },
 ];
 

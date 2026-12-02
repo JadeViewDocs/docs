@@ -173,7 +173,7 @@ CPU 百分比为 Python 宿主和 WebView2 子进程的合计值，`100%` 约等
 - 批量数据处理结果传输
 - 需要控制私有内存峰值的多窗口应用
 
-接口定义、线程与返回值约定见 [IPC 通信 API](/docs/api/ipc-api)。
+接口定义、线程与返回值约定见 [IPC 通信 API](/docs/v3api/messaging/ipc-api)。
 
 ## `jade.invoke` 小请求/大响应性能
 

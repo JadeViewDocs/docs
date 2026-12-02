@@ -74,9 +74,8 @@ export default memo(function JadeBurger() {
         // 把该分区目录树嵌成第 3 级（与 SDKs 一致、层次分明），而非把目录树与分区切换平铺成同级。
         const secs = [
           { seg: 'spec', title: '文档指南' },
-          { seg: 'api', title: 'API' },
-          // v3 是独立文档（测试版），单独占一个分区，不并入 /docs/api。
           { seg: 'v3api', title: 'v3 API' },
+          { seg: 'api', title: 'v2 API' },
         ];
         const children = secs.map((s) => {
           const to = `/docs/${s.seg}`;

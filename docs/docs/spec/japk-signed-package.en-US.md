@@ -239,7 +239,7 @@ static const char* JADEVIEW_CALL on_all_windows_closed(
 }
 
 static const char* JADEVIEW_CALL on_app_ready(
-    uint32_t window_id,
+    uint32_t source_id,
     const char* event_data
 ) {
     size_t japk_size = 0;
@@ -247,7 +247,8 @@ static const char* JADEVIEW_CALL on_app_ready(
     char protocol_url[512] = {0};
     int32_t result = 0;
 
-    if (window_id != 1) {
+    (void)source_id;
+    if (!event_data || !strstr(event_data, "\"ok\":true")) {
         fprintf(stderr, "JadeView init failed: %s\n", event_data ? event_data : "unknown");
         return NULL;
     }
@@ -278,12 +279,12 @@ static const char* JADEVIEW_CALL on_app_ready(
         return NULL;
     }
 
-    WebViewWindowOptions options = {0};
+    WebViewWindowOptions options;
+    window_options_default(&options, sizeof(options));
     options.title = "Example Product";
     options.width = 1024;
     options.height = 720;
     options.resizable = 1;
-    options.frame_style = "normal";
     options.background_color = "#FFFFFFFF";
     options.theme = "System";
     options.maximizable = 1;
@@ -291,9 +292,12 @@ static const char* JADEVIEW_CALL on_app_ready(
     options.x = -1;
     options.y = -1;
     options.focus = 1;
-    options.auto_save_state = 1;
 
-    if (create_webview_window(protocol_url, 0, &options, NULL) == 0) {
+    JadeWindowFeatures features;
+    window_features_default(&features, sizeof(features));
+    features.auto_save_state = 1;
+
+    if (create_webview_window(protocol_url, 0, &options, NULL, &features) == 0) {
         fprintf(stderr, "Cannot create WebView window\n");
     }
 

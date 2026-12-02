@@ -28,24 +28,33 @@ JadeView 通过 `set_protocol_service_path` 注册自定义协议处理器，将
 #include <string.h>
 #include "JadeView.h"
 
-// 窗口控制 IPC 回调
-const char* minimize_callback(uint32_t window_id, const char* event_data) {
-    minimize_window(window_id);
+static uint32_t g_window_id = 0;
+
+// 窗口控制 IPC 回调（v3 中第一个参数为 webview_id）
+const char* minimize_callback(uint32_t webview_id, const char* event_data) {
+    (void)webview_id;
+    (void)event_data;
+    if (g_window_id) minimize_window(g_window_id);
     return jade_text_create("{\"ok\":true}");
 }
 
-const char* maximize_callback(uint32_t window_id, const char* event_data) {
-    toggle_maximize_window(window_id);
+const char* maximize_callback(uint32_t webview_id, const char* event_data) {
+    (void)webview_id;
+    (void)event_data;
+    if (g_window_id) toggle_maximize_window(g_window_id);
     return jade_text_create("{\"ok\":true}");
 }
 
-const char* close_callback(uint32_t window_id, const char* event_data) {
-    close_window(window_id);
+const char* close_callback(uint32_t webview_id, const char* event_data) {
+    (void)webview_id;
+    (void)event_data;
+    if (g_window_id) close_window(g_window_id);
     return jade_text_create("{\"ok\":true}");
 }
 
-const char* app_ready_callback(uint32_t window_id, const char* event_data) {
-    if (window_id == 1) {  // window_id==1 即成功；event_data 为 JSON，失败时（window_id==0）为纯文本错误码
+const char* app_ready_callback(uint32_t source_id, const char* event_data) {
+    (void)source_id;
+    if (event_data && strstr(event_data, "\"ok\":true")) {
         printf("JadeView 准备就绪\n");
 
         // 注册窗口控制命令
@@ -54,7 +63,7 @@ const char* app_ready_callback(uint32_t window_id, const char* event_data) {
         register_ipc_handler("close-window", close_callback);
 
         // 设置本地协议服务 —— 将 ./web 目录映射到 JADE://com.example.myapp
-        char url_buffer[256];
+        char url_buffer[512];
         int result = set_protocol_service_path(
             "./web",              // 本地资源目录
             url_buffer,           // 输出协议 URL 缓冲区
@@ -64,17 +73,17 @@ const char* app_ready_callback(uint32_t window_id, const char* event_data) {
 
         if (result == 1) {
             printf("协议 URL: %s\n", url_buffer);
-            // url_buffer 内容类似: JADE://com.example.myapp
+            // Windows 下类似: https://jade.com.example.myapp.v
 
-            WebViewWindowOptions options = {
-                .title = "本地资源示例",
-                .width = 800,
-                .height = 600,
-                .resizable = 1,
-                .frame_style = "normal"
-            };
+            WebViewWindowOptions options;
+            window_options_default(&options, sizeof(options));
+            options.title = "本地资源示例";
+            options.width = 800;
+            options.height = 600;
+            options.resizable = 1;
+            options.noframe = 1;
 
-            create_webview_window(url_buffer, 0, &options, NULL);
+            g_window_id = create_webview_window(url_buffer, 0, &options, NULL, NULL);
         } else {
             printf("协议服务设置失败\n");
         }
@@ -138,7 +147,6 @@ int main() {
             align-items: center;
             justify-content: space-between;
             padding-left: 12px;
-            -webkit-app-region: drag;
             user-select: none;
         }
         .titlebar-controls {
@@ -146,7 +154,6 @@ int main() {
             height: 100%;
         }
         .titlebar-btn {
-            -webkit-app-region: no-drag;
             width: 46px;
             height: 100%;
             border: none;
@@ -175,9 +182,9 @@ int main() {
     </style>
 </head>
 <body>
-    <div class="titlebar">
+    <div class="titlebar" jade-region-drag>
         <span>本地资源示例</span>
-        <div class="titlebar-controls">
+        <div class="titlebar-controls" jade-region-no-drag>
             <button class="titlebar-btn" id="minBtn">─</button>
             <button class="titlebar-btn" id="maxBtn">□</button>
             <button class="titlebar-btn close" id="closeBtn">✕</button>
@@ -257,23 +264,22 @@ JadeView 自动根据扩展名设置正确的 MIME 类型，无需手动配置�
 
 ```c
 // 加载 JAPK 文件
-char url_buffer[256];
+char url_buffer[512];
 set_protocol_service_path("app.japk", url_buffer, sizeof(url_buffer), 0);
-// url_buffer → JADE://com.example.myapp
-create_webview_window(url_buffer, 0, &options, NULL);
+create_webview_window(url_buffer, 0, &options, NULL, NULL);
 ```
 
 JAPK 内同样使用 `jade.invoke` / `jade.on` 通信，无需额外配置。
 
-> 更多信息：[JAPK 资源包](/docs/api/japk) | [从内存载入](/docs/api/japk-load-memory)
+> 更多信息：[JAPK 资源包](/docs/v3api/resources/japk) | [从内存载入](/docs/v3api/resources/japk-load-memory)
 
 ---
 
 ## 注意事项
 
 1. **不是 HTTP 服务器**：`JADE://{app_signature}` 不监听端口，外部浏览器无法访问
-2. **`jade.invoke` 需要 CORS 白名单**（v2.1+）：如果页面不是通过协议服务加载的，需在 `WebViewSettings.cors_whitelist` 中设置允许的来源
+2. **`jade.invoke` 需要 CORS 白名单**：如果页面不是通过协议服务加载的，需在 `WebViewSettings.cors_allowed_origins` 中设置允许的来源
 3. **`app_signature` 决定域名**：协议 URL 的域名取自 `JadeView_init` 的 `app_signature` 参数（小写），而非 `app_name`
-4. **页面路径映射**：`JADE://com.example.myapp/css/style.css` → `./web/css/style.css`
+4. **页面路径映射**：`./web/css/style.css` 对应资源路径 `/css/style.css`
 
-> 详细 API：[核心 API - 本地协议服务](/docs/api#本地协议服务) | [前端通信 API](/docs/api/javascript-api)
+> 详细 API：[本地协议服务 API](/docs/v3api/resources/local-server-api) | [前端通信 API](/docs/v3api/frontend/javascript-api)
