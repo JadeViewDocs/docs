@@ -68,9 +68,10 @@ JadeMenuItemDesc items[] = {
     { "more",    NULL, "更多设置",   NULL, 1, 0, { 0 } },   /* 子菜单容器 */
     { "print",   "more", "打印",     "Ctrl+P", 0, 0,
       { NULL, NULL, 0, 0xE749 } },                          /* 字体图标 */
+    { "delete",  NULL, "删除全部",   NULL, 0, 4, { 0 } },    /* flags=4 危险项 */
 };
 
-if (!jade_menu_popup(window_id, items, 5, NULL)) {
+if (!jade_menu_popup(window_id, items, 6, NULL)) {
     /* 失败可通过 jade_last_error_code() / jade_last_error_message() 查看原因 */
 }
 ```
@@ -90,6 +91,7 @@ menu = Menu.build_from_template(runtime, [
             {"id": "open", "label": "打开目录", "icon_path": "C:/icons/open.png"},
         ],
     },
+    {"id": "delete", "label": "删除全部", "danger": True},
 ])
 
 menu.popup(window)  # 省略 x / y 即在当前鼠标位置弹出
@@ -123,7 +125,7 @@ typedef struct JadeMenuItemDesc {
 | `label` | UTF-8 显示文本；除分隔线外不能为空。 |
 | `accelerator` | 快捷键提示文本（如 `"Ctrl+O"`）；仅作显示，不自动注册快捷键。 |
 | `kind` | `0` 普通项、`1` 子菜单、`2` 分隔线、`3` 复选框、`4` 单选框。 |
-| `flags` | bit0（`1`）禁用，bit1（`2`）已选中。 |
+| `flags` | bit0（`1`）禁用，bit1（`2`）已选中，bit2（`4`）危险项：文字与图标使用危险色，适合删除、断开一类不可逆操作。Python 字典模板对应 `"enabled": False`、`"checked": True`、`"danger": True`。 |
 | `icon` | 可选图标配置；全零表示无图标。 |
 
 ## 图标规则

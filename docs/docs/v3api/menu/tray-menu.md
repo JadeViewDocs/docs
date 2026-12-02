@@ -44,7 +44,7 @@ jade_on("tray-event", on_tray_event);
 
 - `jade_menu_popup` 的 `window_id` 传 `0` 表示无主窗口；托盘菜单通常这样用，位置默认跟随鼠标。
 - 也可以把事件里的 `x` / `y` 填进 `JadeMenuPosition`，传 `window_id=0`，使用桌面坐标。
-- 菜单项支持子菜单、分隔线、复选/单选、图标，定义见 [菜单 API](/docs/v3api/menu/menu-api)。
+- 菜单项支持子菜单、分隔线、复选/单选、图标与危险项标记（`flags=4` / `"danger": True`），定义见 [菜单 API](/docs/v3api/menu/menu-api)。
 
 ### 处理菜单点击
 

@@ -117,6 +117,7 @@ typedef struct JadeWindowFeatures {
     int32_t content_protection;
     int32_t auto_save_state;
     const struct JadeSplashOptions* splash;
+    uint32_t corner_radius;
 } JadeWindowFeatures;
 ```
 
@@ -129,6 +130,11 @@ Zero-initialize the structure, then set its size, ABI version, and the features 
 | `content_protection` | `int32_t` | `0` | Nonzero enables Windows content protection. Call `set_content_protection` to change it after creation. |
 | `auto_save_state` | `int32_t` | `0` | Nonzero saves the position in `window_state.yaml` in the app data directory and restores it on creation with the same Window ID. Size and maximized state come from the current options. |
 | `splash` | `const struct JadeSplashOptions*` | `NULL` | Windows startup splash with a logo, background color, loading animation color, and minimum duration. An empty window may show it when its first WebView is attached. See [Startup Splash](/en-US/docs/v3api/window/splash-api). |
+| `corner_radius` | `uint32_t` | `0` | Windows creation-time corner preset, available from 3.1. Preset `0` uses 8 logical pixels on Windows 11 and square corners on Windows 10. Presets `1`–`4` use 4, 8, 16, or 20 logical pixels respectively. Rounded corners use Figma-style 80% smoothing. The setting is ignored when `noframe` is enabled. |
+
+Presets `3` (`16 pt` / `16 DIP`) and `4` (`20 pt` / `20 DIP`) use continuous-curvature smooth corners, contrasting with standard circular arcs as shown below:
+
+![16 pt and 20 pt Corner Smoothing Diagram](/screenshot/corner-smoothing-16-20.en-US.png)
 
 ### Create an Empty Window (`create_window`)
 

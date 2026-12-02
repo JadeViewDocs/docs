@@ -44,7 +44,7 @@ jade_on("tray-event", on_tray_event);
 
 - `window_id=0` opens an ownerless popup; tray menus normally use this, positioned at the pointer.
 - You may also pass the event's `x`/`y` as a `JadeMenuPosition` with `window_id=0` to use desktop coordinates.
-- Items support submenus, separators, checkboxes/radios, and icons; see [Menu API](/en-US/docs/v3api/menu/menu-api).
+- Items support submenus, separators, checkboxes/radios, icons, and danger styling (`flags=4` / `"danger": True`); see [Menu API](/en-US/docs/v3api/menu/menu-api).
 
 ### Handle menu selections
 

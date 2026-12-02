@@ -23,6 +23,8 @@ Each row of a page context-menu template has a `kind` and may bind an action thr
 
 `role` applies to commands, checkboxes, and radios only; submenus and separators do not need it.
 
+`flags` bit2 (`4`) marks a dangerous item (`"danger": True` in Python templates): its label and icon use the danger color for destructive or irreversible actions.
+
 ## Actions (`role`)
 
 ### Editing

@@ -143,6 +143,7 @@ typedef struct JadeWindowFeatures {
     int32_t content_protection;
     int32_t auto_save_state;
     const struct JadeSplashOptions* splash;
+    uint32_t corner_radius;
 } JadeWindowFeatures;
 ```
 
@@ -155,6 +156,11 @@ typedef struct JadeWindowFeatures {
 | `content_protection` | `int32_t` | `0` | 非零时启用 Windows 内容保护。建窗后可用 `set_content_protection` 切换 |
 | `auto_save_state` | `int32_t` | `0` | 非零时在应用数据目录的 `window_state.yaml` 中按窗口 ID 保存位置，并在同 ID 再次创建时恢复。宽高和最大化状态采用本次参数 |
 | `splash` | `const struct JadeSplashOptions*` | `NULL` | Windows 窗口的启动画面，支持 LOGO、背景色、加载动画颜色和最短显示时间。空窗口首次挂载 WebView 时才可能显示。见[启动画面](/docs/v3api/window/splash-api) |
+| `corner_radius` | `uint32_t` | `0` | 3.1 起可在 Windows 创建窗口时选择圆角。`0` 在 Windows 11 使用 8 个逻辑像素，在 Windows 10 使用直角。显式挡位 `1`–`4` 分别为 4、8、16、20 个逻辑像素。圆角使用 Figma 80% 平滑度。启用 `noframe` 时忽略此字段 |
+
+其中 `3`（`16 pt` / `16 DIP`）与 `4`（`20 pt` / `20 DIP`）挡位采用连续曲率平滑圆角，与同半径标准圆弧的视觉差异如下：
+
+![16 pt 与 20 pt 连续曲率圆角示意图](/screenshot/corner-smoothing-16-20.png)
 
 ### 创建空窗口（`create_window`）
 

@@ -48,7 +48,7 @@ typedef struct JadeContextMenuItemDesc {
     const char* accelerator;
     const char* role;         /* 统一动作名 */
     uint32_t kind;            /* 0 普通项、1 子菜单、2 分隔线、3 复选、4 单选 */
-    uint32_t flags;           /* bit0 禁用，bit1 已选中 */
+    uint32_t flags;           /* bit0 禁用，bit1 已选中，bit2 危险项 */
     JadeMenuIconDesc icon;
 } JadeContextMenuItemDesc;
 
@@ -74,6 +74,7 @@ int32_t jade_webview_clear_context_menu(uint32_t webview_id);
 | `4` | 单选框 | 同组互斥，`flags` bit1（`2`）表示已选中。 |
 
 - `struct_size` 必须等于 `sizeof(JadeContextMenuItemDesc)`。
+- `flags` 支持按位组合：`bit0（1）` 禁用、`bit1（2）` 已选中、`bit2（4）` 危险项（文字与图标使用危险色，悬停带淡危险色底，对任意 `kind` 生效，适合删除、断开一类不可逆操作）。Python 字典模板可直接传 `"disabled": True`、`"checked": True`、`"danger": True`。
 - `role` 项和分隔线的 `id` 可留空；自定义项和子菜单必须提供唯一 `id`。
 - 除分隔线外，`label` 和 `role` 至少提供一个；只填 `role` 时会自动使用系统本地化默认文案。
 - 图标规则与 `jade_menu_popup` 一致，见[菜单 API 图标规则](/docs/v3api/menu/menu-api#图标规则)。完整的 `kind` 和 `role` 列表见[菜单项类型与原生动作](/docs/v3api/menu/context-menu-items)。
@@ -102,9 +103,10 @@ JadeContextMenuItemDesc items[] = {
     { sizeof(JadeContextMenuItemDesc), NULL, NULL, NULL, NULL, "copy", 0, 0, { 0 } },
     { sizeof(JadeContextMenuItemDesc), NULL, NULL, NULL, NULL, "saveImageAs", 0, 0, { 0 } },
     { sizeof(JadeContextMenuItemDesc), "copy-link", NULL, "复制链接", NULL, NULL, 0, 0, { 0 } },
+    { sizeof(JadeContextMenuItemDesc), "delete-all", NULL, "删除全部", NULL, NULL, 0, 4, { 0 } }, /* flags=4 危险项 */
 };
 
-if (!jade_webview_set_context_menu(webview_id, items, 6)) {
+if (!jade_webview_set_context_menu(webview_id, items, 7)) {
     /* 失败可通过 jade_last_error_code() / jade_last_error_message() 查看原因 */
 }
 ```
@@ -127,6 +129,7 @@ view.set_context_menu([
     {"role": "toggleDevTools"},
     {"kind": "separator"},
     {"id": "copy-link", "label": "复制链接"},
+    {"id": "delete-all", "label": "删除全部", "danger": True},  # 危险项标红显示
 ])
 
 # 恢复默认菜单

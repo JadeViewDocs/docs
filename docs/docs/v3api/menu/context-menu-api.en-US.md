@@ -48,7 +48,7 @@ typedef struct JadeContextMenuItemDesc {
     const char* accelerator;
     const char* role;         /* unified action name */
     uint32_t kind;            /* 0 normal, 1 submenu, 2 separator, 3 checkbox, 4 radio */
-    uint32_t flags;           /* bit0 disabled, bit1 checked */
+    uint32_t flags;           /* bit0 disabled, bit1 checked, bit2 danger */
     JadeMenuIconDesc icon;
 } JadeContextMenuItemDesc;
 
@@ -74,6 +74,7 @@ Templates are stored per `webview_id`; passing `item_count = 0` or calling `jade
 | `4` | Radio | Mutually exclusive within the group; `flags` bit1 (`2`) marks it checked. |
 
 - `struct_size` must equal `sizeof(JadeContextMenuItemDesc)`.
+- `flags` supports bitwise combinations: `bit0 (1)` disabled, `bit1 (2)` checked, and `bit2 (4)` danger (renders the label and icon in the danger color with a soft danger hover background across every `kind`, suited to destructive or irreversible actions). Python dict templates can pass `"disabled": True`, `"checked": True`, or `"danger": True`.
 - `id` may be omitted for `role` items and separators, but is required and unique for custom items and submenus.
 - Every item except separators needs at least `label` or `role`; omitting `label` uses the localized native label for `role`.
 - Icon descriptors follow the same rules as [Menu API icon rules](/en-US/docs/v3api/menu/menu-api#icon-rules). See [Context Menu Items and Roles](/en-US/docs/v3api/menu/context-menu-items) for the full list.
@@ -102,9 +103,10 @@ JadeContextMenuItemDesc items[] = {
     { sizeof(JadeContextMenuItemDesc), NULL, NULL, NULL, NULL, "copy", 0, 0, { 0 } },
     { sizeof(JadeContextMenuItemDesc), NULL, NULL, NULL, NULL, "saveImageAs", 0, 0, { 0 } },
     { sizeof(JadeContextMenuItemDesc), "copy-link", NULL, "Copy Link", NULL, NULL, 0, 0, { 0 } },
+    { sizeof(JadeContextMenuItemDesc), "delete-all", NULL, "Delete All", NULL, NULL, 0, 4, { 0 } }, /* flags=4 danger */
 };
 
-if (!jade_webview_set_context_menu(webview_id, items, 6)) {
+if (!jade_webview_set_context_menu(webview_id, items, 7)) {
     /* Query jade_last_error_code() / jade_last_error_message() on failure */
 }
 ```
@@ -127,6 +129,7 @@ view.set_context_menu([
     {"role": "toggleDevTools"},
     {"kind": "separator"},
     {"id": "copy-link", "label": "Copy Link"},
+    {"id": "delete-all", "label": "Delete All", "danger": True},  # Highlighted in danger color
 ])
 
 # Restore default menu

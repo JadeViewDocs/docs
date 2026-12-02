@@ -68,9 +68,10 @@ JadeMenuItemDesc items[] = {
     { "more",    NULL, "More Settings",   NULL, 1, 0, { 0 } },  /* submenu container */
     { "print",   "more", "Print",         "Ctrl+P", 0, 0,
       { NULL, NULL, 0, 0xE749 } },                              /* font glyph icon */
+    { "delete",  NULL, "Delete All",      NULL, 0, 4, { 0 } },   /* flags=4 danger */
 };
 
-if (!jade_menu_popup(window_id, items, 5, NULL)) {
+if (!jade_menu_popup(window_id, items, 6, NULL)) {
     /* Query jade_last_error_code() / jade_last_error_message() on failure */
 }
 ```
@@ -90,6 +91,7 @@ menu = Menu.build_from_template(runtime, [
             {"id": "open", "label": "Open Folder", "icon_path": "C:/icons/open.png"},
         ],
     },
+    {"id": "delete", "label": "Delete All", "danger": True},
 ])
 
 menu.popup(window)  # Omit x / y to open at the current cursor position
@@ -123,7 +125,7 @@ typedef struct JadeMenuItemDesc {
 | `label` | UTF-8 display text; required for every kind except separators. |
 | `accelerator` | Shortcut hint text (e.g. `"Ctrl+O"`); display only, does not register a hotkey. |
 | `kind` | `0` normal, `1` submenu, `2` separator, `3` checkbox, `4` radio. |
-| `flags` | bit0 (`1`) disabled, bit1 (`2`) checked. |
+| `flags` | bit0 (`1`) disabled, bit1 (`2`) checked, bit2 (`4`) danger: the label and icon use the danger color for destructive or irreversible actions. Python dict templates use `"enabled": False`, `"checked": True`, and `"danger": True`. |
 | `icon` | Optional icon descriptor; all-zero means no icon. |
 
 Submenus use `id` as the `parent_id` of their children, up to 512 items total and 3 submenu levels.
