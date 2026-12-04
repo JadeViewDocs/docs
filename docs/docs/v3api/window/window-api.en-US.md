@@ -73,7 +73,7 @@ uint32_t create_webview_window(const char* url, uint32_t parent_window_id, const
   - `titlebar_back` `int32_t` - Windows Back button enabled: `0/1`, default `1`; shared by default caption and BarOverlay
   - `titlebar_refresh` `int32_t` - Windows Refresh button enabled: `0/1`, default `1`; shared by default caption and BarOverlay
   - `titlebar_icon` `int32_t` - Default-caption window icon visible: `0/1`, default `1`; does not affect the taskbar icon
-  - `background_material` `string` - Background material at creation (case-insensitive). `NULL` means `default`. Add `_keepActive` to retain the material on focus loss, for example `mica_keepActive`. See [available materials and requirements](/docs/v3api/window/theme-management).
+  - `background_material` `string` - Background material at creation (case-insensitive). `NULL` means `default`. Add `_keepActive` to retain the material on focus loss, for example `mica_keepActive`. See [available materials and requirements](/en-US/docs/v3api/window/window-appearance#window-backdrop).
 - `webview_settings` `WebViewSettings*` (optional) - Web page behavior configuration; pass `NULL` to use defaults
 
   **WebViewSettings options:**

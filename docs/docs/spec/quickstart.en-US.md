@@ -565,6 +565,6 @@ You've created your first WebView window! Next you can:
 
 - Explore more [Window Management APIs](/en-US/docs/v3api/window/window-api)
 - Learn about the [Event System](/en-US/docs/v3api/messaging/event-types)
-- See how to [set themes](/en-US/docs/v3api/window/theme-management)
+- See how to [set themes](/en-US/docs/v3api/window/window-appearance#window-theme)
 - Check out [JAPK asset packages](/en-US/docs/v3api/resources/japk)
 - Read the [full v3 API reference](/en-US/docs/v3api)

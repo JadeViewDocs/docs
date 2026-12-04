@@ -161,7 +161,7 @@ Other API groups: local protocol service in [Local Protocol Service](/en-US/docs
 | `auto_save_state` | When non-`0`: records the window's **last valid physical top-left coordinates** by **`window_id`** in `window_state.yaml` under the **data directory**; the next time you create it with the same `window_id`, if that position still falls within the work area of some screen, the **position is restored** (**the width, height, and whether it is maximized still follow this creation's parameters**). It is debounced and flushed to disk about **450ms** after the move stops; it is also saved once more on close. |
 | `skip_taskbar` | When non-`0`: the window **stays out of the taskbar / Alt-Tab**. Appended at the end of the struct to keep field-order compatibility. |
 | `no_activate` | When non-`0`: **does not steal focus** — the window is not activated when clicked or shown. Appended at the end of the struct to keep compatibility. |
-| `background_material` | Background material at creation: `default` / `mica` / `micaAlt` / `acrylic`; `NULL` means default. |
+| `background_material` | Initial [background material](/en-US/docs/v3api/window/window-appearance#window-backdrop). Pass `NULL` for `default`. |
 
 ---
 

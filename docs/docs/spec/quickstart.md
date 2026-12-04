@@ -565,6 +565,6 @@ int main() {
 
 - 探索更多 [窗口管理 API](/docs/v3api/window/window-api)
 - 了解 [事件系统](/docs/v3api/messaging/event-types)
-- 学习如何 [设置主题](/docs/v3api/window/theme-management)
+- 学习如何 [设置主题](/docs/v3api/window/window-appearance#window-theme)
 - 查看 [JAPK 资源包](/docs/v3api/resources/japk)
 - 查看 [完整 v3 API 参考](/docs/v3api)
