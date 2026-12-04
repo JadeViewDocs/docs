@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-03T19:16:24.459Z",
+  "updated_at": "2026-12-04T15:03:38.933Z",
   "releases": [
     {
       "tag_name": "v3.1.0-beta.1",
@@ -9,6 +9,15 @@
       "html_url": "https://github.com/JadeViewDocs/JadeView/releases/tag/v3.1.0-beta.1",
       "gitee_url": "https://gitee.com/ilinxuan/JadeView_library/releases/tag/v3.1.0-beta.1",
       "body": "## 新功能\n\n- Windows 普通窗口新增圆角挡位支持：建窗时可通过 `JadeWindowFeatures.corner_radius` 选择系统默认、`small`（4 DIP）、`medium`（8 DIP）、`large`（16 DIP）和 `extraLarge`（20 DIP）圆角。Windows 11 默认及各圆角挡位与弹出菜单统一使用平滑圆角，背景、标题栏、页面内容、描边与阴影沿同一轮廓合成。\n- 菜单项新增危险项标记：`JadeMenuItemDesc.flags` / `JadeContextMenuItemDesc.flags` 的 bit2（值 `4`）或 Python 模板 `\"danger\": true` 可将菜单项标记为危险项，文字与图标以危险色显示，悬停时带淡危险色底，适用于删除、断开一类不可逆操作；窗口菜单栏、弹出菜单、托盘菜单与网页右键菜单在 Windows / Linux 上均生效。\n\n## 改进\n\n- Windows 自定义圆角窗口的半透明描边随窗外背景明暗变化，普通背景、云母和亚克力窗口均适用。\n- Windows 自定义圆角窗口的阴影随窗体显现并平滑同步：入场时窗口内容与外边框淡入并由略小放大到原尺寸，阴影随后淡入；关闭时窗口与阴影一起淡出并向中心缩小；激活和失焦时阴影平滑过渡，均遵循系统动画设置。\n- 窗口选用大圆角或加大圆角时，弹出菜单和子菜单自动沿用窗口圆角，菜单项悬浮高亮背景同步匹配调整。\n- Windows 上，随焦点切换的云母、云母 Alt 和亚克力在窗口激活时淡入、失焦时淡出并遵循系统动画设置；窗口保持激活时，最大化和还原会保留背景材料。\n\n## 性能优化\n\n- Windows 窗口支持在 WebView2 冷启动期间提前显示，自定义圆角窗口播放入场动画的同时页面可并行初始化与加载。\n- 显著提升 Windows 冷启动速度（本机实测初始化耗时与首窗就绪耗时均大幅下降，系统默认圆角 Mica 首窗显示同步提速）。\n- 优化 Windows 前端向宿主发送大消息链路，可信页面通过 `jade.invoke()` 发送大载荷时自动走共享内存加速，调用方式与返回值保持一致。\n- 优化 Windows 亚克力菜单弹出时背景材料与菜单内容的同步呈现。\n\n## 修复\n\n- 修复 YAML 存储在切换应用数据目录后仍访问旧目录、读取失败时可能覆盖原文件，以及保存大整数时丢失精度的问题；无效的键路径会被拒绝。\n- 清理应用数据目录时，如果有文件无法删除，API 会返回错误。\n- 修复 Windows 自定义大圆角与加大圆角窗口边缘锯齿、左边缘拖拽缩放时右侧内容溢出以及多标题栏模式下的边距遮挡与定位问题。\n- 改善 Windows 高 DPI 下标题栏左侧返回和刷新图标的清晰度。\n- 修复 Windows 10 在 125% 显示缩放下，弹出菜单和子菜单边缘露出细缝的问题。\n\n## 文件校验\n\n```\n4762404e3c6ed2334ef2de1a72509da89c2fd09e4f3e32eb64f5e807a46db698  JadeView_win_x86_v3.1.0-beta.1.26L01.zip\n07dcd9b13bf0906db2dc57633f66033887b623861999c69f34444e6ea0efe0d8  JadeView_win_x64_v3.1.0-beta.1.26L01.zip\nc98d9cdca7a36dc225867a26f1a8d3ff9bfd3c2ad4ca72b879d0611abd98dc16  JadeView_win_arm64_v3.1.0-beta.1.26L01.zip\n9727f3f9a97bae48b95a636b9489b4a8cf737975357dbac9b60417cfb3cfed78  JadeView_linux_x64_v3.1.0-beta.1.26L01.zip\n4e0e62050fa906b983d40e3ae463aa7873bd7067c45987d0ef583024ede6b0a2  JadeView_linux_arm64_v3.1.0-beta.1.26L01.zip\n```\n"
+    },
+    {
+      "tag_name": "v3.0.2",
+      "name": "v3.0.2 (Build 26L01)",
+      "published_at": "2026-12-04T15:03:22Z",
+      "prerelease": false,
+      "html_url": "https://github.com/JadeViewDocs/JadeView/releases/tag/v3.0.2",
+      "gitee_url": "https://gitee.com/ilinxuan/JadeView_library/releases/tag/v3.0.2",
+      "body": "## 修复\n\n- 修复创建 WebView 时可能忽略 `focused=0`，导致键盘焦点被抢占的问题。\n- 修复 Windows 网页打开模态原生对话框后，发起窗口的标题栏和页面仍可操作的问题。关闭对话框后，窗口恢复原来的启用状态。\n\n## 文件校验\n\n```\n9b3cc47d80ed123fbc209a780300a1c5699da66bfce4c28f62b18b6d65b9f534  JadeView_win_x86_v3.0.2.26L01.zip\n98c09fd920fe80978d288446147c6abb13019af0dd65b292975fac5354c8ee7a  JadeView_win_x64_v3.0.2.26L01.zip\n8e80410fdb6d4465478efcd6b9fb44232b7eaad1536027cac73905ede234f824  JadeView_win_arm64_v3.0.2.26L01.zip\nc7bdebc893af6a4b1d4c4391d5c8b497f2cbb6b118623830c6bcd2daeb7a8006  JadeView_linux_x64_v3.0.2.26L01.zip\nc32069881875181d548f86dfed3dd26704746ae08864822b5a1c07e37b71f3d9  JadeView_linux_arm64_v3.0.2.26L01.zip\n```\n"
     },
     {
       "tag_name": "v3.0.1",
