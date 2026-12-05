@@ -1,6 +1,15 @@
 {
-  "updated_at": "2026-12-04T15:03:38.933Z",
+  "updated_at": "2026-12-05T00:34:39.883Z",
   "releases": [
+    {
+      "tag_name": "v3.1.0-beta.2",
+      "name": "v3.1.0-beta.2 (Build 26L01)",
+      "published_at": "2026-12-04T15:28:36Z",
+      "prerelease": true,
+      "html_url": "https://github.com/JadeViewDocs/JadeView/releases/tag/v3.1.0-beta.2",
+      "gitee_url": "https://gitee.com/ilinxuan/JadeView_library/releases/tag/v3.1.0-beta.2",
+      "body": "## 新功能\n\n- Windows 10 1803 及以上新增动态云母 `jademica`（C 宏 `JADEVIEW_BACKDROP_JADEMICA`）。支持 Wallpaper Engine、Lively 等动态壁纸，背景随窗口位置变化。Windows 10 没有动态壁纸时可显示系统壁纸配色。\n\n## 性能优化\n\n### 启动与窗口\n\n- Windows 初始化 API 同步调用耗时从约 **0.37 ms** 降至 **0.11–0.12 ms**。\n- Windows 拖动窗口边缘时，窗框与页面布局同步更新，减少界面线程开销。\n- Windows 标题栏在悬停、按下或编辑地址时减少重绘开销。重复打开云母窗口或切换主题时减少背景准备开销。\n\n### 菜单\n\n- Windows 常用弹出菜单更快打开。本机实测，无子菜单和一级子菜单的弹出耗时分别减少约 **21%** 和 **17%**。\n\n### 通讯\n\n- Windows 本机实测，`jade.invoke()` 返回 256 KiB 数据的往返耗时中位数减少约 **84%**。页面向宿主发送大消息时，减少界面线程的工作量。\n\n## 修复\n\n### 窗口\n\n- 修复创建 WebView 时可能忽略 `focused=0`，导致键盘焦点被抢占的问题。\n- 修复 Windows 网页打开原生对话框后，发起窗口的标题栏和页面仍可操作的问题。\n\n### 数据与资源\n\n- 修复 YAML 保存时可能覆盖同目录已有临时文件的问题，以及 `yaml_delete()` 无法删除根级列表元素的问题。\n- 修复注册多个 Jade 协议域时，静态资源可能从其他域的目录读取的问题。\n\n### Linux\n\n- 修复含空格的程序路径无法开机自启的问题，并改善 URL 协议和文件关联对这类路径的支持。\n\n## 文件校验\n\n```\n2b13c131fd183e7ebb702e855ebf7399f59d2ab0bf2eaa160a28a5800bcbd073  JadeView_win_x86_v3.1.0-beta.2.26L01.zip\n95a913606464c895fa75fb48ea5b98f5a21cbe92ec84e21e5aba97577eca7fca  JadeView_win_x64_v3.1.0-beta.2.26L01.zip\n4045feb168d7c55dea6d2a89c75d46a1a7351e85d7e79b0450363ef2d5889cf3  JadeView_win_arm64_v3.1.0-beta.2.26L01.zip\nbb5716a1425c3d8bb93d56f5203be26f985b3a7468b9897b502ba3d26bc73278  JadeView_linux_x64_v3.1.0-beta.2.26L01.zip\naa986ae5ca89d27a7a6e2a16bb01eaa426e39644f5c4e9c62c0972efca3aca96  JadeView_linux_arm64_v3.1.0-beta.2.26L01.zip\n```\n"
+    },
     {
       "tag_name": "v3.1.0-beta.1",
       "name": "v3.1.0-beta.1 (Build 26L01)",
