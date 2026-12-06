@@ -47,7 +47,57 @@ uint32_t second = add_webview(window_id, "https://example.com", &settings, NULL)
 send_ipc_message(second, "message", "hello");
 ```
 
-`WebViewSettings` fields are listed below; initialize the struct with `webview_settings_default` from the [Core API](/en-US/docs/v3api).
+### View settings (`WebViewSettings`)
+
+```c
+typedef struct WebViewSettings {
+  uint32_t struct_size;
+  uint32_t abi_version;
+  int32_t autoplay;
+  int32_t background_throttling;
+  int32_t allow_right_click;
+  const char *user_agent;
+  const char *preload_js;
+  int32_t allow_fullscreen;
+  const char *postmessage_allowed_origins;
+  const char *cors_allowed_origins;
+  int32_t password_autofill;
+  int32_t form_autofill;
+  int32_t incognito;
+  int32_t disable_clipboard;
+  const char *proxy_url;
+  int32_t focused;
+  const char *profile_name;
+  int32_t devtools;
+  double zoom_factor;
+  const char *background_color;
+} WebViewSettings;
+```
+
+| Field | C type | Description |
+| --- | --- | --- |
+| `autoplay` | `int32_t` | Whether media may autoplay (`0` no, `1` yes) |
+| `background_throttling` | `int32_t` | `0` / `2` use the engine default; `1` disables background timer throttling through WebView2 startup switches. On Linux both `1` and `2` return a not-implemented error. WebViews in the same browser environment must use the same policy — conflicting values make creation fail; isolate them with different Profiles |
+| `allow_right_click` | `int32_t` | Whether the page context menu is allowed (`0` disabled, `1` allowed) |
+| `user_agent` | `const char*` | Custom User-Agent; `NULL` uses the default UA |
+| `preload_js` | `const char*` | JavaScript **source string** to inject (not a file path, and it does not provide Electron preload's isolated world); `NULL` disables preloading |
+| `allow_fullscreen` | `int32_t` | Whether the page Fullscreen API is allowed |
+| `postmessage_allowed_origins` | `const char*` | Origins allowed to send `postMessage` to the main process, separated by commas or semicolons; `*` allows all. It constrains page messages, not the browser same-origin policy as a whole |
+| `cors_allowed_origins` | `const char*` | Origins allowed to access custom protocols cross-origin, separated by commas or semicolons; `*` allows all. It constrains custom-protocol cross-origin access, not the browser same-origin policy as a whole. On Windows, when unset or blank the custom-protocol IPC path allows any Origin by default (including remote pages), so set it explicitly to restrict access; on Linux local HTTPS ignores this field and uses per-View credentials with same-origin checks |
+| `password_autofill` | `int32_t` | Account / password autofill (`0` disabled, `1` enabled); how much the system engine supports varies |
+| `form_autofill` | `int32_t` | Generic form autofill (`0` disabled, `1` enabled); how much the system engine supports varies |
+| `incognito` | `int32_t` | Private / incognito browsing (`0` normal, `1` incognito) |
+| `disable_clipboard` | `int32_t` | Disable clipboard read/write permission (`0` allowed, `1` disabled) |
+| `proxy_url` | `const char*` | Proxy URL such as `"http://127.0.0.1:7890"` or `"socks5://127.0.0.1:1080"`; `NULL` means no proxy |
+| `focused` | `int32_t` | Whether the WebView takes focus automatically on creation (`0` no, `1` yes) |
+| `profile_name` | `const char*` | Named Profile. On Linux a named environment exclusively owns the WebView and keeps a fixed HTTPS origin, including incognito and views that only load remote pages; a second view with the same name fails to create. Unnamed views are isolated temporarily. Windows keeps the existing name validation. Linux integration still awaits build and native playback verification. |
+| `devtools` | `int32_t` | `0` follows the global `devmod` captured at init, `1` forces it on, `2` forces it off; it affects this WebView only and leaves other `devmod` behavior unchanged |
+| `zoom_factor` | `double` | Initial page zoom; `0` uses the engine default `1.0`, positive values are the factor. Windows applies it before the first navigation; Linux applies it after Wry creation and does not guarantee it takes effect before the first frame |
+| `background_color` | `const char*` | WebView background color; accepts `#RRGGBB`, `#RRGGBBAA`, `rgb(r,g,b)` and `rgba(r,g,b,a)` (`a` in `0`–`1`); `NULL` inherits the window background. An opaque page background still covers it, and Wry ignores it when the window sets `transparent=1`. Windows only supports fully transparent or fully opaque — intermediate alpha becomes opaque |
+
+:::warning
+Call `webview_settings_default` before using a non-empty settings struct (`NULL` means defaults; see [Core API](/en-US/docs/v3api)). The host-bound full field layout must match `include/JadeView.h`.
+:::
 
 ***
 

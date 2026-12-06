@@ -52,7 +52,7 @@ uint32_t create_webview_window(const char* url, uint32_t parent_window_id, const
   - `title_bar_style` `const char*` - `default` for the system title bar, `hidden` to hide it, or `BarOverlay` for overlaid caption buttons. `NULL` selects the default.
   - `noframe` `int32_t` - Borderless: `1` uses the existing borderless implementation, `0` keeps the system frame; borderless takes precedence over the system title bar
   - `transparent` `int32_t` - Whether to use a transparent background (depends on the WebView and system capabilities)
-  - `background_color` `string` - Window background color string (e.g. hexadecimal with a `#`)
+  - `background_color` `string` - Window background color; accepts `#RRGGBB`, `#RRGGBBAA`, `rgb(r,g,b)` and `rgba(r,g,b,a)` (`a` in `0`–`1`)
   - `always_on_top` `int32_t` - Whether to keep the window always on top
   - `theme` `string` - Light / Dark / follow system (`Light`, `Dark`, `System`)
   - `maximized` `int32_t` - Whether to start maximized

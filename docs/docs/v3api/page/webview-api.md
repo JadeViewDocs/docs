@@ -68,7 +68,7 @@ typedef struct WebViewSettings {
 | `profile_name` | `const char*` | 命名 Profile。Linux 命名环境独占 WebView 并保持固定 HTTPS 来源，包括 incognito 和仅加载远程页面的视图；第二个同名视图创建失败。未命名视图临时隔离。Windows 沿用现有名称校验。Linux 接入尚待编译及原生播放验证。 |
 | `devtools` | `int32_t` | `0` 跟随初始化时的全局 `devmod`、`1` 单独开启、`2` 单独关闭；只影响此 WebView，`devmod` 的其它行为不变 |
 | `zoom_factor` | `double` | 页面初始缩放倍数，`0` 使用引擎默认 `1.0`，正数为缩放倍数。Windows 在首次导航前应用；Linux 由 Wry 创建后应用，不保证首帧前生效 |
-| `background_color` | `const char*` | WebView 背景色 `#RRGGBB` / `#RRGGBBAA`，`NULL` 继承窗口背景；页面不透明背景仍会遮挡它，窗口设置 `transparent=1` 时 Wry 会忽略背景色。Windows 仅支持完全透明或完全不透明，中间透明度会变为不透明 |
+| `background_color` | `const char*` | WebView 背景色，支持 `#RRGGBB`、`#RRGGBBAA`、`rgb(r,g,b)`、`rgba(r,g,b,a)`（`a` 为 `0–1`），`NULL` 继承窗口背景；页面不透明背景仍会遮挡它，窗口设置 `transparent=1` 时 Wry 会忽略背景色。Windows 仅支持完全透明或完全不透明，中间透明度会变为不透明 |
 
 :::warning
 使用非空配置前必须先调用 `webview_settings_default`（`NULL` 表示使用默认值）。宿主绑定的完整字段布局必须与 `include/JadeView.h` 一致。

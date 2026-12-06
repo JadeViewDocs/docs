@@ -97,7 +97,7 @@ typedef struct WebViewWindowOptions {
 | `titlebar_refresh` | `int32_t` | 刷新按钮开关，`0/1`，默认 `1`；Windows 两种标题栏共用 |
 | `titlebar_icon` | `int32_t` | 默认标题栏窗口图标显示开关：`0/1`，默认 `1`；不影响任务栏图标 |
 | `transparent` | `int32_t` | 透明背景（受 WebView 与系统能力影响） |
-| `background_color` | `const char*` | 背景色 `#RRGGBB` 或 `#RRGGBBAA`，例如 `"#ffffff00"` |
+| `background_color` | `const char*` | 背景色，支持 `#RRGGBB`、`#RRGGBBAA`、`rgb(r,g,b)`、`rgba(r,g,b,a)`（`a` 为 `0–1`），例如 `"#ffffff00"`、`"rgb(255,255,255)"` |
 | `always_on_top` | `int32_t` | 是否总在最前 |
 | `theme` | `const char*` | 窗口主题（`Light` / `Dark` / `System`） |
 | `maximized` | `int32_t` | 打开时是否最大化 |

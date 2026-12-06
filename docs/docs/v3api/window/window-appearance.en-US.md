@@ -47,7 +47,7 @@ The focus-loss variants respect system transparency and contrast settings and wo
 int32_t set_window_background_color(uint32_t window_id, const char* background_color_hex);
 ```
 
-`background_color_hex` accepts `#RRGGBB` and `#RRGGBBAA`, for example `#FF0000`.
+`background_color_hex` accepts `#RRGGBB`, `#RRGGBBAA`, `rgb(r,g,b)` and `rgba(r,g,b,a)` (`a` in `0`–`1`), for example `#FF0000` or `rgb(255,0,0)`. Despite the `hex` suffix in the parameter name, `rgb()` / `rgba()` strings are also accepted.
 
 ## Set the Appearance at Creation
 

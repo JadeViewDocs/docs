@@ -146,7 +146,7 @@ Other API groups: local protocol service in [Local Protocol Service](/en-US/docs
 | `resizable` | Whether the user can drag the edges with the mouse to resize it. |
 | `noframe` | Borderless: `1` uses the existing borderless implementation, `0` keeps the system frame; borderless takes precedence over the system title bar. |
 | `transparent` | Whether to have a transparent background (depends on WebView and system capabilities). |
-| `background_color` | The window background color string (such as hexadecimal with a `#`). |
+| `background_color` | Window background color; accepts `#RRGGBB`, `#RRGGBBAA`, `rgb(r,g,b)` and `rgba(r,g,b,a)` (`a` in `0`–`1`). |
 | `always_on_top` | Whether it always stays in front. |
 | `theme` | Light / dark / follow the system (`Light`, `Dark`, `System`). |
 | `maximized` | Whether to be maximized when opened. |
@@ -298,6 +298,8 @@ When a limit is reached the call is **rejected explicitly** rather than growing 
 | Protocol IO | 4 threads, up to 128 queued |
 
 A timeout **does not roll back** side effects such as a navigation that already happened; script requests wait for the preceding navigation to reach the corresponding document, and results from a replaced page or a rebuilt instance cannot be written into the new one.
+
+A WebView attachment that times out before execution releases its reserved window association. Event unsubscription requests wait for active callbacks to return and are exempt from the standard 30-second operation timeout.
 
 ---
 

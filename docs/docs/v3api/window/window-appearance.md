@@ -47,7 +47,7 @@ int32_t set_window_backdrop(uint32_t window_id, const char* backdrop_type);
 int32_t set_window_background_color(uint32_t window_id, const char* background_color_hex);
 ```
 
-`background_color_hex` 支持 `#RRGGBB` 和 `#RRGGBBAA`，例如 `#FF0000`。
+`background_color_hex` 支持 `#RRGGBB`、`#RRGGBBAA`、`rgb(r,g,b)` 和 `rgba(r,g,b,a)`（`a` 为 `0–1`），例如 `#FF0000`、`rgb(255,0,0)`。参数名虽带 `hex`，也接受 `rgb()` / `rgba()` 写法。
 
 ## 创建时指定外观
 
