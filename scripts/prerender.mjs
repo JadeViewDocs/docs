@@ -69,6 +69,12 @@ function collectRoutes() {
   return routes;
 }
 
+/** 根 index.html 里的入口脚本（预渲染 HTML 只保留这些，见 renderRoute 里的说明） */
+function collectEntryScripts() {
+  const html = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
+  return [...html.matchAll(/<script[^>]+src="([^"]+)"/g)].map((m) => m[1]);
+}
+
 /** 静态服务器：目录请求自动映射到该目录下的 index.html */
 function startServer() {
   const server = http.createServer((req, res) => {
@@ -114,7 +120,7 @@ async function launchBrowser() {
 }
 
 /** 渲染单个路由并写回 dist。返回是否成功。 */
-async function renderRoute(page, route) {
+async function renderRoute(page, route, entryScripts) {
   const url = `http://127.0.0.1:${PORT}/${route}`;
   try {
     await page.setRequestInterception(true);
@@ -153,10 +159,21 @@ async function renderRoute(page, route) {
       });
 
     const html = await page.evaluate(
-      (siteName, globalDesc) => {
-        // umi 运行时动态注入的 <script> 默认非阻塞，但序列化进 HTML 后若缺 async/defer
-        // 会变成同步脚本阻塞 HTML 解析（首屏 JS 数 MB，阻塞明显）。统一补 async 恢复非阻塞语义。
+      (siteName, globalDesc, entryScripts) => {
+        // 只保留原始 index.html 里就有的入口脚本。
+        // umi 运行时会按需注入路由懒加载 chunk 的 <script>，这些标签会被 outerHTML 一起抓进
+        // 预渲染 HTML；直接打开该路由时浏览器又照着这些「上一条构建的带哈希文件名」加载一遍，
+        // 一旦新部署换了文件名（产物名带内容哈希，defingerprint 又会重命名）就 404 →
+        // ChunkLoadError → 白屏（站内导航不走 HTML，所以只有直接打开/刷新会踩到）。
+        // 这些 chunk 本来就由运行时按需加载，删掉不影响页面，也减小 HTML 体积。
+        const keep = new Set(entryScripts);
         document.querySelectorAll('script[src]').forEach((s) => {
+          if (!keep.has(s.getAttribute('src'))) {
+            s.remove();
+            return;
+          }
+          // 入口脚本保持非阻塞：序列化进 HTML 后若缺 async/defer 会变成同步脚本阻塞解析
+          // （首屏 JS 数 MB，阻塞明显）。
           if (!s.async && !s.defer) s.setAttribute('async', '');
         });
 
@@ -227,6 +244,7 @@ async function renderRoute(page, route) {
       },
       SITE_NAME,
       GLOBAL_DESC,
+      entryScripts,
     );
 
     const outFile = path.join(DIST, route, 'index.html');
@@ -240,7 +258,7 @@ async function renderRoute(page, route) {
 }
 
 /** 渲染一批路由（批内并发）。返回失败路由列表。 */
-async function renderBatch(routes) {
+async function renderBatch(routes, entryScripts) {
   const browser = await launchBrowser();
   const failed = [];
   const queue = [...routes];
@@ -250,7 +268,7 @@ async function renderBatch(routes) {
       const route = queue.shift();
       const page = await browser.newPage();
       try {
-        const ok = await renderRoute(page, route);
+        const ok = await renderRoute(page, route, entryScripts);
         if (!ok) failed.push(route);
         else console.log(`[prerender] ok ${route || '/'}`);
       } finally {
@@ -274,7 +292,8 @@ async function main() {
     process.exit(1);
   }
   const routes = collectRoutes();
-  console.log(`[prerender] ${routes.length} 个路由，并发 ${CONCURRENCY}，批大小 ${BATCH_SIZE}`);
+  const entryScripts = collectEntryScripts();
+  console.log(`[prerender] ${routes.length} 个路由，入口脚本 ${entryScripts.length} 个，并发 ${CONCURRENCY}，批大小 ${BATCH_SIZE}`);
 
   const server = await startServer();
   const failed = [];
@@ -283,7 +302,7 @@ async function main() {
   try {
     for (let i = 0; i < routes.length; i += BATCH_SIZE) {
       const batch = routes.slice(i, i + BATCH_SIZE);
-      failed.push(...(await renderBatch(batch)));
+      failed.push(...(await renderBatch(batch, entryScripts)));
     }
 
     // 失败路由统一重试一轮（重启后的全新浏览器）
@@ -292,7 +311,7 @@ async function main() {
       const retry = [...failed];
       failed.length = 0;
       for (let i = 0; i < retry.length; i += BATCH_SIZE) {
-        failed.push(...(await renderBatch(retry.slice(i, i + BATCH_SIZE))));
+        failed.push(...(await renderBatch(retry.slice(i, i + BATCH_SIZE), entryScripts)));
       }
     }
   } finally {

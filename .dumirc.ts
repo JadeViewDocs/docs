@@ -88,6 +88,14 @@ export default defineConfig({
       content:
         "(function(){function t(){try{var b=document.body;var bg=b?getComputedStyle(b).backgroundColor:'';if(!bg||bg==='rgba(0, 0, 0, 0)')bg=getComputedStyle(document.documentElement).backgroundColor;if(!bg||bg==='rgba(0, 0, 0, 0)')return;var m=document.querySelector('meta[name=theme-color]');if(!m){m=document.createElement('meta');m.setAttribute('name','theme-color');document.head.appendChild(m);}if(m.getAttribute('content')!==bg)m.setAttribute('content',bg);}catch(e){}}if(typeof window!=='undefined'){t();setInterval(t,1000);}})();",
     },
+    {
+      // chunk 加载失败自愈：产物文件名带内容哈希，重新部署后旧缓存里的 HTML/运行时引用的
+      // 旧 chunk 已不存在 → ChunkLoadError 白屏（直接打开某路由时最容易踩到）。
+      // 这里捕获脚本加载失败与未处理的 chunk 加载异常，强制刷新一次拿新 HTML；
+      // 用 sessionStorage 限次，避免构建真的坏掉时无限刷新。
+      content:
+        "(function(){if(typeof window==='undefined')return;var K='jv:chunkfix';function bad(m){return /ChunkLoadError|Loading chunk|Loading CSS chunk|Failed to fetch dynamically imported module|error loading dynamically imported module/i.test(String(m||''));}function heal(){try{var v=(sessionStorage.getItem(K)||'0,0').split(',');var t=+v[0]||0,n=+v[1]||0;if(n>=2)return;if(n>0&&Date.now()-t<15000)return;sessionStorage.setItem(K,Date.now()+','+(n+1));location.reload();}catch(e){location.reload();}}window.addEventListener('error',function(e){var t=e&&e.target;if(t&&t.tagName==='SCRIPT'){if(bad(t.src))heal();return;}if(bad(e&&e.message))heal();},true);window.addEventListener('unhandledrejection',function(e){var r=e&&e.reason;var m=(r&&((r.name||'')+' '+(r.message||r)))||'';if(bad(m))heal();});})();",
+    },
   ],
   // lobehub 主题在 Windows 上建议关闭 mfsu，规避兼容问题
   mfsu: false,
