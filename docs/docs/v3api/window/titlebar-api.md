@@ -20,6 +20,7 @@ group:
 | --- | --- |
 | `default` | 使用默认标题栏，显示窗口标题和原生窗口按钮。 |
 | `BarOverlay` | 页面延伸至窗口顶部，由页面绘制标题栏内容，JadeView 提供覆盖在页面上的窗口按钮。 |
+| [`BarOverlay_Rounded`](#rounded-overlay) | 圆角覆盖层（`v3.1.1` 新增），适合 Windows 16/20 DIP 大圆角窗口。 |
 | `hidden` | 隐藏标题栏，由页面提供拖动区域和窗口操作。 |
 
 窗口边框通过建窗选项 [`noframe`](/docs/v3api/window/window-api#窗口配置webviewwindowoptions) 设置。无边框窗口的页面自行提供拖动区和窗口按钮。[查看窗口创建配置](/docs/v3api/window/window-api#窗口配置webviewwindowoptions)
@@ -139,6 +140,72 @@ set_titlebar_style(window_id, 48, NULL, NULL, NULL, NULL, NULL);
 按钮组宽度固定 `138 DIP`，不随高度变化；调大 `height` 只会让按钮变高。页面头部高度和左侧避让宽度要跟着改，否则内容会被压低或留出多余空隙。
 :::
 
+<h3 id="rounded-overlay">圆角覆盖层 <span class="jv-version-badge">v3.1.1</span></h3>
+
+`BarOverlay_Rounded` 是 `v3.1.1` 新增的标题栏样式。在 Windows 上，把 `title_bar_style` 设为 `"BarOverlay_Rounded"`，并保留边框（`noframe = 0`）。如果[窗口圆角](/docs/v3api/window/window-api#window-corner-radius)选的是 `3`（16 DIP）或 `4`（20 DIP），推荐用这种样式。
+
+![圆角覆盖层示意图：窗口圆角、关闭按钮的同心悬停底色，以及页面定义的拖动区](/screenshot/titlebar-rounded-annotated.svg)
+
+普通覆盖层的按钮贴边，圆角覆盖层的按钮则向内留白。左右最外端的按钮沿用窗口的连续圆角算法，与窗口对应圆弧共用圆心。页面仍负责标题、背景和拖动区，留白处需标记 `jade-region-drag`。
+
+```c
+#include "JadeView.h"
+
+uint32_t open_rounded_window(const char *page_url) {
+    WebViewWindowOptions options;
+    if (window_options_default(&options, sizeof options) != JADE_OK) return 0;
+    options.title = "Rounded Overlay";
+    options.title_bar_style = "BarOverlay_Rounded";
+    options.noframe = 0;
+
+    JadeWindowFeatures features = {0};
+    features.struct_size = sizeof features;
+    features.abi_version = JADE_ABI_VERSION;
+    features.corner_radius = 4;  // 20 DIP；16 DIP 用 3
+    return create_webview_window(page_url, 0, &options, NULL, &features);
+}
+```
+
+在 `app-ready` 后，把自己页面的地址传入。使用下方 CSS，并在页面头部空白处加上 `jade-region-drag`。浮动窗口里，关闭按钮悬停时会和外壳圆角对齐；按住头部空白处即可拖动。
+
+#### 前端边距与避让区
+
+以下尺寸适用于启用圆角布局的 Windows 16/20 DIP 浮动窗口，`H` 为标题栏高度。WebView2 页面缩放为 100% 时，1 DIP 对应 1 CSS px，不要再乘系统缩放比例。
+
+| 项目 | 尺寸 |
+| --- | --- |
+| 标题栏高度 `H` | 默认 `40 DIP`；自定义高度时与 `set_titlebar_style` 的 `height` 保持一致 |
+| 按钮离窗口外沿 | 上侧 `8 DIP`，左右两组各离相邻外沿 `8 DIP`；不是每个按钮之间留 8 DIP |
+| 按钮宽度 | 每格 `36 DIP` |
+| 页面左侧预留 | 无导航按钮时无需预留；1 格建议 `44 DIP`，2 格建议 `80 DIP` |
+| 页面右侧预留 | 仅关闭按钮建议 `44 DIP`；最小化、最大化均禁用才只保留关闭格，否则按 3 格预留 `116 DIP` |
+
+留白从 **WebView 页面边缘**算起。原生边框已经占了一点空间，页面中的实际按钮起点可能略小于 8 DIP；直接按表留空间即可。左侧如果开启返回按钮，建议始终为它留一格，避免它随导航历史出现或隐藏时挤动页面内容。
+
+贴靠、最大化、小圆角、标题栏低于 40 DIP 或尺寸不足时会回退到普通覆盖层。下例同时提供圆角样式和兼容回退的样式；如果页面不区分窗口状态，就给同一元素加上 `titlebar titlebar--fallback-safe`，始终取两种布局中较大的边距（默认 40 DIP 且按钮全开时，左侧 80、右侧 138 CSS px）。
+
+```css
+.titlebar {
+  --jv-titlebar-height: 40px;
+  --jv-button-inset: 8px;
+  --jv-nav-slots: 2;      /* 返回 / 刷新，按需填 0–2 */
+  --jv-caption-slots: 3;  /* 仅关闭填 1，否则填 3 */
+  --jv-left: calc(var(--jv-button-inset) * min(1, var(--jv-nav-slots)) + 36px * var(--jv-nav-slots));
+  --jv-right: calc(var(--jv-button-inset) + 36px * var(--jv-caption-slots));
+
+  box-sizing: border-box;
+  height: var(--jv-titlebar-height);
+  padding-left: var(--jv-left);
+  padding-right: var(--jv-right);
+}
+
+/* 加此类可兼容回退到普通覆盖层 */
+.titlebar--fallback-safe {
+  padding-left: max(var(--jv-left), calc(min(var(--jv-titlebar-height), 42px) * var(--jv-nav-slots)));
+  padding-right: max(var(--jv-right), calc(46px * var(--jv-caption-slots)));
+}
+```
+
 ## 设置拖动和交互区域
 
 覆盖层或隐藏标题栏使用页面内容时，可用 `jade-region-drag` 标记拖动区，用 `jade-region-no-drag` 排除按钮、输入框等交互元素。
@@ -162,7 +229,7 @@ set_titlebar_style(window_id, 48, NULL, NULL, NULL, NULL, NULL);
 int32_t set_window_frame(uint32_t window_id, const char* title_bar_style);
 ```
 
-`window_id` 是目标窗口 ID。 `title_bar_style` 可传 `"default"`、`"hidden"` 或 `"BarOverlay"`，传 `NULL` 使用 `"default"`。返回 `1` 表示请求已受理，`0` 表示失败。窗口边框通过[创建窗口配置](/docs/v3api/window/window-api)的 `noframe` 设置。
+`window_id` 是目标窗口 ID。 `title_bar_style` 可传 `"default"`、`"hidden"` 、`"BarOverlay"` 或 `"BarOverlay_Rounded"`，传 `NULL` 使用 `"default"`。返回 `1` 表示请求已受理，`0` 表示失败。[圆角覆盖层](#rounded-overlay)适用于 Windows 16/20 DIP 大圆角浮动窗口，小圆角、贴靠和最大化时使用普通布局。`"BarOverlay_Rounded"` 从 v3.1.1 起可用。窗口边框通过[创建窗口配置](/docs/v3api/window/window-api)的 `noframe` 设置。
 
 此接口的参数发生变更，使用新版头文件重新编译宿主，动态绑定也需要同步更新。
 

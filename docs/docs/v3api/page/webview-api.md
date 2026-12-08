@@ -1,16 +1,18 @@
 ---
-title: WebView
+title: 创建页面
 order: 1
 group:
   title: 页面
   order: 1.5
 ---
 
-# WebView API（页面控制）
+# 创建页面
+
+<span id="webview-api页面控制"></span>
+
+在 JadeView 中，一个**页面**对应一个 WebView 实例。页面 API 使用 **WebView ID**，不是 Window ID。
 
 窗口与网页视图是两类独立对象：**窗口操作使用 Window ID，页面操作使用 WebView ID**。两类 ID 共用不复用的编号空间，错类型调用会被拒绝。
-
-本页覆盖 WebView 对象的完整生命周期：配置、创建、挂载、销毁、重建，以及视图创建之后的页面操作与布局。窗口的创建与配置见 [窗口 API](/docs/v3api/window/window-api)。
 
 `create_webview_window` 返回 **Window ID**，用 `get_default_webview(window_id)` 取得该窗口的默认 WebView ID，不需要等待创建事件；`create_webview` / `add_webview` 直接返回 **WebView ID**。销毁默认 WebView 会清空默认关联，不会自动选择另一个实例；销毁 Window 会先销毁其所有 WebView。
 
@@ -19,6 +21,31 @@ group:
 ---
 
 配置以 `struct_size` / `abi_version` 开头。默认初始化函数使用两个参数（`out, sizeof(*out)`），成功返回 `JADE_OK`；创建时传 NULL 使用默认值。详见 [V3 ABI](/docs/v3api/overview/abi)。
+
+## 快速上手：打开页面并取得页面 ID
+
+1. 收到成功的 `app-ready` 后，传入本地测试页地址或 `https://example.com`，调用下面的函数。
+2. 保存两个 ID。在事件回调外调用 `get_webview_state`，确认页面达到 Ready；再用 `webview-did-finish-load` 确认网址加载成功。
+3. **预期结果：** 打开一个窗口，窗口中显示一个页面。操作窗体用 Window ID，[导航和刷新](/docs/v3api/page/page-navigation)用 WebView ID。
+
+```c
+#include "JadeView.h"
+
+uint32_t open_page(const char *url, uint32_t *window_id) {
+    *window_id = create_webview_window(url, 0, NULL, NULL, NULL);
+    return *window_id ? get_default_webview(*window_id) : 0;
+}
+```
+
+![打开宿主窗口后取得 Window ID，再从默认页面取得 WebView ID](/screenshot/v3-page-create.svg)
+
+## 按功能查找
+
+- [页面生命周期](/docs/v3api/page/page-lifecycle)
+- [页面布局](/docs/v3api/page/page-layout)
+- [导航与历史](/docs/v3api/page/page-navigation)
+- [脚本、调试与打印](/docs/v3api/page/page-tools)
+- [页面权限](/docs/v3api/page/permission-api)
 
 ## 创建与挂载 WebView
 
@@ -142,363 +169,37 @@ send_ipc_message(view_id, "message", "hello");
 destroy_webview(second);
 ```
 
----
-
-## 视图生命周期
-
-以下操作除查询类接口外，返回值都是 `uint64_t` 请求 ID，结果见[核心 API](/docs/v3api)。
-
-### 销毁视图（`destroy_webview`）
-
-```c
-uint64_t destroy_webview(uint32_t webview_id);
-```
-
-销毁指定 WebView。若它是窗口的默认视图，默认关联会被清空而不自动改选其它实例。
-
----
-
-### 重建视图（`recreate_webview`）
-
-```c
-uint64_t recreate_webview(uint32_t webview_id, const char* url, const struct WebViewSettings* settings);
-```
-
-用新的 URL / 设置重建视图。换页或重建前的旧请求结果不能写入新实例。
-
----
-
-### 显示 / 隐藏（`set_webview_visible`）
-
-```c
-uint64_t set_webview_visible(uint32_t webview_id, int32_t visible);
-```
-
-`visible` 传 `0` / `1`。
-
----
-
-### 聚焦（`focus_webview`）
-
-```c
-uint64_t focus_webview(uint32_t webview_id);
-```
-
----
-
-## 导航与历史
-
-### 导航到 URL（`navigate_to_url`）
-
-让指定视图打开另一个地址（http、file、自定义协议等）。
-
-```c
-int32_t navigate_to_url(uint32_t webview_id, const char* url, const char* headers_json);
-```
-
-- `webview_id` `uint32_t` - 目标 WebView ID
-- `url` `string` - 要导航到的地址
-- `headers_json` `string` (可选) - JSON 对象格式的请求头，如 `{"Authorization":"Bearer xxx","X-Custom":"value"}`。传入 `NULL` 或空字符串时不附加自定义请求头
-
----
-
-### 后退（`webview_go_back`）
-
-```c
-int32_t webview_go_back(uint32_t webview_id);
-```
-
-- **参数**：`webview_id` `uint32_t`，目标 WebView ID。
-- **返回值**：`1` 表示指令已进入消息队列，`0` 表示参数无效或消息队列不可用。
-
----
-
-### 前进（`webview_go_forward`）
-
-```c
-int32_t webview_go_forward(uint32_t webview_id);
-```
-
-- **参数**：`webview_id` `uint32_t`，目标 WebView ID。
-- **返回值**：`1` 表示指令已进入消息队列，`0` 表示参数无效或消息队列不可用。
-
----
-
-### 查询是否可后退（`webview_can_go_back`）
-
-```c
-int32_t webview_can_go_back(uint32_t webview_id);
-```
-
-- **参数**：`webview_id` `uint32_t`，目标 WebView ID。
-- **返回值**：`1` 表示可以后退，`0` 表示不可以或视图不存在。
-
----
-
-### 查询是否可前进（`webview_can_go_forward`）
-
-```c
-int32_t webview_can_go_forward(uint32_t webview_id);
-```
-
-- **参数**：`webview_id` `uint32_t`，目标 WebView ID。
-- **返回值**：`1` 表示可以前进，`0` 表示不可以或视图不存在。
-
----
-
-### 使用说明
-
-- 前进 / 后退操作的是 WebView 原生历史栈，对 `window.history.pushState` 产生的历史条目同样生效。
-- `webview_can_go_back` / `webview_can_go_forward` 是同步查询，适合用于更新工具栏按钮状态。
-- 页面刚创建且没有历史记录时，`webview_can_go_back()` 通常返回 `0`；建议在 `webview-did-finish-load` 之后再查询。
-- 同步查询接口不要在事件回调内部调用，避免事件循环线程死锁。
-
-```c
-uint32_t window_id = create_webview_window("https://example.com/page-a", 0, NULL, NULL, NULL);
-uint32_t view_id   = get_default_webview(window_id);
-
-/* 等待 webview-did-finish-load 后再调用 */
-if (webview_can_go_back(view_id)) {
-    webview_go_back(view_id);
-}
-
-if (webview_can_go_forward(view_id)) {
-    webview_go_forward(view_id);
-}
-```
-
----
-
-### 刷新页面（`reload_webview_window`）
-
-重新加载当前页，和用户按 F5 类似。
-
-```c
-int32_t reload_webview_window(uint32_t webview_id);
-```
-
-- `webview_id` `uint32_t` - 目标 WebView ID
-
----
-
-### 异步导航与刷新（`navigate_webview` / `reload_webview`）
-
-```c
-uint64_t navigate_webview(uint32_t webview_id, const char* url);
-uint64_t reload_webview(uint32_t webview_id);
-```
-
-返回 `uint64_t` 请求 ID，结果见[核心 API](/docs/v3api)。
-
----
-
-### 设置网页缩放（`set_webview_zoom`）
-
-整页缩放，例如 `1.0` 为 100%，`1.5` 为 150%。
-
-```c
-int32_t set_webview_zoom(uint32_t webview_id, double level);
-```
-
-- `webview_id` `uint32_t` - 目标 WebView ID
-- `level` `double` - 缩放比例
-
----
-
-### 清除浏览数据（`clear_browsing_data`）
-
-清除指定视图的所有浏览数据（Cookie / 缓存 / LocalStorage 等）。
-
-```c
-int32_t clear_browsing_data(uint32_t webview_id);
-```
-
-- **参数**：`webview_id` `uint32_t`，目标 WebView ID
-- **返回值**：仅表示请求已提交（异步 fire-and-forget），恒返回 `1`；不代表浏览数据是否真正清除成功
-
----
-
-### 查询页面 URL（`get_webview_url`）
-
-```c
-int32_t get_webview_url(uint32_t webview_id, char* buffer, int32_t buffer_size);
-```
-
-URL 以 UTF-8 字符串写入 `buffer`。调用失败时可用 [`jade_last_error_code`](/docs/v3api) 读取当前线程错误。
-
----
-
-## 执行脚本
-
-### `execute_webview_script`
-
-往页面里注入并执行一段 JavaScript，返回 `uint64_t` 请求 ID。
-
-```c
-uint64_t execute_webview_script(uint32_t webview_id, const char* script);
-```
-
-- `webview_id` `uint32_t` - 目标 WebView ID
-- `script` `string` - 要执行的 JavaScript 代码
-
-**结果**：通过 [64 位请求结果](/docs/v3api) 查询（`get_request_result` / `free_request_result` / `release_request`）。非零请求 ID 只表示请求已受理，不代表脚本执行成功；脚本跟随前置导航等待对应文档，换页或重建后的旧结果不会写入新实例。标题栏内部脚本使用无返回值动作。
-
-```c
-struct JadeRequestResult r = {0};
-uint64_t rid = execute_webview_script(view_id, "1 + 1");
-if (get_request_result(rid, &r) == JADE_OK) {
-    /* r.state / r.error_code / r.message */
-    free_request_result(&r);
-}
-release_request(rid);
-```
-
----
-
-## DevTools
-
-> 需在创建视图时启用 devtools（`WebViewSettings.devtools`，或 `JadeView_init` 的 `enable_devmod`）。
-
-### 打开 DevTools（`open_devtools`）
-
-```c
-int32_t open_devtools(uint32_t webview_id);
-```
-
-- **参数**：`webview_id` `uint32_t`，目标 WebView ID
-- **返回值**：仅表示请求已提交（异步 fire-and-forget），恒返回 `1`；不代表 DevTools 是否真正打开
-
----
-
-### 关闭 DevTools（`close_devtools`）
-
-```c
-int32_t close_devtools(uint32_t webview_id);
-```
-
-- **参数**：`webview_id` `uint32_t`，目标 WebView ID
-- **返回值**：仅表示请求已提交（异步 fire-and-forget），恒返回 `1`；不代表 DevTools 是否真正关闭
-- **平台说明**：所有平台都会调用，Windows / WebView2 上为 no-op（不报错、仍返回 `1`）
-
----
-
-### 查询 DevTools 是否打开（`is_devtools_open`）
-
-```c
-int32_t is_devtools_open(uint32_t webview_id);
-```
-
-- **参数**：`webview_id` `uint32_t`，目标 WebView ID
-- **返回值**：`1` = 已打开，`0` = 未打开
-
----
-
-## 打印
-
-### 打印 WebView 内容（`jade_print`）
-
-打开系统标准打印对话框，打印当前 WebView 内容。
-
-```c
-int32_t jade_print(uint32_t window_id);
-```
-
-- `window_id` `uint32_t` - 传入目标 **WebView ID**（头文件参数名沿用 `window_id`）
-- **返回值**：仅表示请求已提交（异步 fire-and-forget），恒返回 `1`；不代表打印对话框真正弹出或打印成功
-
-:::info{title=平台支持}
-Windows（WebView2）与 Linux（WebKitGTK）均可用——底层走 wry 跨平台的 `webview.print()`。
-:::
-
----
-
-## 运行时信息
-
-### 获取 WebView 版本（`get_webview_version`）
-
-读出本机安装的 **Microsoft WebView2 运行时**版本号（不是 JadeView 版本）。写入 `buffer`（UTF-8 + `\0`）。
-
-```c
-int32_t get_webview_version(char* buffer, size_t buffer_size);
-```
-
-与 [工具 API](/docs/v3api/system/tools-api) 中的说明一致。
-
----
-
-## 布局
-
-### 布局结构（`WebViewBounds`）
-
-```c
-typedef struct WebViewBounds {
-  const char *x;
-  const char *y;
-  const char *width;
-  const char *height;
-} WebViewBounds;
-```
-
-四个字段都是 **UTF-8 字符串**，不是数值。默认值为 `0, 0, 100%, 100%`。表达式支持：
-
-| 写法 | 说明 |
-| --- | --- |
-| `100%` | 百分比 |
-| `20px` | 逻辑像素 |
-| `50%-20px` | 混合运算 |
-| `calc` 风格表达式、括号、标量乘除 | 按表达式求值 |
-
-约束与行为：
-
-- `px` 为逻辑像素；窗口尺寸与 DPI 变化时会重新计算，初始布局与 resize 共用同一套计算逻辑，相同布局不重复调用原生设置。
-- 宽高为负的动态结果**钳制为零**。
-- 非法表达式**整组拒绝并保留旧布局**，不会出现部分字段生效。
-- Windows 子 WebView 在创建时即计算并应用初始 CSS 布局，原生处理器及边界就绪后才开始初始导航；默认创建、增加和重建复用此流程。
-
----
-
-### 设置布局（`set_webview_bounds`）
-
-```c
-uint64_t set_webview_bounds(uint32_t webview_id, const struct WebViewBounds* bounds);
-```
-
-返回 `uint64_t` 请求 ID，结果见[核心 API](/docs/v3api)。
-
-```c
-struct WebViewBounds b = {"10px", "0", "50%-20px", "100%"};
-uint64_t rid = set_webview_bounds(view_id, &b);
-```
-
----
-
-### 查询布局（`get_webview_bounds` / `free_webview_bounds_result`）
-
-```c
-int32_t get_webview_bounds(uint32_t webview_id, struct WebViewBoundsResult* out);
-void free_webview_bounds_result(struct WebViewBoundsResult* out);
-```
-
-返回**已应用布局的快照**，不等待 UI 线程；调用前把 `out` 中所有字符串指针置 `NULL`，复用结构体前必须先调用 `free_webview_bounds_result` 释放。
-
-```c
-typedef struct WebViewBoundsResult {
-  struct WebViewBounds bounds;      /* 原始表达式（四个字符串） */
-  struct LogicalRect logical;      /* 应用后的逻辑矩形 */
-  struct PhysicalRect physical;    /* 应用后的物理矩形 */
-} WebViewBoundsResult;
-
-typedef struct LogicalRect {
-  double x;  double y;  double width;  double height;
-} LogicalRect;
-
-typedef struct PhysicalRect {
-  int32_t x;  int32_t y;  uint32_t width;  uint32_t height;
-} PhysicalRect;
-```
-
-| 结构体 | 字段 | C 类型 |
-| --- | --- | --- |
-| `LogicalRect` | `x` / `y` / `width` / `height` | `double` |
-| `PhysicalRect` | `x` / `y` | `int32_t` |
-| `PhysicalRect` | `width` / `height` | `uint32_t` |
+## 原 WebView 参考链接
+
+- <span id="快速上手一个窗口放左右两个网页"></span>[快速上手：一个窗口放左右两个网页](/docs/v3api/page/page-layout#快速上手一个窗口放左右两个网页)
+- <span id="视图生命周期"></span>[视图生命周期](/docs/v3api/page/page-lifecycle#视图生命周期)
+- <span id="销毁视图destroy_webview"></span>[销毁视图（`destroy_webview`）](/docs/v3api/page/page-lifecycle#销毁视图destroy_webview)
+- <span id="重建视图recreate_webview"></span>[重建视图（`recreate_webview`）](/docs/v3api/page/page-lifecycle#重建视图recreate_webview)
+- <span id="显示--隐藏set_webview_visible"></span>[显示 / 隐藏（`set_webview_visible`）](/docs/v3api/page/page-lifecycle#显示--隐藏set_webview_visible)
+- <span id="聚焦focus_webview"></span>[聚焦（`focus_webview`）](/docs/v3api/page/page-lifecycle#聚焦focus_webview)
+- <span id="导航与历史"></span>[导航与历史](/docs/v3api/page/page-navigation#导航与历史)
+- <span id="导航到-urlnavigate_to_url"></span>[导航到 URL（`navigate_to_url`）](/docs/v3api/page/page-navigation#导航到-urlnavigate_to_url)
+- <span id="后退webview_go_back"></span>[后退（`webview_go_back`）](/docs/v3api/page/page-navigation#后退webview_go_back)
+- <span id="前进webview_go_forward"></span>[前进（`webview_go_forward`）](/docs/v3api/page/page-navigation#前进webview_go_forward)
+- <span id="查询是否可后退webview_can_go_back"></span>[查询是否可后退（`webview_can_go_back`）](/docs/v3api/page/page-navigation#查询是否可后退webview_can_go_back)
+- <span id="查询是否可前进webview_can_go_forward"></span>[查询是否可前进（`webview_can_go_forward`）](/docs/v3api/page/page-navigation#查询是否可前进webview_can_go_forward)
+- <span id="使用说明"></span>[使用说明](/docs/v3api/page/page-navigation#使用说明)
+- <span id="刷新页面reload_webview_window"></span>[刷新页面（`reload_webview_window`）](/docs/v3api/page/page-navigation#刷新页面reload_webview_window)
+- <span id="异步导航与刷新navigate_webview--reload_webview"></span>[异步导航与刷新（`navigate_webview` / `reload_webview`）](/docs/v3api/page/page-navigation#异步导航与刷新navigate_webview--reload_webview)
+- <span id="设置网页缩放set_webview_zoom"></span>[设置网页缩放（`set_webview_zoom`）](/docs/v3api/page/page-navigation#设置网页缩放set_webview_zoom)
+- <span id="清除浏览数据clear_browsing_data"></span>[清除浏览数据（`clear_browsing_data`）](/docs/v3api/page/page-navigation#清除浏览数据clear_browsing_data)
+- <span id="查询页面-urlget_webview_url"></span>[查询页面 URL（`get_webview_url`）](/docs/v3api/page/page-navigation#查询页面-urlget_webview_url)
+- <span id="执行脚本"></span>[执行脚本](/docs/v3api/page/page-tools#执行脚本)
+- <span id="execute_webview_script"></span>[`execute_webview_script`](/docs/v3api/page/page-tools#execute_webview_script)
+- <span id="devtools"></span>[DevTools](/docs/v3api/page/page-tools#devtools)
+- <span id="打开-devtoolsopen_devtools"></span>[打开 DevTools（`open_devtools`）](/docs/v3api/page/page-tools#打开-devtoolsopen_devtools)
+- <span id="关闭-devtoolsclose_devtools"></span>[关闭 DevTools（`close_devtools`）](/docs/v3api/page/page-tools#关闭-devtoolsclose_devtools)
+- <span id="查询-devtools-是否打开is_devtools_open"></span>[查询 DevTools 是否打开（`is_devtools_open`）](/docs/v3api/page/page-tools#查询-devtools-是否打开is_devtools_open)
+- <span id="打印"></span>[打印](/docs/v3api/page/page-tools#打印)
+- <span id="打印-webview-内容jade_print"></span>[打印 WebView 内容（`jade_print`）](/docs/v3api/page/page-tools#打印-webview-内容jade_print)
+- <span id="运行时信息"></span>[运行时信息](/docs/v3api/page/page-tools#运行时信息)
+- <span id="获取-webview-版本get_webview_version"></span>[获取 WebView 版本（`get_webview_version`）](/docs/v3api/page/page-tools#获取-webview-版本get_webview_version)
+- <span id="布局"></span>[布局](/docs/v3api/page/page-layout#布局)
+- <span id="布局结构webviewbounds"></span>[布局结构（`WebViewBounds`）](/docs/v3api/page/page-layout#布局结构webviewbounds)
+- <span id="设置布局set_webview_bounds"></span>[设置布局（`set_webview_bounds`）](/docs/v3api/page/page-layout#设置布局set_webview_bounds)
+- <span id="查询布局get_webview_bounds--free_webview_bounds_result"></span>[查询布局（`get_webview_bounds` / `free_webview_bounds_result`）](/docs/v3api/page/page-layout#查询布局get_webview_bounds--free_webview_bounds_result)

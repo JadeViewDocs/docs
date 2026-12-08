@@ -8,6 +8,32 @@ group:
 
 # Position and Size
 
+![Position and size diagram: screen coordinates, visible window size, and bounds query](/screenshot/v3-window-geometry.en.svg)
+
+## Quick start: Move a window and check its size
+
+1. Wait for the [window to become Ready](/en-US/docs/v3api/window/window-objects) and keep its **Window ID**.
+2. Call `arrange_window` to move it to `(120, 80)` and resize it to `960 × 600` logical pixels.
+3. After it has moved and resized, call `print_window_bounds`. The query returns physical pixels. At scaling other than 100%, do not feed these numbers directly into the setters.
+
+```c
+#include <stdio.h>
+#include "JadeView.h"
+
+int arrange_window(uint32_t window_id) {
+    if (!set_window_title(window_id, "Geometry Demo")) return 0;
+    if (!set_window_size(window_id, 960, 600)) return 0;
+    return set_window_position(window_id, 120, 80);
+}
+
+void print_window_bounds(uint32_t window_id) {
+    char json[256];
+    if (get_window_bounds(window_id, json, sizeof json)) puts(json);
+}
+```
+
+**What you should see:** The title changes to `Geometry Demo` and the window moves and resizes. The query prints `x`, `y`, `width` and `height`. A setter returning `1` has accepted the request; reading the bounds immediately does not prove it has taken effect.
+
 ## Position, Size, and Title
 
 ### Set the Window Title
@@ -43,7 +69,7 @@ int32_t set_window_size(uint32_t window_id, int32_t width, int32_t height);
 
 ### Set the Window Position
 
-Changes the window's position on the screen in pixels.
+Sets the outer window origin in logical pixels. These are not the same units as the physical pixels reported by `get_window_bounds`.
 
 ```c
 int32_t set_window_position(uint32_t window_id, int32_t x, int32_t y);
@@ -59,7 +85,7 @@ int32_t set_window_position(uint32_t window_id, int32_t x, int32_t y);
 
 ### Get Window Position and Size (`get_window_bounds`)
 
-On Windows, the position describes the outer origin and the dimensions measure the visible window, both in physical pixels.
+Returns cached bounds in physical pixels. The position is the outer origin; dimensions measure the visible window on Windows and the client area on Linux.
 
 ```c
 int32_t get_window_bounds(uint32_t window_id, char* buffer, int32_t buffer_size);

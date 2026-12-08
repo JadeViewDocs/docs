@@ -8,6 +8,41 @@ group:
 
 # 事件类型
 
+![App、Window 与 WebView 的事件带不同来源 ID](/screenshot/v3-event-sources.svg)
+
+## 快速上手：分清「窗口创建」和「网页加载完成」
+
+在调用 `create_webview_window` 之前先调用 `install_load_log`。两个回调监听的是不同对象：`window-created` 报告原生窗口，`webview-did-finish-load` 报告哪个 WebView 的网页加载完毕。
+
+```c
+#include <stdio.h>
+#include "JadeView.h"
+
+static const char *JADEVIEW_CALL on_window_created(uint32_t window_id,
+                                                  const char *json) {
+    (void)json;
+    printf("Window ID: %u\n", (unsigned)window_id);
+    return NULL;
+}
+
+static const char *JADEVIEW_CALL on_page_loaded(uint32_t webview_id,
+                                               const char *json) {
+    (void)json;
+    printf("WebView ID: %u\n", (unsigned)webview_id);
+    return NULL;
+}
+
+int install_load_log(void) {
+    uint32_t window_sub = jade_on("window-created", on_window_created);
+    if (!window_sub) return 0;
+    if (jade_on("webview-did-finish-load", on_page_loaded)) return 1;
+    jade_off("window-created", window_sub);
+    return 0;
+}
+```
+
+**看到什么：** 输出两行，分别标为 `Window ID` 和 `WebView ID`。切换网址时还可能再次收到网页加载完成事件，不代表新建了原生窗口。不要用窗口创建事件判断网页已可操作。
+
 本页是**事件清单**：列出库可能派发的事件，以及各自的 `event_data` 形态。**`event_data` 一般是 UTF-8 的 JSON 字符串**（少数为纯文本，如 `app-ready` 失败时的错误描述、`crash` 的错误代码）。
 
 订阅方式不在本页：按事件名用 [`jade_on`](/docs/v3api/messaging/event-subscription#jade-on)，按事件类型用 [`on_app_event` / `on_window_event` / `on_webview_event`](/docs/v3api/messaging/event-subscription)，均见 [事件订阅](/docs/v3api/messaging/event-subscription)。
@@ -319,7 +354,7 @@ jade_on("drag-drop", my_callback);
 
 ### `postmessage-received`
 
-页面通过 `postMessage` 发送消息。**仅当来源在 `postmessage_allowed_origins` 允许范围内**时才会触发（见 [WebView API](/docs/v3api/page/webview-api)）。
+页面通过 `postMessage` 发送消息。**仅当来源在 `postmessage_allowed_origins` 允许范围内**时才会触发（见 [页面配置](/docs/v3api/page/webview-api#视图配置webviewsettings)）。
 
 - **`event_data`**：`{"origin": "来源", "message": "字符串"}`
 - **来源 ID**：目标 WebView ID

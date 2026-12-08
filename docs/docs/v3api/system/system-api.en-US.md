@@ -14,6 +14,48 @@ If you only care about basic tool capabilities (version, paths, language, monito
 
 ---
 
+## Quick start: reopen the main window with a hotkey
+
+Bring the app back from another application. This works on Windows and Linux/X11; on native Wayland, registration may return `0`. This example registers one global hotkey and takes the Window ID of a ready main window.
+
+1. Subscribe to `global-hotkey`, then register `Ctrl+Shift+F9`. Check that both calls return a nonzero ID.
+2. In the callback, show the window and then request focus. Switch to another app and press the hotkey to check the result.
+3. Unregister the hotkey and unsubscribe when exiting or turning this feature off. If your app registers multiple hotkeys, inspect the event's JSON `id` before acting.
+
+```c
+#include "JadeView.h"
+
+static uint32_t main_window_id, hotkey_id, subscription_id;
+
+static const char *JADEVIEW_CALL on_global_hotkey(uint32_t source_id,
+                                                 const char *json) {
+    (void)source_id;
+    (void)json;
+    if (set_window_visible(main_window_id, 1) == 1)
+        set_window_focus(main_window_id);
+    return NULL;
+}
+
+int install_hotkey(uint32_t window_id) {
+    main_window_id = window_id;
+    subscription_id = jade_on("global-hotkey", on_global_hotkey);
+    if (subscription_id == 0) return 0;
+    hotkey_id = register_global_hotkey(0x0002u | 0x0004u, 0x78u);
+    if (hotkey_id == 0) jade_off("global-hotkey", subscription_id);
+    return hotkey_id != 0;
+}
+
+void remove_hotkey(void) {
+    if (hotkey_id != 0) {
+        unregister_global_hotkey(hotkey_id);
+        jade_off("global-hotkey", subscription_id);
+        hotkey_id = subscription_id = 0;
+    }
+}
+```
+
+![Press Ctrl+Shift+F9 from another app：Press the hotkey, Receive the event, Show the existing main window](/screenshot/v3-system-hotkey.en.svg)
+
 ## Protocol & File Association
 
 ### Custom URL Scheme (`register_url_scheme` / `unregister_url_scheme`)

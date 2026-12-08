@@ -25,7 +25,7 @@ JAPK 是 JadeView 专属的应用打包格式，它可以把您的 HTML、CSS、
 | 签名验证 | ❌ 不支持 | ❌ 不支持 | ✅ Ed25519 |
 | 防篡改 | ❌ 无 | ❌ 弱 | ✅ 强 |
 | 源码可读 | ✅ 可直接查看 | ❌ 需解混淆 | ❌ 需解密+验签 |
-| 加载方式 | 文件路径 / 内存 | 文件路径 / [内存载入](/docs/v3api/resources/japk-load-memory) | 文件路径 / [内存载入](/docs/v3api/resources/japk-load-memory) |
+| 加载方式 | 文件路径 | 文件路径 | 文件路径 / [内存载入](/docs/v3api/resources/japk-load-memory) |
 | 适用场景 | 开发调试、内部工具 | 基础保护的分发 | 生产环境、商业分发 |
 | 费用 | 免费 | 按月付费 | 按月付费 |
 
@@ -64,6 +64,27 @@ JadePack 是 JadeView 官方发行的图形化构建工具，专门用于 JAPK �
 ## 加载 JAPK 包
 
 使用 `set_protocol_service_path` 让 WebView 通过本地协议加载 JAPK 包，详见 [本地协议服务](/docs/v3api/resources/local-server-api)。若宿主进程要直接读取包内文件，见本页「读取包内文件」。
+
+### 最小示例：直接从磁盘包打开首页
+
+1. 准备 `app.japk`，包根目录中有 `index.html`。宿主等待 `app-ready` 正文中的 `ok: true`。
+2. 将包文件路径交给本地协议服务，再用返回的 URL 建窗。此处假定包在宿主进程的工作目录；部署时也可传绝对路径。
+
+```c
+#include "JadeView.h"
+
+uint32_t open_package(void) {
+    char url[1024] = {0};
+    if (!set_protocol_service_path("./app.japk", url, sizeof url, 0)) {
+        return 0;
+    }
+    return create_webview_window(url, 0, NULL, NULL, NULL);
+}
+```
+
+**预期结果：** 返回非零表示建窗已受理，页面加载完成后显示包根目录的 `index.html`。这条 WebView 路径不需要驱动或挂载。如果宿主要用 `fopen` 访问同一资源，才使用下文的挂载流程。
+
+![同一个 app.japk 可通过本地协议供 WebView 读取，也可挂载为只读目录供宿主读取](/screenshot/v3-resource-japk.svg)
 
 ## JAPK 挂载
 

@@ -8,6 +8,41 @@ group:
 
 # Window Objects
 
+## Tutorial: Find the page inside a Window
+
+1. In the `app-ready` callback, create a window with `create_webview_window` and keep its Window ID.
+2. Call `get_default_webview` to find the default WebView ID. Window IDs and WebView IDs are not interchangeable, and neither is the native HWND.
+3. Call `get_window_webviews` to list the child views. Read the results before freeing the array.
+
+![Window objects: one Window ID contains multiple WebView IDs, and the default points to one of them](/screenshot/v3-window-objects.en.svg)
+
+```c
+#include "JadeView.h"
+#include <stdio.h>
+
+/* Call from the app-ready callback. */
+void inspect_window(void) {
+    uint32_t window_id = create_webview_window("about:blank", 0, NULL, NULL, NULL);
+    if (!window_id) return;
+
+    uint32_t view_id = get_default_webview(window_id);
+    if (view_id) {
+        printf("Default view %u belongs to window %u\n",
+               (unsigned)view_id, (unsigned)get_webview_parent_window_id(view_id));
+    }
+
+    WebViewIdArray views = { 0 };
+    if (get_window_webviews(window_id, &views) == JADE_OK) {
+        for (size_t i = 0; i < views.count; ++i) {
+            printf("WebView ID: %u\n", (unsigned)views.ids[i]);
+        }
+        free_webview_id_array(&views);
+    }
+}
+```
+
+This one-step creation produces one default view, and looking up its owner returns the original Window ID. These queries read registered object IDs. Wait for `JADE_STATE_READY` before using native operations such as looking up the HWND.
+
 ### Get Window Handle
 
 When working in C/C++, an HWND is required to pass a window to other Win32 APIs (such as SetWindowPos or child control attachment).
@@ -34,7 +69,15 @@ uint32_t get_window_id(size_t hwnd);
 
 **Parameters**:
 
-- `hwnd` `int32_t` – Target window handle
+- `hwnd` `size_t` – Target window handle (HWND)
+
+### Get the Default WebView (`get_default_webview`)
+
+```c
+uint32_t get_default_webview(uint32_t window_id);
+```
+
+Returns the associated WebView ID, or `0` if no default is set. The ID is available immediately after `create_webview_window` returns a valid Window ID; the WebView's native instance may still be creating.
 
 ### Specify the Default WebView (`set_default_webview`)
 
@@ -42,7 +85,7 @@ uint32_t get_window_id(size_t hwnd);
 int32_t set_default_webview(uint32_t window_id, uint32_t webview_id);
 ```
 
-Points the window's default association at the given view. `window_id` is a Window ID and `webview_id` is a WebView ID. After the association is cleared, check the `default_webview_id` field of `get_window_state`.
+Points the window's default association at the given view. The view must belong to the window. Pass `0` to clear the association. A successful call returns `JADE_OK`. `window_id` is a Window ID and `webview_id` is a WebView ID. After the association is cleared, check the `default_webview_id` field of `get_window_state`.
 
 ***
 

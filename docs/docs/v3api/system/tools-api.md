@@ -14,6 +14,29 @@ group:
 
 ---
 
+## 快速上手：在诊断页显示版本和语言
+
+以下示例适用于 Windows。用两个独立的缓冲区分别读取当前的 JadeView 库版本和系统显示语言，不需要 Window ID。
+
+1. 分配输出缓冲区：长度用字节数，预留末尾 `\0`。
+2. 只在 API 返回 `1` 后读取对应字符串。不要把 JadeView 版本当作 WebView2 版本。
+3. 预期输出两行信息，例如构建版本号和 `zh-CN`；显示语言不会随键盘输入法变化。
+
+```c
+#include "JadeView.h"
+#include <stdio.h>
+
+void print_diagnostics(void) {
+    char version[128], locale[64];
+    if (jadeview_version(version, sizeof version) == 1)
+        printf("JadeView: %s\n", version);
+    if (getLocale(locale, sizeof locale) == 1)
+        printf("Locale: %s\n", locale);
+}
+```
+
+![宿主读取两个独立的 UTF-8 返回值：准备输出缓冲区、取当前库版本、取系统显示语言](/screenshot/v3-system-diagnostics.svg)
+
 ## 版本与系统信息
 
 ### 获取 JadeView 版本（`jadeview_version`）

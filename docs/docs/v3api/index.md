@@ -8,9 +8,44 @@ group:
 
 # 核心 API
 
+![先订阅就绪、初始化、建窗并退出](/screenshot/v3-runtime-startup.svg)
+
+## 快速上手：启动运行时并打开窗口
+
+1. 在宿主调用 `start_demo()`。它会在初始化 JadeView **之前**订阅 `app-ready`。
+2. 保持宿主进程运行。回调只在收到当前运行时的成功通知后打开示例网页。
+3. 应用退出时，在宿主线程调用 `jadeview_exit_wait(5000)`。如果返回 `0`，不要卸载 DLL，稍后继续等待。
+
+```c
+#include <stdio.h>
+#include <string.h>
+#include "JadeView.h"
+
+static const char *JADEVIEW_CALL open_after_ready(uint32_t source, const char *body) {
+    (void)source;
+    if (!body || strcmp(body, "{\"ok\":true,\"message\":\"success\"}") != 0) {
+        fprintf(stderr, "app-ready: %s\n", body ? body : "(empty)");
+        return NULL;
+    }
+    if (create_webview_window("https://example.com/", 0, NULL, NULL, NULL) == 0)
+        fprintf(stderr, "create_webview_window failed\n");
+    return NULL;
+}
+
+int start_demo(void) {
+    uint32_t ready = jade_on("app-ready", open_after_ready);
+    if (!ready) return 0;
+    if (JadeView_init(0, NULL, NULL, "JadeView Demo", "docs.quickstart", 0)) return 1;
+    jade_off("app-ready", ready);
+    return 0;
+}
+```
+
+**看到什么：** JadeView 打开一个窗口并加载示例网页。示例直接比较当前运行时的成功 JSON 以避免引入依赖；正式应用请解析正文并判断 `ok == true`。
+
 本页覆盖运行时生命周期、路径查询、配置初始化、异步请求结果与错误处理，以及库分配字符串的所有权。
 
-窗口创建与配置见[创建窗口](/docs/v3api/window/window-api)，窗口操作见[窗口对象](/docs/v3api/window/window-objects)及其他窗口分类；视图对象的创建、挂载、页面操作和布局见 [WebView API](/docs/v3api/page/webview-api)。两类对象各有一张配置字段表，分别在这两页。
+窗口创建与配置见[创建窗口](/docs/v3api/window/window-api)，窗口操作见[窗口对象](/docs/v3api/window/window-objects)及其他窗口分类；页面就是 WebView：见 [创建页面](/docs/v3api/page/webview-api)、[页面布局](/docs/v3api/page/page-layout)及其他页面分类。窗口与页面各有一张配置字段表，分别见创建窗口和创建页面。
 
 ---
 
@@ -149,7 +184,7 @@ int32_t window_options_default(struct WebViewWindowOptions* out, size_t capacity
 int32_t webview_settings_default(struct WebViewSettings* out, size_t capacity);
 ```
 
-使用非空 `WebViewSettings` 前调用，再按需赋值；传 `NULL` 给创建入口则使用默认值。字段说明见 [WebView API](/docs/v3api/page/webview-api)。
+使用非空 `WebViewSettings` 前调用，再按需赋值；传 `NULL` 给创建入口则使用默认值。字段说明见 [页面配置](/docs/v3api/page/webview-api#视图配置webviewsettings)。
 
 ---
 
@@ -239,6 +274,8 @@ release_request(rid);
 | 协议 IO | 4 个线程，最多排队 128 项 |
 
 超时**不回滚**已经发生的导航等副作用；脚本请求跟随前置导航等待对应文档，换页或重建后的旧结果不能写入新实例。
+
+WebView 挂载请求在执行前超时时，会释放已预留的窗口关联。事件订阅的注销请求等待已开始的回调返回，不受普通操作的 30 秒期限限制。
 
 ---
 

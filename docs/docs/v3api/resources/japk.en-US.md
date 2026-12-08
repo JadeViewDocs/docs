@@ -25,7 +25,7 @@ JAPK is JadeView's proprietary application packaging format. It bundles all of y
 | Signature verification | ❌ Not supported | ❌ Not supported | ✅ Ed25519 |
 | Tamper resistance | ❌ None | ❌ Weak | ✅ Strong |
 | Source readable | ✅ Directly viewable | ❌ Requires deobfuscation | ❌ Requires decryption + verification |
-| Loading method | File path / memory | File path / [memory loading](/en-US/docs/v3api/resources/japk-load-memory) | File path / [memory loading](/en-US/docs/v3api/resources/japk-load-memory) |
+| Loading method | File path | File path | File path / [memory loading](/en-US/docs/v3api/resources/japk-load-memory) |
 | Use cases | Development debugging, internal tools | Distribution with basic protection | Production environments, commercial distribution |
 | Cost | Free | Monthly subscription | Monthly subscription |
 
@@ -64,6 +64,27 @@ To build a signed and encrypted JAPK package, please use JadePack's graphical bu
 ## Loading a JAPK Package
 
 Use the `set_protocol_service_path` API to load a JAPK package. For details, see [Core API - Local Protocol Service](/en-US/docs/v3api).
+
+### Minimal example: Open the home page from a disk package
+
+1. Prepare an `app.japk` with `index.html` at the root of the archive. In the host, wait for `app-ready` with `ok: true` in the event body.
+2. Register the package path with the local protocol service, then open a window using the returned URL. This example assumes the package is in the host's working directory. For deployment, you can pass an absolute path.
+
+```c
+#include "JadeView.h"
+
+uint32_t open_package(void) {
+    char url[1024] = {0};
+    if (!set_protocol_service_path("./app.japk", url, sizeof url, 0)) {
+        return 0;
+    }
+    return create_webview_window(url, 0, NULL, NULL, NULL);
+}
+```
+
+**Expected result:** A nonzero return means window creation was accepted. After loading, the page shows the archive's root `index.html`. This WebView path requires neither drivers nor a mount. Use the mount workflow below only if the host needs to access the package with APIs such as `fopen`.
+
+![A single app.japk can feed a WebView through the local protocol or be mounted as a read-only directory for the host](/screenshot/v3-resource-japk.en.svg)
 
 ## JAPK Mount
 

@@ -8,6 +8,30 @@ group:
 
 # Window State and Constraints
 
+## Quick start: keep an editor's working area usable
+
+This example is for a ready, resizable window on **Windows**. Pass the host's **Window ID**, not a WebView ID.
+
+1. **Set the minimum:** Keep the editor at least `640 × 420 DIP`. Drag a window edge to check that the window stops shrinking at this size.
+2. **Clear a limit when needed:** On Windows, pass `0` to clear the limit on that axis. Passing zero for only one axis leaves the other axis constrained.
+3. **Give full screen its own control:** Wire the full-screen function below to a toggle. Maximized and full-screen are different states; after the asynchronous request takes effect, check them with `is_window_maximized` and `is_window_fullscreen`, respectively.
+
+```c
+int32_t constrain_editor(uint32_t window_id) {
+    return set_window_min_size(window_id, 640, 420);
+}
+
+int32_t clear_editor_limits(uint32_t window_id) {
+    return set_window_min_size(window_id, 0, 0);
+}
+
+int32_t toggle_editor_fullscreen(uint32_t window_id) {
+    return set_window_fullscreen(window_id, !is_window_fullscreen(window_id));
+}
+```
+
+![Window states and constraints: dragging stops at the minimum size; full screen is independent](/screenshot/v3-window-state.en.svg)
+
 ## Window State
 
 ### Minimize the Window

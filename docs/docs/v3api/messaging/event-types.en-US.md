@@ -8,6 +8,41 @@ group:
 
 # Event Types
 
+![App, Window, and WebView events identify different sources](/screenshot/v3-event-sources.en.svg)
+
+## Quick start: Tell window creation from page load
+
+Call `install_load_log` before creating a window with `create_webview_window`. The two callbacks watch different objects: `window-created` reports a native Window, and `webview-did-finish-load` reports the WebView whose page finished loading.
+
+```c
+#include <stdio.h>
+#include "JadeView.h"
+
+static const char *JADEVIEW_CALL on_window_created(uint32_t window_id,
+                                                  const char *json) {
+    (void)json;
+    printf("Window ID: %u\n", (unsigned)window_id);
+    return NULL;
+}
+
+static const char *JADEVIEW_CALL on_page_loaded(uint32_t webview_id,
+                                               const char *json) {
+    (void)json;
+    printf("WebView ID: %u\n", (unsigned)webview_id);
+    return NULL;
+}
+
+int install_load_log(void) {
+    uint32_t window_sub = jade_on("window-created", on_window_created);
+    if (!window_sub) return 0;
+    if (jade_on("webview-did-finish-load", on_page_loaded)) return 1;
+    jade_off("window-created", window_sub);
+    return 0;
+}
+```
+
+**Expected:** Two lines labeled `Window ID` and `WebView ID`. Loading another URL can produce another page-load event without creating another native window. Use the WebView ID for page operations; do not infer page readiness from the window event.
+
 This page is the **event catalogue**: it lists every event the library may dispatch and the shape of its `event_data`. `event_data` is generally a UTF-8 JSON string (a few events use plain text, such as the `app-ready` error description or the `crash` code).
 
 How to subscribe is **not** covered here: use [`jade_on`](/en-US/docs/v3api/messaging/event-subscription#jade-on) for named events, or [`on_app_event` / `on_window_event` / `on_webview_event`](/en-US/docs/v3api/messaging/event-subscription) for typed subscriptions — see [Event Subscription](/en-US/docs/v3api/messaging/event-subscription).

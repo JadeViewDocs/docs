@@ -19,6 +19,34 @@ group:
 
 ## 快速开始
 
+### 创建托盘图标：带提示的后台入口
+
+先等到 `app-ready`。把 PNG 或 ICO 放在宿主可读的位置，并把它的绝对路径传给下方函数。
+
+1. `tray_create` 返回托盘 ID；后续调用传这个 ID，不要传 Window ID。
+2. 设置图标与提示文字，请求显示。返回值表示已入队，图标解码问题请看日志。
+3. 预期在通知区域出现图标；支持提示的桌面上，悬停看到 `JadeView`。退出前销毁该托盘 ID。
+
+```c
+#include "JadeView.h"
+
+uint32_t create_tray_with_tooltip(const char *icon_path) {
+    uint32_t tray = tray_create();
+    if (tray == 0) return 0;
+    if (tray_set_icon_from_file(tray, icon_path) != 1 ||
+        tray_set_tooltip(tray, "JadeView") != 1 ||
+        tray_set_visible(tray, 1) != 1) {
+        tray_destroy(tray);
+        return 0;
+    }
+    return tray;
+}
+```
+
+![图标和文字属于同一个 Tray ID：通知区域、自定义图标、悬停提示](/screenshot/v3-tray-tooltip.svg)
+
+### 最简调用顺序
+
 ```c
 uint32_t tray = tray_create();
 tray_set_icon_from_file(tray, "app/tray.ico");

@@ -12,6 +12,36 @@ group:
 
 `create_webview_window` 和 `create_window` 的最后一个参数都是可选的 [窗口扩展配置](/docs/v3api/window/window-api#窗口功能jadewindowfeatures)。使用动态绑定时，请对照运行库配套头文件中的 `JADE_ABI_VERSION` 校验 ABI。
 
+## 快速上手：建窗前检查 ABI
+
+用当前发行包自带的 `JadeView.h` 编译宿主。下例在库加载后检查它是否匹配当前头文件，再初始化窗口选项；不匹配就停止建窗。
+
+1. 用 `jade_get_abi_info` 查询 ABI 版本、进程指针位数和配置结构体尺寸。
+2. 将结果与头文件及本进程的结构尺寸比较；动态绑定还要先检查查询符号可用。
+3. 用 `window_options_default` 填默认值后再覆盖要改的字段。函数返回 1 表示选项就绪，不代表窗口已经创建。
+
+```c
+#include "JadeView.h"
+#include <limits.h>
+
+int prepare_window_options(struct WebViewWindowOptions *options) {
+    struct JadeAbiInfo info;
+    if (jade_get_abi_info(&info, sizeof info) != JADE_OK ||
+        info.abi_version != JADE_ABI_VERSION ||
+        info.pointer_bits != sizeof(void *) * CHAR_BIT ||
+        info.window_options_size != sizeof(struct WebViewWindowOptions) ||
+        info.webview_settings_size != sizeof(struct WebViewSettings))
+        return 0;
+
+    if (window_options_default(options, sizeof *options) != JADE_OK)
+        return 0;
+    options->title = "My application";
+    return 1;
+}
+```
+
+![版本、位数、尺寸一致才继续：宿主按配套头文件编译、库返回实际 ABI 信息、核对后初始化配置](/screenshot/v3-abi-preflight.svg)
+
 ## 加载检查
 
 ```c
@@ -56,7 +86,7 @@ Windows x86 使用 `JADEVIEW_CALL` 声明的 system/stdcall 约定，宿主不�
 | 类型 | x64 | x86 | 冻结检查 |
 |---|---:|---:|---|
 | `WebViewWindowOptions` | 160 | 124 | `titlebar_back` 144/112、`titlebar_icon` 152/120 |
-| `JadeWindowFeatures` | 24 | 20 | `splash` 16/16 |
+| `JadeWindowFeatures` | 32 | 24 | `splash` 16/16 |
 | `WebViewSettings` | 128 | 88 | `profile_name` 96/64 |
 | `JadeEvent` | 80 | 64 | 事件头 |
 | `WebViewBounds` | 32 | 16 | 四个 C 字符串指针 |

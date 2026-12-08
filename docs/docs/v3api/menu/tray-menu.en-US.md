@@ -10,6 +10,53 @@ group:
 
 The tray icon is created with the system tray API; a **tray menu is not a separate object** — show it from a `tray-event` with `Menu.popup()` / `jade_menu_popup`. See [System Tray](/en-US/docs/v3api/native/tray-api) for the icon APIs.
 
+## Tutorial: Open the main window from the tray
+
+1. Prepare `tray.ico` and keep the ID of the main window you created. This example uses the Windows notification area.
+2. After `app-ready`, call `install_tray` to create the icon and subscribe to both tray and menu events.
+3. Right-click the icon and select Open Main Window.
+
+![Tray menu diagram: right-click the tray icon and select a command to show the main window](/screenshot/v3-menu-tray.en.svg)
+
+```c
+#include "JadeView.h"
+#include <string.h>
+
+static uint32_t main_window;
+
+static const char* JADEVIEW_CALL on_tray(uint32_t id, const char* data) {
+    (void)id;
+    if (data && strstr(data, "\"right-click\"")) {
+        const JadeMenuItemDesc items[] = {
+            { "tray.open-main", NULL, "Open Main Window", NULL, 0, 0, { 0 } },
+        };
+        jade_menu_popup(0, items, 1, NULL);
+    }
+    return NULL;
+}
+
+static const char* JADEVIEW_CALL on_tray_command(uint32_t id, const char* data) {
+    if (id == 0 && data && strstr(data, "\"tray.open-main\"")) {
+        set_window_visible(main_window, 1);
+        set_window_focus(main_window);
+    }
+    return NULL;
+}
+
+uint32_t install_tray(uint32_t window_id) {
+    main_window = window_id;
+    uint32_t tray_id = tray_create();
+    if (!tray_id) return 0;
+    tray_set_icon_from_file(tray_id, "./tray.ico");
+    tray_set_tooltip(tray_id, "JadeView");
+    jade_on("tray-event", on_tray);
+    jade_on("menu-command", on_tray_command);
+    return tray_id; /* Store this ID for tray_destroy at shutdown. */
+}
+```
+
+**Expected result:** If it was hidden, the main window reappears and receives focus. The tray and ownerless menu use source ID `0`; the callback uses the saved Window ID to find the main window, not `tray_id`. Linux Wayland often requires a real window as the popup anchor; see Platforms below.
+
 ## Quick start
 
 ### Create the tray
@@ -44,7 +91,7 @@ jade_on("tray-event", on_tray_event);
 
 - `window_id=0` opens an ownerless popup; tray menus normally use this, positioned at the pointer.
 - You may also pass the event's `x`/`y` as a `JadeMenuPosition` with `window_id=0` to use desktop coordinates.
-- Items support submenus, separators, checkboxes/radios, icons, and danger styling (`flags=4` / `"danger": True`); see [Menu API](/en-US/docs/v3api/menu/menu-api).
+- Items support submenus, separators, checkboxes/radios, icons, and danger styling (`flags=4`); see [Menu API](/en-US/docs/v3api/menu/menu-api).
 
 ### Handle menu selections
 

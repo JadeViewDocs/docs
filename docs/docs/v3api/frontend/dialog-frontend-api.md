@@ -14,6 +14,40 @@ group:
 
 ---
 
+## 教程：给网页按钮接上系统选择框
+
+1. 把下面代码放进 JadeView WebView 加载的 HTML，而不是普通浏览器页面。
+2. 点击「选择图片」，`await` 等待系统文件框返回。
+3. 选一张图片，页面打印选中的路径；再点一次并取消，确认页面只显示取消提示。
+
+![网页对话框示意：点击按钮触发系统文件框，Promise 返回路径或取消](/screenshot/v3-dialog-frontend.svg)
+
+```html
+<button id="choose">选择图片</button>
+<p id="result" role="status"></p>
+<script>
+  const button = document.querySelector("#choose");
+  const result = document.querySelector("#result");
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    try {
+      const { canceled, filePaths } = await jade.dialog.showOpenDialog({
+        title: "选择图片",
+        filters: [{ name: "Images", extensions: ["png", "jpg", "jpeg"] }],
+        properties: ["openFile"],
+      });
+      result.textContent = canceled ? "已取消" : (filePaths[0] ?? "没有选择文件");
+    } catch (error) {
+      result.textContent = String(error);
+    } finally {
+      button.disabled = false;
+    }
+  });
+</script>
+```
+
+**预期结果：**`filePaths` 是用户选择的路径，不是文件内容。如果还要预览或处理内容，请交给宿主按应用的文件访问策略读取。
+
 ## 常用方法一览
 
 | 方法 | 干什么 |
@@ -103,15 +137,15 @@ if (!result.canceled) {
 - `title` — 消息框标题
 - `message` — 消息框内容
 - `detail` — 详细信息
-- `buttons` — 按钮文本数组，如 `['确定', '取消']`。**注意**：底层当前只支持「确定」或「确定 + 取消」两种形态——数组中包含「取消」（或英文 `cancel`）才显示「确定 + 取消」，否则只显示「确定」；自定义文字与第 3 个及以后的按钮均不生效
-- `defaultId` — 默认选中的按钮索引（0-based）
-- `cancelId` — 取消按钮的索引
+- `buttons` — 按钮文案数组，按配置顺序排列。省略或传空数组时使用系统默认的确认按钮。
+- `defaultId` — 默认聚焦按钮的索引，从 0 开始。省略或索引无效时选择第一个按钮。
+- `cancelId` — 按 Esc 或关闭消息框时返回的按钮索引，从 0 开始。省略或索引无效时，使用文案为「取消」或 `Cancel` 的第一个按钮（英文忽略大小写）。
 - `type` — 图标类型，可选值见下方
 - `blocking` — 对话框期间是否禁用父窗口，默认 `true`（不影响 JS：invoke 总是立即返回，结果经 Promise 异步回传）
 
 **返回值** — `Promise<Object>`:
 
-- `response` — 用户点击的按钮：`0` = 确定，`1` = 取消，`-1` = 关闭/异常（受上面 `buttons` 限制，不会出现 `2` 及更大的索引）
+- `response` — 用户点击的按钮索引，从 0 开始。关闭时返回取消按钮索引，没有取消按钮时返回 `-1`。
 
 **示例**：
 

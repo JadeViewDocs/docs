@@ -12,6 +12,35 @@ JadeView provides C FFI interfaces for reading and writing YAML-formatted persis
 
 This set of interfaces does **not** need to go through the web page, making it suitable for the main process to persist a small amount of key-value structures itself. For other tool capabilities, see [Tools API](/en-US/docs/v3api/system/tools-api).
 
+## Quick start: save and reload a theme preference
+
+Initialize `data_directory` with `JadeView_init`. This example only updates `ui.theme` in `preferences.yaml`; other keys are not overwritten.
+
+1. Save the theme name with `yaml_set_str` to make it a string regardless of its contents.
+2. Call `yaml_get` once for the required size, then again with a big enough buffer.
+3. The result is the JSON string `"dark"`, including quotes. The host owns the buffer and frees it when finished.
+
+```c
+#include "JadeView.h"
+#include <stdio.h>
+#include <stdlib.h>
+
+int save_theme_and_print(void) {
+    if (yaml_set_str("preferences", "ui.theme", "dark") != 1) return 0;
+    int32_t n = yaml_get("preferences", "ui.theme", NULL, 0);
+    if (n < 2) return 0;
+
+    char *json = malloc((size_t)n);
+    if (!json) return 0;
+    int32_t rc = yaml_get("preferences", "ui.theme", json, (size_t)n);
+    if (rc == 1) puts(json);
+    free(json);
+    return rc == 1;
+}
+```
+
+![Write YAML from the host, then read JSON back：Write a string, Update a single file key, Read it back as JSON](/screenshot/v3-system-yaml.en.svg)
+
 ## Prerequisites
 
 Before calling any YAML API, you must first initialize via [`JadeView_init`](/en-US/docs/v3api) and set `data_directory`. The YAML files will be stored under that directory.

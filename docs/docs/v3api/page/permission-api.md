@@ -1,12 +1,14 @@
 ---
-title: 网页权限
-order: 2
+title: 页面权限
+order: 6
 group:
   title: 页面
   order: 1.5
 ---
 
-# 网页权限 API
+# 页面权限
+
+<span id="网页权限-api"></span>
 
 网页请求摄像头、麦克风、录屏、文件访问、剪贴板读取、地理位置、通知等权限时，主进程可通过统一处理器集中决定允许或拒绝。
 
@@ -78,19 +80,31 @@ int32_t JADEVIEW_CALL permission_callback(uint32_t webview_id, const char* event
 ## 示例
 
 ```c
-int32_t JADEVIEW_CALL on_permission(uint32_t webview_id, const char* data) {
-    /*
-     * 根据业务解析 JSON 后决定。
-     * 这里示例：只允许摄像头，拒绝其它所有权限。
-     */
-    if (strstr(data, "\"kind\":\"camera\"") != NULL) {
-        return 1;
-    }
-    return -1;
+#include "JadeView.h"
+
+static uint32_t preview_id = 0;
+
+static int32_t JADEVIEW_CALL on_permission(uint32_t webview_id, const char *data) {
+    (void)data;
+    return preview_id != 0 && webview_id == preview_id ? -1 : 0;
 }
 
-set_webview_permission_handler(on_permission);
+/* 在预览页发出权限请求前，由宿主完成配置。 */
+void protect_preview(uint32_t webview_id) {
+    preview_id = webview_id;
+    set_webview_permission_handler(on_permission);
+}
 ```
+
+此示例拒绝预览视图请求的所有权限，摄像头只用来验证效果。
+
+### 验证步骤
+
+1. 用支持摄像头 API 的 HTTPS 测试页创建预览 WebView，在用户点击测试按钮之前，用它的 WebView ID 调用 `protect_preview(view_id)`。
+2. 在测试页按钮的点击处理器中调用 `navigator.mediaDevices.getUserMedia({ video: true })`，并捕获 Promise 错误。建议在有摄像头、且该站点没有预先保存权限决定的测试环境里验证。
+3. **预期结果：** 预览视图的相机请求被拒绝，页面捕获拒绝错误（WebView2 通常为 `NotAllowedError`）；其它 WebView 保持浏览器默认策略。需要允许某个站点时，请解析回调 JSON，并核对 WebView ID、权限类型和可信来源，避免全局放行。
+
+![预览 WebView 发出摄像头请求，宿主按 WebView ID 阻止，其他视图维持浏览器默认行为](/screenshot/v3-page-permission.svg)
 
 ## 平台支持
 

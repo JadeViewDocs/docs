@@ -12,6 +12,36 @@ This page covers the ABI version identifier, configuration initializer rules, me
 
 Both `create_webview_window` and `create_window` take optional [window features](/en-US/docs/v3api/window/window-api#window-features-jadewindowfeatures) as their last argument. When using dynamic bindings, check the ABI against `JADE_ABI_VERSION` in the header shipped with the library.
 
+## Quick start: check the ABI before creating a window
+
+Compile the host with the `JadeView.h` shipped with your release. After loading the library, confirm that it matches the header before initializing window options. Do not attempt to create a window on a mismatch.
+
+1. Use `jade_get_abi_info` to query the ABI version, pointer width, and the window and WebView struct sizes.
+2. Compare each result with the header and your process layout. Dynamic bindings also need to check that the query symbol is available.
+3. Fill defaults with `window_options_default` before overriding fields. This helper returning 1 means the options are ready, not that a window has been created.
+
+```c
+#include "JadeView.h"
+#include <limits.h>
+
+int prepare_window_options(struct WebViewWindowOptions *options) {
+    struct JadeAbiInfo info;
+    if (jade_get_abi_info(&info, sizeof info) != JADE_OK ||
+        info.abi_version != JADE_ABI_VERSION ||
+        info.pointer_bits != sizeof(void *) * CHAR_BIT ||
+        info.window_options_size != sizeof(struct WebViewWindowOptions) ||
+        info.webview_settings_size != sizeof(struct WebViewSettings))
+        return 0;
+
+    if (window_options_default(options, sizeof *options) != JADE_OK)
+        return 0;
+    options->title = "My application";
+    return 1;
+}
+```
+
+![Version, pointer width, and sizes must match：Build against the matching header, Read the library's actual ABI, Initialize the matching options](/screenshot/v3-abi-preflight.en.svg)
+
 ## Load-time check
 
 ```c
@@ -58,7 +88,7 @@ Windows x86 hosts must use the `JADEVIEW_CALL` system/stdcall convention and mat
 | Type | x64 | x86 | Frozen check |
 |---|---:|---:|---|
 | `WebViewWindowOptions` | 160 | 124 | `titlebar_back` 144/112, `titlebar_icon` 152/120 |
-| `JadeWindowFeatures` | 24 | 20 | `splash` 16/16 |
+| `JadeWindowFeatures` | 32 | 24 | `splash` 16/16 |
 | `WebViewSettings` | 128 | 88 | `profile_name` 96/64 |
 | `JadeEvent` | 80 | 64 | event header |
 | `WebViewBounds` | 32 | 16 | four C string pointers |

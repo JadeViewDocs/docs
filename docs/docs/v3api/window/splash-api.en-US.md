@@ -16,6 +16,36 @@ Whether the window has a title bar or border is entirely up to the options used 
 
 ![Startup splash](/screenshot/splash-preview.png)
 
+## Tutorial: Show a logo while the page loads
+
+1. Prepare a PNG or ICO. In this example, `./logo.png` is relative to the host process's working directory.
+2. After `app-ready`, initialize `JadeSplashOptions` and pass its address in `JadeWindowFeatures.splash`.
+3. Create the window and WebView together. Test with a page that takes time to load: the title bar remains usable, and the splash fades out when the page is ready.
+
+![Startup splash: the title bar stays usable, the logo and loading animation cover the content area, and the page appears after the fade](/screenshot/v3-window-splash.en.svg)
+
+```c
+#include "JadeView.h"
+
+/* Call from app-ready with your own page URL. */
+uint32_t open_with_splash(const char* url) {
+    JadeSplashOptions splash = { 0 };
+    splash.struct_size = sizeof splash;
+    splash.abi_version = JADE_ABI_VERSION;
+    splash.logo_path = "./logo.png";
+    splash.minimum_ms = 600;
+
+    JadeWindowFeatures features = { 0 };
+    features.struct_size = sizeof features;
+    features.abi_version = JADE_ABI_VERSION;
+    features.splash = &splash;
+
+    return create_webview_window(url, 0, NULL, NULL, &features);
+}
+```
+
+A splash that has appeared stays visible for at least 600 ms from its first frame. Set `minimum_ms` to `0` if no minimum is needed; a page that is ready before the first frame can then skip the overlay. To start normally, pass `NULL` as the final argument or leave `features.splash` unset.
+
 ## Window creation parameters
 
 ```c
@@ -88,5 +118,5 @@ If the splash starts before the JAPK mount is available, `app/logo.png` does not
 - The overlay does not take mouse hits; the window remains usable.
 - Closing the window or exiting the process destroys the overlay with the window.
 
-Windows renders the startup splash. Linux accepts the configuration and creates the window as usual.
+Windows builds with `experimental-imgui-menu` render the startup splash. Linux accepts the configuration without showing the overlay.
 

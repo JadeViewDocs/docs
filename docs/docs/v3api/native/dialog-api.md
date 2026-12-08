@@ -8,20 +8,48 @@ group:
 
 # 对话框 API
 
-对话框 API 提供了弹出 Windows 原生对话框的功能，包括文件选择、另存为、消息提示框等，无需自己绘制 UI。
+对话框 API 提供文件选择、另存为和消息提示等原生对话框，支持 Windows 和 Linux。
 
 
 
 ---
 
+## 教程：从宿主异步选择一张图片
+
+1. 等父窗口进入就绪状态，取实际 Window ID。
+2. 把筛选器写成 JSON，设置 `openFile`，再在工具栏按钮回调里发起异步对话框。
+3. 选择图片或取消。在宿主输出中查看 JSON；异步回调的字符串不需要也不能释放。
+
+![宿主对话框示意：传入 Window ID，打开文件选择框，再用回调取得 JSON](/screenshot/v3-dialog-native.svg)
+
+```cpp
+#include "JadeView.h"
+#include <cstdio>
+
+static void JADEVIEW_CALL on_image_chosen(const char* json) {
+    if (json) std::puts(json); // Copy it here if you need it after this callback.
+}
+
+int32_t choose_image(uint32_t window_id) {
+    FileDialogParams params = {};
+    params.window_id = window_id;
+    params.title = "选择图片";
+    params.filters = R"([{"name":"Images","extensions":["png","jpg","jpeg"]}])";
+    params.properties = "openFile";
+    return jade_dialog_show_open_dialog_async(&params, on_image_chosen);
+}
+```
+
+**预期结果：**这个示例只打印结果：成功返回 `canceled: false` 和 `filePaths`；取消返回 `canceled: true`。函数返回 `1` 意味着请求已发起，不代表文件已经选好。
+
 ## 公共约定
 
 在使用对话框 API 之前，先了解一些通用的参数和约定：
 
-- `window_id` - 作为父窗口，决定对话框模态挂在谁上面
+- `window_id` - 指定已就绪的父窗口 ID。传 `0` 可打开无父窗口的对话框。
 - `filters` - 文件对话框的文件类型筛选，值为 JSON 数组字符串，如 `[{"name":"图片文件","extensions":["jpg","png"]}]`；`extensions` 里可用 `"*"` 表示所有文件
 - `properties` - 打开对话框的行为选项，用逗号分隔的特性名，如 `openFile,openDirectory,multiSelections,showHiddenFiles`
-- 同步返回值 - `char*`（UTF-8 JSON），使用后必须调用 `jade_text_free()` 释放
+- 同步返回值 - `char*`（UTF-8 JSON），使用后必须调用 `jade_text_free()` 释放。Linux 上请从非 UI 线程调用带父窗口的同步对话框，从 UI 线程调用时使用异步接口。
 - 异步回调 - `void (JADEVIEW_CALL *callback)(const char* json_result)`，指针由库侧管理，回调返回后失效
 
 :::error{title="重要提醒"}
@@ -105,7 +133,7 @@ typedef struct FileDialogParams {
 - `window_id` `uint32_t` - 父窗口 ID，对话框会作为该窗口的模态对话框弹出。传 `0` 表示没有特定父窗口
 - `title` `string` (可选) - 对话框标题栏文字，传 `NULL` 或空字符串使用默认标题
 - `default_path` `string` (可选) - 默认打开的路径，对话框打开时会定位到这个目录。传 `NULL` 或空字符串使用系统默认位置
-- `button_label` `string` (可选) - 确认按钮的文字，只在部分系统上生效。传 `NULL` 或空字符串使用默认文字
+- `button_label` `string` (可选) - 确认按钮的自定义文案。传 `NULL` 使用系统默认文案。
 - `filters` `string` - 文件类型筛选规则，JSON 数组字符串，定义可以选择哪些类型的文件
 - `properties` `string` (可选) - 对话框行为选项，用逗号分隔的特性名字符串，控制对话框的功能
 
@@ -255,9 +283,9 @@ char* jade_dialog_show_message_box(const MessageBoxParams* params);
 - `title` `string` - 对话框标题栏文字
 - `message` `string` - 主提示文字，显示在对话框上方
 - `detail` `string` (可选) - 补充说明文字，显示在主提示下方，可以是多行
-- `buttons` `string` - 按钮列表，用 `\|` 分隔。**注意**：当前两平台实际只支持「确定」或「确定 + 取消」两种形态——按钮串中包含「取消」（Windows 识别中文「取消」，Linux 还识别英文 `cancel`）时显示「确定 + 取消」，否则只显示「确定」。自定义按钮文字（除用于识别取消外）以及第 3 个及以后的按钮均不生效
-- `default_id` `int32_t` - 默认聚焦的按钮索引，从 0 开始
-- `cancel_id` `int32_t` - 按 Esc 键或点击关闭按钮时触发的按钮索引，从 0 开始
+- `buttons` `string` - 按钮文案，使用 `\|` 分隔，按填写顺序排列。传 `NULL` 或空字符串使用系统默认的确认按钮。
+- `default_id` `int32_t` - 默认聚焦按钮的索引，从 0 开始。传 `-1` 或无效索引时选择第一个按钮。
+- `cancel_id` `int32_t` - 按 Esc 或关闭消息框时返回的按钮索引，从 0 开始。传 `-1` 或无效索引时，使用文案为「取消」或 `Cancel` 的第一个按钮（英文忽略大小写）。
 - `type_` `string` - 对话框类型，控制图标风格
 
 ### type_ 可选值
@@ -280,7 +308,7 @@ char* jade_dialog_show_message_box(const MessageBoxParams* params);
 }
 ```
 
-`response` 字段为用户点击的按钮：`0` = 确定，`1` = 取消，`-1` = 关闭/异常。受上面 `buttons` 限制，不会出现 `2` 及更大的索引。
+`response` 是用户点击的按钮索引，从 0 开始。关闭时返回取消按钮索引。没有取消按钮或发生错误时返回 `-1`。
 
 ---
 

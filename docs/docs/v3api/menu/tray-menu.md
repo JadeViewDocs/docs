@@ -10,6 +10,53 @@ group:
 
 托盘图标通过系统托盘 API 创建；**托盘菜单不是单独创建的对象**，而是在 `tray-event` 里用 `Menu.popup()` / `jade_menu_popup` 弹出。托盘图标本身的 API 见 [系统托盘](/docs/v3api/native/tray-api)。
 
+## 教程：右键托盘图标，打开主窗口
+
+1. 准备一张 `tray.ico`，拿到已创建的主窗口 ID。下例使用 Windows 通知区域。
+2. 在 `app-ready` 后调用 `install_tray`，创建图标并订阅托盘、菜单两种事件。
+3. 右键图标，在弹出的菜单里点「打开主窗口」。
+
+![托盘菜单示意：右键托盘图标，点击菜单项后显示主窗口](/screenshot/v3-menu-tray.svg)
+
+```c
+#include "JadeView.h"
+#include <string.h>
+
+static uint32_t main_window;
+
+static const char* JADEVIEW_CALL on_tray(uint32_t id, const char* data) {
+    (void)id;
+    if (data && strstr(data, "\"right-click\"")) {
+        const JadeMenuItemDesc items[] = {
+            { "tray.open-main", NULL, "打开主窗口", NULL, 0, 0, { 0 } },
+        };
+        jade_menu_popup(0, items, 1, NULL);
+    }
+    return NULL;
+}
+
+static const char* JADEVIEW_CALL on_tray_command(uint32_t id, const char* data) {
+    if (id == 0 && data && strstr(data, "\"tray.open-main\"")) {
+        set_window_visible(main_window, 1);
+        set_window_focus(main_window);
+    }
+    return NULL;
+}
+
+uint32_t install_tray(uint32_t window_id) {
+    main_window = window_id;
+    uint32_t tray_id = tray_create();
+    if (!tray_id) return 0;
+    tray_set_icon_from_file(tray_id, "./tray.ico");
+    tray_set_tooltip(tray_id, "JadeView");
+    jade_on("tray-event", on_tray);
+    jade_on("menu-command", on_tray_command);
+    return tray_id; /* Store this ID for tray_destroy at shutdown. */
+}
+```
+
+**预期结果：**原先隐藏的主窗口会重新显示并聚焦。托盘回调与菜单命令都用源 ID `0`，主窗口用你自己保存的 Window ID 找回，不要把 `tray_id` 当作 Window ID。Linux Wayland 往往需要传有效的窗口作为菜单锚点，见下方平台说明。
+
 ## 快速开始
 
 ### 创建托盘
@@ -44,7 +91,7 @@ jade_on("tray-event", on_tray_event);
 
 - `jade_menu_popup` 的 `window_id` 传 `0` 表示无主窗口；托盘菜单通常这样用，位置默认跟随鼠标。
 - 也可以把事件里的 `x` / `y` 填进 `JadeMenuPosition`，传 `window_id=0`，使用桌面坐标。
-- 菜单项支持子菜单、分隔线、复选/单选、图标与危险项标记（`flags=4` / `"danger": True`），定义见 [菜单 API](/docs/v3api/menu/menu-api)。
+- 菜单项支持子菜单、分隔线、复选/单选、图标与危险项标记（`flags=4`），定义见 [菜单 API](/docs/v3api/menu/menu-api)。
 
 ### 处理菜单点击
 

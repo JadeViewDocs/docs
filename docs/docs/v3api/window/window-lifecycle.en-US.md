@@ -8,11 +8,41 @@ group:
 
 # Close and Count Windows
 
+## Tutorial: Keep a window open while it has unsaved changes
+
+1. After `app-ready`, create the editor window, keep its Window ID and subscribe to `window-closing`.
+2. Set `has_unsaved_changes` to `1` when a document changes and to `0` after it saves. This example assumes the flag is updated on the GUI thread.
+3. Click the title-bar Close button or press Alt+F4. The window stays open while edits are unsaved and closes normally after you save and try again.
+
+![Close flow: the Close button requests closing, the host checks for unsaved edits, and JadeView reports the completed close](/screenshot/v3-window-lifecycle.en.svg)
+
+```c
+#include "JadeView.h"
+
+static uint32_t editor_window;
+static int has_unsaved_changes = 1;
+
+static const char* JADEVIEW_CALL before_close(uint32_t id, const char* event_data) {
+    (void)event_data;
+    if (id == editor_window && has_unsaved_changes) {
+        return (const char*)(uintptr_t)1; /* Keep the window open. */
+    }
+    return NULL; /* Allow closing. */
+}
+
+uint32_t protect_editor(uint32_t window_id) {
+    editor_window = window_id;
+    return jade_on("window-closing", before_close);
+}
+```
+
+Call `protect_editor(window_id)` with the ID of the window you created; `0` means the subscription failed. In a real editor, clear the flag after a successful save. The host's `close_window(window_id)` bypasses this check, so handle unsaved changes before calling it.
+
 ## Closing and Counting
 
 ### Close the Window
 
-Initiates closing; if the page registered a `beforeunload` handler and the user chooses to stay, closing may be deferred or canceled, depending on the WebView and the page script.
+Queues a close from the host, bypassing `window-closing`. Returns `1` if accepted or `0` if rejected. Listen for `window-closed` to know when the window is actually gone.
 
 ```c
 int32_t close_window(uint32_t window_id);
@@ -24,7 +54,7 @@ int32_t close_window(uint32_t window_id);
 
 #### Close Flow
 
-All close methods — `window.close()`, the title-bar close button and Alt+F4 — share one flow:
+Calling `window.close()` in the page, clicking the title-bar Close button and pressing Alt+F4 share one flow:
 
 1. Dispatch `window-closing` first (the host can intercept it; return a non-null pointer from the callback to block closing — see [Event Types](/en-US/docs/v3api/messaging/event-types));
 2. Close the window and dispatch `window-closed`;

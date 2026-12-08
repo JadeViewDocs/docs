@@ -12,6 +12,38 @@ JadeView provides native-style popup menus (`jade_menu_popup`) for dropdown list
 
 ![JadeView popup menu example (light mode dropdown with selection check and 10pt continuous-curve acrylic surface)](/screenshot/menu-overview.jpg)
 
+## Tutorial: Open a choice menu from a button
+
+1. Create a window and keep its Window ID.
+2. Subscribe to `menu-command` in the host. Use `item_id` to tell commands apart.
+3. Wire `show_view_menu` below to your button. The popup uses the current pointer position when invoked.
+
+```c
+#include "JadeView.h"
+#include <stdio.h>
+
+static const char* JADEVIEW_CALL on_choice(uint32_t id, const char* json) {
+    if (json) printf("%u: %s\n", (unsigned)id, json);
+    return NULL;
+}
+
+/* Register once after app-ready. */
+uint32_t watch_view_menu(void) {
+    return jade_on("menu-command", on_choice);
+}
+
+/* Call when your button is clicked, with the owning Window ID. */
+int32_t show_view_menu(uint32_t window_id) {
+    const JadeMenuItemDesc items[] = {
+        { "view.list", NULL, "List", NULL, 4, 2, { 0 } },
+        { "view.grid", NULL, "Grid", NULL, 4, 0, { 0 } },
+    };
+    return jade_menu_popup(window_id, items, 2, NULL);
+}
+```
+
+**Expected result:** List is initially selected. Choosing Grid closes the popup and logs `{"item_id":"view.grid"}`. To keep Grid selected the next time the popup opens, store the selection and update `flags` before showing the menu again.
+
 ## Choose a menu type
 
 | Type | API | Use |
@@ -80,9 +112,9 @@ Python:
 
 ```python
 menu = Menu.build_from_template(runtime, [
-    {"id": "builtin", "label": "Built-in Server", "kind": "radio", "checked": True},
-    {"id": "aliyun", "label": "Aliyun", "kind": "radio"},
-    {"kind": "separator"},
+    {"id": "builtin", "label": "Built-in Server", "type": "radio", "checked": True},
+    {"id": "aliyun", "label": "Aliyun", "type": "radio"},
+    {"type": "separator"},
     {
         "id": "more",
         "label": "More Settings",
@@ -91,7 +123,6 @@ menu = Menu.build_from_template(runtime, [
             {"id": "open", "label": "Open Folder", "icon_path": "C:/icons/open.png"},
         ],
     },
-    {"id": "delete", "label": "Delete All", "danger": True},
 ])
 
 menu.popup(window)  # Omit x / y to open at the current cursor position
@@ -125,7 +156,7 @@ typedef struct JadeMenuItemDesc {
 | `label` | UTF-8 display text; required for every kind except separators. |
 | `accelerator` | Shortcut hint text (e.g. `"Ctrl+O"`); display only, does not register a hotkey. |
 | `kind` | `0` normal, `1` submenu, `2` separator, `3` checkbox, `4` radio. |
-| `flags` | bit0 (`1`) disabled, bit1 (`2`) checked, bit2 (`4`) danger: the label and icon use the danger color for destructive or irreversible actions. Python dict templates use `"enabled": False`, `"checked": True`, and `"danger": True`. |
+| `flags` | bit0 (`1`) disabled, bit1 (`2`) checked, bit2 (`4`) danger: the label and icon use the danger color for destructive or irreversible actions. The Python SDK accepts `"enabled": False` and `"checked": True`; use the C API to set the danger bit. |
 | `icon` | Optional icon descriptor; all-zero means no icon. |
 
 Submenus use `id` as the `parent_id` of their children, up to 512 items total and 3 submenu levels.

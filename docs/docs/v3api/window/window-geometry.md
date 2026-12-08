@@ -8,6 +8,32 @@ group:
 
 # 位置与尺寸
 
+![窗口位置和尺寸示意图：屏幕坐标、可见窗体大小与查询结果](/screenshot/v3-window-geometry.svg)
+
+## 快速上手：移动窗口并检查尺寸
+
+1. 等[窗口已就绪](/docs/v3api/window/window-objects)，拿到 **Window ID**。
+2. 从宿主调用 `arrange_window`，让窗口移动到 `(120, 80)`，并把可见宽高改成 `960 × 600` 逻辑像素。
+3. 窗口移动、调整完毕后，再从宿主调用 `print_window_bounds`。查询值是物理像素；非 100% 缩放时，不要把它直接当作下一次设置的参数。
+
+```c
+#include <stdio.h>
+#include "JadeView.h"
+
+int arrange_window(uint32_t window_id) {
+    if (!set_window_title(window_id, "Geometry Demo")) return 0;
+    if (!set_window_size(window_id, 960, 600)) return 0;
+    return set_window_position(window_id, 120, 80);
+}
+
+void print_window_bounds(uint32_t window_id) {
+    char json[256];
+    if (get_window_bounds(window_id, json, sizeof json)) puts(json);
+}
+```
+
+**看到什么：** 标题变为 `Geometry Demo`，窗口移动并改变大小。查询输出含 `x`、`y`、`width`、`height`；三个设置函数返回 `1` 仅表示请求已受理，不要紧接着读取坐标来判断请求是否完成。
+
 ## 位置、尺寸与标题
 
 ### 设置窗口标题
@@ -38,7 +64,7 @@ int32_t set_window_size(uint32_t window_id, int32_t width, int32_t height);
 
 ### 设置窗口位置
 
-按像素改变窗口在屏幕上的位置。
+按逻辑像素设置窗口外框左上角的位置。和 `get_window_bounds` 返回的物理像素不是同一单位。
 
 ```c
 int32_t set_window_position(uint32_t window_id, int32_t x, int32_t y);
@@ -51,7 +77,7 @@ int32_t set_window_position(uint32_t window_id, int32_t x, int32_t y);
 
 ### 获取窗口位置和尺寸（`get_window_bounds`）
 
-Windows 返回窗体外框的位置和可见窗体的宽高，单位为物理像素。
+返回已缓存的窗口位置和尺寸，单位为物理像素。位置是窗口外框左上角；Windows 的宽高按可见窗体计算，Linux 按客户区计算。
 
 ```c
 int32_t get_window_bounds(uint32_t window_id, char* buffer, int32_t buffer_size);

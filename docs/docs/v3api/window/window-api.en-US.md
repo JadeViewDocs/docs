@@ -10,9 +10,11 @@ group:
 
 Create a window with or without a default WebView and configure its initial options.
 
-For WebView-related operations such as page navigation, script execution, DevTools, and printing, see [WebView API](/en-US/docs/v3api/page/webview-api).
+![Create Window diagram: options, features, and default WebView](/screenshot/window-create-annotated.en.svg)
 
-For unified interception of web permission requests (camera, microphone, display capture, file access, etc.), see [Web Permission API](/en-US/docs/v3api/page/permission-api).
+For WebView-related operations such as page navigation, script execution, DevTools, and printing, see [Navigation and History](/en-US/docs/v3api/page/page-navigation) and [Scripts, Debugging, and Printing](/en-US/docs/v3api/page/page-tools).
+
+For unified interception of web permission requests (camera, microphone, display capture, file access, etc.), see [Page Permissions](/en-US/docs/v3api/page/permission-api).
 
 All of the following functions target a specific **`window_id`** (the integer returned when the window was created). Unless otherwise noted, success is usually `1` and failure is `0`.
 
@@ -24,11 +26,32 @@ Both `create_webview_window` and `create_window` take optional [window features]
 
 See [Title Bar](/en-US/docs/v3api/window/titlebar-api), [Window Objects](/en-US/docs/v3api/window/window-objects) and the other window categories for runtime operations.
 
+## Quick start: Open your first window
+
+1. After the host receives `app-ready`, initialize `WebViewWindowOptions`.
+2. Pass a URL and the options to `create_webview_window`.
+3. Keep the returned **Window ID**. To control the page, use it to look up the default **WebView ID**.
+
+```c
+#include "JadeView.h"
+
+uint32_t open_main_window(void) {
+    WebViewWindowOptions options;
+    if (window_options_default(&options, sizeof options) != JADE_OK) return 0;
+    options.title = "JadeView Demo";
+    options.width = 960;
+    options.height = 640;
+    return create_webview_window("https://example.com/", 0, &options, NULL, NULL);
+}
+```
+
+**What you should see:** A window with the default title bar displaying the example page. A nonzero return value means the creation request was accepted; wait for the window to become Ready before issuing native window operations. Page operations use the ID from `get_default_webview(window_id)`.
+
 ## Creating Windows
 
 `default` uses the system frame and caption; `BarOverlay` adds a title-bar button overlay that reserves only the button rectangles, not page height — custom headers must leave space. Both styles show left navigation buttons; Back appears only when there is history. Configure button colors and height with `set_titlebar_style`.
 
-Non-default `background_material` values require Windows 11: set them before the window is shown and the WebView is created, and use a transparent page background to see the material. Linux and Windows 10 reject them; a failed system setting puts the window into a failed state.
+Mica, Mica Alt, and Acrylic require Windows 11 22H2 or later; `jademica` requires Windows 10 1803 or later. Use `default` on Linux. Give the page a transparent background to see the material. Window creation is rejected if the selected material is unsupported.
 
 ### Create a Window with Its Default WebView
 
@@ -49,10 +72,10 @@ uint32_t create_webview_window(const char* url, uint32_t parent_window_id, const
   - `title` `string` - The text shown in the window's title bar
   - `width` / `height` `int32_t` - Initial width and height in logical pixels. On Windows these measure the visible window and define the restored size of a window created maximized.
   - `resizable` `int32_t` - Whether the user can resize the window by dragging its edges with the mouse
-  - `title_bar_style` `const char*` - `default` for the system title bar, `hidden` to hide it, or `BarOverlay` for overlaid caption buttons. `NULL` selects the default.
+  - `title_bar_style` `const char*` - `default` for the system title bar, `hidden` to hide it, `BarOverlay` for standard overlaid caption buttons, or [`BarOverlay_Rounded`](/en-US/docs/v3api/window/titlebar-api#rounded-overlay) (added in `v3.1.1`) for the rounded overlay. `NULL` selects the default.
   - `noframe` `int32_t` - Borderless: `1` uses the existing borderless implementation, `0` keeps the system frame; borderless takes precedence over the system title bar
   - `transparent` `int32_t` - Whether to use a transparent background (depends on the WebView and system capabilities)
-  - `background_color` `string` - Window background color; accepts `#RRGGBB`, `#RRGGBBAA`, `rgb(r,g,b)` and `rgba(r,g,b,a)` (`a` in `0`–`1`)
+  - `background_color` `string` - Initial window background color; accepts `#RRGGBB` or `#RRGGBBAA`
   - `always_on_top` `int32_t` - Whether to keep the window always on top
   - `theme` `string` - Light / Dark / follow system (`Light`, `Dark`, `System`)
   - `maximized` `int32_t` - Whether to start maximized
@@ -132,13 +155,17 @@ Zero-initialize the structure, then set its size, ABI version, and the features 
 | `splash` | `const struct JadeSplashOptions*` | `NULL` | Windows startup splash with a logo, background color, loading animation color, and minimum duration. An empty window may show it when its first WebView is attached. See [Startup Splash](/en-US/docs/v3api/window/splash-api). |
 | `corner_radius` | `uint32_t` | `0` | Windows creation-time corner preset, available from 3.1. Preset `0` uses 8 logical pixels on Windows 11 and square corners on Windows 10. Presets `1`–`4` use 4, 8, 16, or 20 logical pixels respectively. All rounded presets use smooth corners. The setting is ignored when `noframe` is enabled. |
 
-Presets `3` (`16 pt` / `16 DIP`) and `4` (`20 pt` / `20 DIP`) compare with standard circular arcs as shown below:
+<h4 id="window-corner-radius">Set the window corner radius</h4>
+
+Set `features.corner_radius` when creating the window and keep `options.noframe = 0`. If you use an overlay title bar with preset `3` (16 DIP) or `4` (20 DIP), choose the [rounded overlay](/en-US/docs/v3api/window/titlebar-api#rounded-overlay) to align the outer button corners with the window corners.
+
+Compare the two smooth profiles with standard circular arcs below:
 
 ![16 pt and 20 pt Corner Smoothing Diagram](/screenshot/corner-smoothing-16-20.en-US.png)
 
 ### Create an Empty Window (`create_window`)
 
-Creates a native window with no WebView attached. To add page views to it, see [WebView API](/en-US/docs/v3api/page/webview-api).
+Creates a native window with no WebView attached. To add page views to it, see [Create a Page](/en-US/docs/v3api/page/webview-api).
 
 ```c
 uint32_t create_window(uint32_t parent_window_id, const struct WebViewWindowOptions* options, const struct JadeWindowFeatures* features);
@@ -207,6 +234,6 @@ options.noframe = 1;
 uint32_t window_id = create_webview_window(url, 0, &options, webview_settings, features);
 ```
 
-To put several views in one window, attach extra WebViews with `add_webview` / `add_webview_to_window` from the [WebView API](/en-US/docs/v3api/page/webview-api).
+To put several views in one window, attach extra WebViews with `add_webview` / `add_webview_to_window` as shown in [Create a Page](/en-US/docs/v3api/page/webview-api).
 
 ***

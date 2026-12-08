@@ -8,6 +8,41 @@ group:
 
 # 窗口对象
 
+## 教程：从 Window ID 找到里面的网页
+
+1. 收到 `app-ready` 后，通过 `create_webview_window` 创建窗口，并保存返回的 Window ID。
+2. 用 `get_default_webview` 找到默认 WebView ID。窗口与页面的 ID 不通用；原生 HWND 又是另一个值。
+3. 用 `get_window_webviews` 列出子视图；只在释放数组之前读取其内容。
+
+![窗口对象示意：一个 Window ID 对应多个 WebView ID，默认关联指向其中一个视图](/screenshot/v3-window-objects.svg)
+
+```c
+#include "JadeView.h"
+#include <stdio.h>
+
+/* 在 app-ready 回调中调用。 */
+void inspect_window(void) {
+    uint32_t window_id = create_webview_window("about:blank", 0, NULL, NULL, NULL);
+    if (!window_id) return;
+
+    uint32_t view_id = get_default_webview(window_id);
+    if (view_id) {
+        printf("Default view %u belongs to window %u\n",
+               (unsigned)view_id, (unsigned)get_webview_parent_window_id(view_id));
+    }
+
+    WebViewIdArray views = { 0 };
+    if (get_window_webviews(window_id, &views) == JADE_OK) {
+        for (size_t i = 0; i < views.count; ++i) {
+            printf("WebView ID: %u\n", (unsigned)views.ids[i]);
+        }
+        free_webview_id_array(&views);
+    }
+}
+```
+
+一步创建后，列表有一个默认视图，反查所属窗口会得到原来的 Window ID。这里读的是对象登记信息；要操作原生窗口（如获取 HWND），请先确认窗口进入 `JADE_STATE_READY`。
+
 ## 对象查询与状态
 
 ### 获取窗口句柄（`get_window_hwnd`）
@@ -50,7 +85,7 @@ uint32_t get_default_webview(uint32_t window_id);
 int32_t set_default_webview(uint32_t window_id, uint32_t webview_id);
 ```
 
-把窗口的默认关联指向指定视图。`window_id` 是 Window ID，`webview_id` 是 WebView ID。
+把窗口的默认关联指向指定视图。视图必须属于该窗口；传入 `0` 可清空关联。返回 `JADE_OK` 表示成功。`window_id` 是 Window ID，`webview_id` 是 WebView ID。
 
 ---
 

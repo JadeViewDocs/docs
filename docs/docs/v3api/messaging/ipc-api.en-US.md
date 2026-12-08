@@ -8,9 +8,48 @@ group:
 
 # IPC API
 
+![Two independent paths: invoke and reply; host push](/screenshot/v3-ipc-flow.en.svg)
+
+## Quick start: Read a status and receive a push
+
+On the host, register a command called `get-status`. In a page loaded by JadeView, subscribe to `status-changed` before invoking the command. Start with a small reply so you can verify the wiring without involving any business logic.
+
+```c
+#include "JadeView.h"
+
+static const char *JADEVIEW_CALL get_status(uint32_t webview_id,
+                                          const char *payload) {
+    (void)webview_id;
+    (void)payload;
+    return jade_text_create("{\"state\":\"ready\"}");
+}
+
+int32_t install_demo_ipc(void) {
+    return register_ipc_handler("get-status", get_status);
+}
+
+int32_t publish_demo_status(uint32_t webview_id) {
+    return send_ipc_message(webview_id, "status-changed", "{\"state\":\"done\"}");
+}
+```
+
+```javascript
+const stopStatusListener = jade.on("status-changed", ({ state }) => {
+  console.log("push:", state);
+});
+
+jade.invoke("get-status", {}, { timeout: 5000 })
+  .then(({ state }) => console.log("reply:", state))
+  .catch(console.error);
+
+// When this screen is disposed: stopStatusListener();
+```
+
+**Expected:** The promise prints `reply: ready`. After the page has subscribed, call `publish_demo_status(webview_id)` from a host action; the page separately prints `push: done`. The push is not another reply to the promise. Pass the **WebView ID** returned by `get_default_webview(window_id)` if you are targeting the default view. [Try the HTML button example](/en-US/docs/v3api/frontend/javascript-api).
+
 **What this page covers**: use **`register_ipc_handler`** to answer **`jade.invoke('command', payload)`** coming from the page, and **`send_ipc_message`** to push messages to the renderer process.
 
-Both directions use the `IpcCallback` type; its definition and parameter meanings are in [Event Subscription · Callback type](/en-US/docs/v3api/messaging/event-subscription#ipccallback). To **subscribe to events dispatched by the library** (window lifecycle, navigation, script results, etc.) see [Event Subscription](/en-US/docs/v3api/messaging/event-subscription) — that is not covered here.
+The host-side invocation handler and named event subscriptions share the `IpcCallback` type; its definition and parameter meanings are in [Event Subscription · Callback type](/en-US/docs/v3api/messaging/event-subscription#ipccallback). To **subscribe to events dispatched by the library** (window lifecycle, navigation, script results, etc.) see [Event Subscription](/en-US/docs/v3api/messaging/event-subscription) — that is not covered here.
 
 ## Two-way Messages
 

@@ -8,6 +8,16 @@ group:
 
 # 窗口交互控制
 
+![窗口交互示意图：可拖动头部、可点击按钮、独立右键菜单入口](/screenshot/v3-window-interaction.svg)
+
+## 快速上手：做一条能拖、按钮也能点的头部
+
+1. 创建窗口时选 [`BarOverlay`](/docs/v3api/window/titlebar-api)，或者在 v3.1.1 及以上选[圆角覆盖层](/docs/v3api/window/titlebar-api#rounded-overlay)。
+2. 在你自己的页面里放入下方的 [HTML 示例](#html-示例)。整条头部标为 `jade-region-drag`；按钮单独标为 `jade-region-no-drag`。
+3. 按住头部空白处拖动，再点一次「设置」。若使用覆盖层，按标题栏文档给两侧原生按钮留出边距。
+
+**看到什么：** 拖空白处会移动窗口，点设置只更新网页文字。右键例外可另行通过 [`jade-allow-contextmenu`](#右键菜单控制jade-allow-contextmenu) 配置。
+
 自定义标题栏、侧边栏等可拖拽区域**优先使用 `jade-region-drag`**；CSS 的 `-webkit-app-region` 作为备选放在后文。
 
 :::warning{title="优先使用 jade-region-drag"}
@@ -52,26 +62,31 @@ group:
 ### HTML 示例
 
 ```html
-<!-- 整条标题栏可拖动 -->
-<div class="titlebar" jade-region-drag>
-  <span class="title">我的应用</span>
-
-  <!-- 标题栏里的按钮要可点击，挖洞排除 -->
-  <div class="actions" jade-region-no-drag>
-    <button onclick="...">设置</button>
-    <button onclick="...">关于</button>
-  </div>
-</div>
+<header class="titlebar" jade-region-drag>
+  <span>我的应用</span>
+  <button id="settings" type="button" jade-region-no-drag>设置</button>
+</header>
+<p id="status" aria-live="polite"></p>
+<script>
+  const status = document.getElementById("status");
+  document.getElementById("settings").addEventListener("click", () => {
+    status.textContent = "设置按钮已点击";
+  });
+</script>
 ```
 
 ```css
 .titlebar {
-  height: 32px;
+  box-sizing: border-box;
+  height: 40px;
+  padding-inline: 80px 138px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 12px;
 }
 ```
+
+这组边距适用于 Windows 覆盖层、页面缩放为 100% 时的保守预留。更改按钮数量或标题栏高度后，参见[标题栏边距](/docs/v3api/window/titlebar-api#rounded-overlay)调整。
 
 ### 事件：拖动结束（`region-drag`）
 

@@ -14,6 +14,29 @@ For interfaces deeply integrated with the system (URL protocols, file associatio
 
 ---
 
+## Quick start: show version and language in diagnostics
+
+This example is for Windows. Read the active JadeView library version and the system display language into separate buffers. Neither call needs a Window ID.
+
+1. Allocate the output buffers. Pass lengths in bytes, including room for the terminating `\0`.
+2. Read a buffer only after its call returns `1`. The JadeView version is not the WebView2 runtime version.
+3. Expect two lines: a build version and a display language such as `en-US`. The language does not follow the keyboard input method.
+
+```c
+#include "JadeView.h"
+#include <stdio.h>
+
+void print_diagnostics(void) {
+    char version[128], locale[64];
+    if (jadeview_version(version, sizeof version) == 1)
+        printf("JadeView: %s\n", version);
+    if (getLocale(locale, sizeof locale) == 1)
+        printf("Locale: %s\n", locale);
+}
+```
+
+![The host reads two independent UTF-8 values：Prepare the buffers, Get the library version, Get the display language](/screenshot/v3-system-diagnostics.en.svg)
+
 ## Version & System Information
 
 ### Get JadeView version (`jadeview_version`)

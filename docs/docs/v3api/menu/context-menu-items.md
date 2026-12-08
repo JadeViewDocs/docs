@@ -11,6 +11,25 @@ group:
 
 网页右键菜单模板里的每一项都由 `kind` 描述类型，并可以用 `role` 绑定动作。完整 API 和示例见 [网页右键菜单](/docs/v3api/menu/context-menu-api)。
 
+## 教程：分清原生动作和自定义命令
+
+1. 给「复制」填 `role: "copy"`，让浏览器执行；给应用命令填唯一 `id` 并省略 `role`。
+2. 用 `kind: "separator"` 分隔两类操作，把模板设置在目标 WebView。
+3. 右键选择「应用信息」，宿主监听 `context-menu-click`，按 `item_id` 分派。
+
+![菜单项示意：有 role 的复制由浏览器执行，无 role 的应用信息通过事件交给宿主](/screenshot/v3-menu-items.svg)
+
+```python
+def set_example_menu(view):
+    view.set_context_menu([
+        {"role": "copy"},
+        {"kind": "separator"},
+        {"id": "app.info", "label": "应用信息"},
+    ])
+```
+
+**预期结果：**选中文本后点击「复制」会写入剪贴板，不会额外发出自定义事件；点击「应用信息」 则派发 `item_id: "app.info"`，由宿主决定下一步。宿主订阅方法见[事件订阅](/docs/v3api/messaging/event-subscription)。
+
 ## 菜单项类型（kind）
 
 | kind | 类型 | 说明 | 平台 |
@@ -23,7 +42,7 @@ group:
 
 `role` 只用于普通项、复选框和单选框；子菜单和分隔线不需要。
 
-`flags` bit2（`4`）表示危险项（Python 模板为 `"danger": True`），文字与图标使用危险色，适用于删除、断开等不可逆操作。
+`flags` bit2（`4`）表示危险项（Python 模板为 `"flags": 4`），文字与图标使用危险色，适用于删除、断开等不可逆操作。
 
 ## 动作（role）
 

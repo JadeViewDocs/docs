@@ -8,6 +8,34 @@ group:
 
 # Local Protocol Service
 
+## Quick start: Open `dist/index.html` directly
+
+1. Create a `dist/` directory in the program's working directory and save the `index.html` below. Add a `style.css` with, for example, `body { color: seagreen; }`. For a real app, point to the front-end build output.
+2. After a successful `app-ready`, register `dist/` and pass the returned URL unchanged to the window constructor. The last argument is `1` to enable hot reload in development.
+
+```html
+<!doctype html>
+<meta charset="utf-8">
+<link rel="stylesheet" href="./style.css">
+<h1>Local protocol ready</h1>
+```
+
+```c
+#include "JadeView.h"
+
+uint32_t open_local_page(void) {
+    char url[1024] = {0};
+    if (!set_protocol_service_path("./dist", url, sizeof url, 1)) {
+        return 0;
+    }
+    return create_webview_window(url, 0, NULL, NULL, NULL);
+}
+```
+
+**Expected result:** The window displays “Local protocol ready” in green. Edit and save `dist/index.html`; the page refreshes automatically. For a packaged deployment, change the path to `app.japk` and pass `0` for hot reload.
+
+![The host registers dist as a local protocol root and the WebView opens index.html with its relative assets](/screenshot/v3-resource-local-service.en.svg)
+
 ## Set the Local Protocol Service Path
 
 **Purpose**: Register a local directory or JAPK resource bundle as a root directory that JadeView can access natively, and generate a protocol URL. Pages can use this address to load JS/CSS/images, just like a small static site, without having to spin up your own Node or IIS.
@@ -18,17 +46,18 @@ int32_t set_protocol_service_path(const char* root_path, char* url_buffer, size_
 
 **Parameters:**
 
-- `root_path` `string` - The root of the local static assets. **Two forms**:
+- `root_path` `string` - The root of the local static assets. **Three forms**:
   - **Directory**: A folder path containing front-end build output such as `index.html`;
   - **`.japk` file**: A path to a JAPK archive file that already exists on disk. JadeView maps the file and serves resources under `JADE://` by their **in-package relative path** (without extracting to a temporary directory); when a request does not match, it likewise falls back to `index.html` inside the package (SPA). Extension matching is **case-insensitive** (e.g. `.JAPK`). If some entries in the archive are stored "unpacked" (in a sibling `.japk.unpacked` / equivalent directory), the implementation will attempt to read the corresponding bytes from the disk sidecar.
-- `url_buffer` `char*` - Output parameter that stores the generated protocol URL (NUL-terminated)
+  - **Empty string `""`**: Use the [signed in-memory package](/en-US/docs/v3api/resources/japk-load-memory) already verified and loaded by `JadeView_load_from_bytes`.
+- `url_buffer` `char*` - Output parameter for the generated NUL-terminated URL. Supply enough capacity; the implementation truncates the output if it does not fit
 - `buffer_size` `size_t` - The byte capacity of `url_buffer` (including the trailing NUL)
 - `hot_reload` `i32`  - Whether to enable hot-reload mode. `1` = enabled, `0` = disabled. Only effective in file-system mode; ignored in JAPK/ASAR package mode
 
 **Return value:**
 
 - `1` - Success
-- `0` - Failure (invalid path, buffer too small, not yet initialized, etc.)
+- `0` - Registration failed, for example because an archive could not be opened, no verified package was loaded into memory, or the hot-reload watcher failed to start. For directories without hot reload, registration alone does not confirm an index page exists
 
 Must be called **after `app-ready` succeeds**.
 

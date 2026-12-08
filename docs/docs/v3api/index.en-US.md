@@ -8,6 +8,41 @@ group:
 
 # Core API
 
+![Register app-ready, initialize, create a window, and shut down](/screenshot/v3-runtime-startup.en.svg)
+
+## Quick start: Start the runtime and open a window
+
+1. From the host, call `start_demo()`. It subscribes to `app-ready` **before** initializing JadeView.
+2. Keep the host process running. The callback opens the example page only after receiving the current runtime's success notification.
+3. On shutdown, call `jadeview_exit_wait(5000)` from a host thread. If it returns `0`, keep the DLL loaded and call again later.
+
+```c
+#include <stdio.h>
+#include <string.h>
+#include "JadeView.h"
+
+static const char *JADEVIEW_CALL open_after_ready(uint32_t source, const char *body) {
+    (void)source;
+    if (!body || strcmp(body, "{\"ok\":true,\"message\":\"success\"}") != 0) {
+        fprintf(stderr, "app-ready: %s\n", body ? body : "(empty)");
+        return NULL;
+    }
+    if (create_webview_window("https://example.com/", 0, NULL, NULL, NULL) == 0)
+        fprintf(stderr, "create_webview_window failed\n");
+    return NULL;
+}
+
+int start_demo(void) {
+    uint32_t ready = jade_on("app-ready", open_after_ready);
+    if (!ready) return 0;
+    if (JadeView_init(0, NULL, NULL, "JadeView Demo", "docs.quickstart", 0)) return 1;
+    jade_off("app-ready", ready);
+    return 0;
+}
+```
+
+**Expected:** JadeView opens a window with the example page. The literal JSON comparison keeps this small demo dependency-free; in an application, parse the body and test `ok == true`.
+
 Explains how to **start JadeView**, and what each field of the two structs used when creating a window **controls respectively**. Other functions are organized into separate sections on the left.
 
 ---
@@ -208,7 +243,7 @@ Call it before using a non-NULL `WebViewWindowOptions`, then assign what you nee
 int32_t webview_settings_default(struct WebViewSettings* out, size_t capacity);
 ```
 
-Call it before using a non-NULL `WebViewSettings`, then assign what you need; passing `NULL` to a creation entry uses the defaults. For the fields see [WebView API](/en-US/docs/v3api/page/webview-api).
+Call it before using a non-NULL `WebViewSettings`, then assign what you need; passing `NULL` to a creation entry uses the defaults. For the fields see [page configuration](/en-US/docs/v3api/page/webview-api#view-settings-webviewsettings).
 
 ---
 

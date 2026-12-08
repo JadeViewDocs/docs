@@ -8,6 +8,16 @@ group:
 
 # Window Interaction Control
 
+![Window interaction diagram: draggable header, clickable control, and a separate context-menu target](/screenshot/v3-window-interaction.en.svg)
+
+## Quick start: Build a draggable header with a working button
+
+1. Create a window with [`BarOverlay`](/en-US/docs/v3api/window/titlebar-api), or use the [rounded overlay](/en-US/docs/v3api/window/titlebar-api#rounded-overlay) in v3.1.1 or later.
+2. Add the [HTML example](#html-example) below to your page. Mark the header with `jade-region-drag` and exclude the button with `jade-region-no-drag`.
+3. Drag a blank part of the header, then click **Settings**. Reserve space for the native controls as shown in the title bar guide.
+
+**What you should see:** Dragging a blank area moves the window; clicking Settings only updates the page. To allow right-click on a specific element, see [`jade-allow-contextmenu`](#context-menu-control-jade-allow-contextmenu).
+
 ## Window Drag Region (`app-region`)
 
 **Purpose**: When building your own **custom title bar**, you need to tell the system "this region can be used to drag the window with the mouse" while the button areas should not be draggable. Use the CSS **`app-region`** or **`-webkit-app-region`** (the two are equivalent, just pick one).
@@ -71,26 +81,31 @@ When determining behavior, the search goes upward from the clicked element to fi
 ### HTML Example
 
 ```html
-<!-- The entire title bar is draggable -->
-<div class="titlebar" jade-region-drag>
-  <span class="title">My App</span>
-
-  <!-- The buttons in the title bar must be clickable, so carve them out -->
-  <div class="actions" jade-region-no-drag>
-    <button onclick="...">Settings</button>
-    <button onclick="...">About</button>
-  </div>
-</div>
+<header class="titlebar" jade-region-drag>
+  <span>My App</span>
+  <button id="settings" type="button" jade-region-no-drag>Settings</button>
+</header>
+<p id="status" aria-live="polite"></p>
+<script>
+  const status = document.getElementById("status");
+  document.getElementById("settings").addEventListener("click", () => {
+    status.textContent = "Settings clicked";
+  });
+</script>
 ```
 
 ```css
 .titlebar {
-  height: 32px;
+  box-sizing: border-box;
+  height: 40px;
+  padding-inline: 80px 138px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 12px;
 }
 ```
+
+The insets are a conservative example for the Windows overlays at 100% page zoom. See [title bar insets](/en-US/docs/v3api/window/titlebar-api#rounded-overlay) if your button count or caption height changes.
 
 ### Event: Drag End (`region-drag`)
 

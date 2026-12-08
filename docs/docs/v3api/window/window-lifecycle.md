@@ -8,11 +8,41 @@ group:
 
 # 关闭窗口
 
+## 教程：有未保存的内容时拦住关闭
+
+1. 在宿主收到 `app-ready` 并创建编辑器窗口后，为它记住 Window ID，订阅 `window-closing`。
+2. 编辑后把 `has_unsaved_changes` 设为 `1`；保存成功后设回 `0`。示例假定该标志在 GUI 线程更新。
+3. 点击右上角关闭按钮或按 Alt+F4。未保存时窗口留下，保存后再试即正常关闭。
+
+![关闭流程示意：关闭按钮触发关闭请求，宿主判断未保存状态，放行后收到关闭通知](/screenshot/v3-window-lifecycle.svg)
+
+```c
+#include "JadeView.h"
+
+static uint32_t editor_window;
+static int has_unsaved_changes = 1;
+
+static const char* JADEVIEW_CALL before_close(uint32_t id, const char* event_data) {
+    (void)event_data;
+    if (id == editor_window && has_unsaved_changes) {
+        return (const char*)(uintptr_t)1; /* 保留窗口 */
+    }
+    return NULL; /* 放行 */
+}
+
+uint32_t protect_editor(uint32_t window_id) {
+    editor_window = window_id;
+    return jade_on("window-closing", before_close);
+}
+```
+
+用已创建的窗口 ID 调用 `protect_editor(window_id)`；返回 `0` 表示订阅失败。实际编辑器应在保存成功后清零。宿主主动调用 `close_window(window_id)` 会绕过这层拦截，因此应先处理保存，再调用。
+
 ## 关闭窗口
 
 ### 关闭窗口（`close_window`）
 
-发起关闭；若页面注册了 `beforeunload` 且用户选择留下，关闭可能被推迟或取消，具体以 WebView 与页面脚本为准。
+向 JadeView 提交宿主关闭请求，绕过 `window-closing` 拦截。返回 `1` 表示已受理，`0` 表示未受理。要等待实际关闭，请监听 `window-closed`。
 
 ```c
 int32_t close_window(uint32_t window_id);
@@ -22,7 +52,7 @@ int32_t close_window(uint32_t window_id);
 
 #### 关闭流程
 
-前端调用 `window.close()`、点击标题栏关闭按钮或按 Alt+F4 时，所有关闭方式走同一条流程：
+前端调用 `window.close()`、点击标题栏关闭按钮和按 Alt+F4 走同一条流程：
 
 1. 先派发 `window-closing`（宿主可拦截，回调返回非空指针即阻止关闭，见 [事件类型](/docs/v3api/messaging/event-types)）；
 2. 关闭窗口并派发 `window-closed`；

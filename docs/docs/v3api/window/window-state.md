@@ -8,6 +8,30 @@ group:
 
 # 窗口状态与约束
 
+## 快速上手：给编辑器留出最小工作区
+
+下例用于 **Windows** 上一个已就绪、允许调整大小的普通窗口。使用主机拿到的 **Window ID** 调用，不要传 WebView ID。
+
+1. **设置下限**：编辑器至少保留 `640 × 420 DIP`。尝试拖动边框，确认窗口不会缩到这组尺寸以下。
+2. **按需取消限制**：切换简洁模式时可清除对应方向的限制；Windows 上传 `0` 即可清除。若只传一个方向为 `0`，另一方向仍可受限。
+3. **把全屏做成单独操作**：把下面的全屏函数接到开关。全屏和最大化是两种状态；实际状态可在异步请求生效后用 `is_window_fullscreen`、`is_window_maximized` 分别查询。
+
+```c
+int32_t constrain_editor(uint32_t window_id) {
+    return set_window_min_size(window_id, 640, 420);
+}
+
+int32_t clear_editor_limits(uint32_t window_id) {
+    return set_window_min_size(window_id, 0, 0);
+}
+
+int32_t toggle_editor_fullscreen(uint32_t window_id) {
+    return set_window_fullscreen(window_id, !is_window_fullscreen(window_id));
+}
+```
+
+![窗口状态与约束：拖到最小宽高后停止；全屏是独立状态](/screenshot/v3-window-state.svg)
+
 ## 窗口状态
 
 ### 最小化窗口

@@ -16,6 +16,36 @@ JadeView 在配置了启动画面的窗口内显示 LOGO 和加载动画。覆�
 
 ![启动画面](/screenshot/splash-preview.png)
 
+## 教程：加载页面时先显示 LOGO
+
+1. 准备一张 PNG 或 ICO。下例用 `./logo.png`，路径相对于宿主进程的当前工作目录。
+2. 收到 `app-ready` 后，初始化 `JadeSplashOptions`，再把它挂到 `JadeWindowFeatures.splash`。
+3. 一步创建窗口和 WebView。用实际加载较慢的页面验证：标题栏仍能操作，页面就绪后启动画面淡出。
+
+![启动画面示意：标题栏保持可用，LOGO 和加载动画覆盖内容区，就绪后淡出并显示网页](/screenshot/v3-window-splash.svg)
+
+```c
+#include "JadeView.h"
+
+/* 在 app-ready 回调中，用自己的页面 URL 调用。 */
+uint32_t open_with_splash(const char* url) {
+    JadeSplashOptions splash = { 0 };
+    splash.struct_size = sizeof splash;
+    splash.abi_version = JADE_ABI_VERSION;
+    splash.logo_path = "./logo.png";
+    splash.minimum_ms = 600;
+
+    JadeWindowFeatures features = { 0 };
+    features.struct_size = sizeof features;
+    features.abi_version = JADE_ABI_VERSION;
+    features.splash = &splash;
+
+    return create_webview_window(url, 0, NULL, NULL, &features);
+}
+```
+
+已显示的启动画面从首帧起至少保留 600 ms。若不需要最短停留时间，将 `minimum_ms` 设为 `0`；页面若在首帧前已就绪，可跳过启动画面。想恢复普通启动，把最后一个参数换回 `NULL`，或不设置 `features.splash`。
+
 ## 窗口创建参数
 
 ```c
@@ -88,4 +118,4 @@ window = runtime.create_window(url, features=features)
 - 覆盖层不拦截鼠标命中测试，窗口仍可正常操作。
 - 窗口关闭或进程退出时，覆盖层随窗口销毁。
 
-当前启动画面由 Windows 渲染。Linux 接受配置后正常创建窗口。
+当前启动画面由启用 `experimental-imgui-menu` 的 Windows 构建渲染。Linux 接受配置但不显示启动画面。

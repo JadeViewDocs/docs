@@ -8,20 +8,48 @@ group:
 
 # Dialog API
 
-The Dialog API provides the ability to pop up native Windows dialogs, including file selection, save as, message boxes, and more, without having to draw the UI yourself.
+The Dialog API provides native file pickers, save dialogs, and message boxes on Windows and Linux.
 
 
 
 ---
 
+## Tutorial: Choose an image asynchronously from the host
+
+1. Wait until the owner window is ready, then use its actual Window ID.
+2. Set a JSON filter and `openFile`, then open the asynchronous dialog from a toolbar button callback.
+3. Choose an image or cancel. Inspect the returned JSON in the host log. Do not free the asynchronous callback's string.
+
+![Native dialog diagram: pass the Window ID, open the file picker, and get JSON in the callback](/screenshot/v3-dialog-native.en.svg)
+
+```cpp
+#include "JadeView.h"
+#include <cstdio>
+
+static void JADEVIEW_CALL on_image_chosen(const char* json) {
+    if (json) std::puts(json); // Copy it here if you need it after this callback.
+}
+
+int32_t choose_image(uint32_t window_id) {
+    FileDialogParams params = {};
+    params.window_id = window_id;
+    params.title = "Choose an image";
+    params.filters = R"([{"name":"Images","extensions":["png","jpg","jpeg"]}])";
+    params.properties = "openFile";
+    return jade_dialog_show_open_dialog_async(&params, on_image_chosen);
+}
+```
+
+**Expected result:** This example only prints the result. Success returns `canceled: false` and `filePaths`; canceling returns `canceled: true`. A return value of `1` means the request started, not that the user selected a file.
+
 ## Common Conventions
 
 Before using the Dialog API, get familiar with some common parameters and conventions:
 
-- `window_id` - Acts as the parent window, determining which window the dialog is modally attached to
+- `window_id` - ID of the ready parent window. Pass `0` to open a dialog without an owner.
 - `filters` - File type filtering for file dialogs, a JSON array string such as `[{"name":"Image Files","extensions":["jpg","png"]}]`; `"*"` can be used in `extensions` to mean all files
 - `properties` - Behavior options for opening the dialog, a comma-separated list of feature names, such as `openFile,openDirectory,multiSelections,showHiddenFiles`
-- Synchronous return value - `char*` (UTF-8 JSON), which must be released by calling `jade_text_free()` after use
+- Synchronous return value - `char*` (UTF-8 JSON). Release it with `jade_text_free()` after use. On Linux, call synchronous dialogs with a parent from outside the UI thread. Use the asynchronous API from the UI thread.
 - Asynchronous callback - `void (JADEVIEW_CALL *callback)(const char* json_result)`; the pointer is managed by the library and becomes invalid after the callback returns
 
 :::error{title="Important Reminder"}
@@ -105,7 +133,7 @@ typedef struct FileDialogParams {
 - `window_id` `uint32_t` - Parent window ID; the dialog pops up as a modal dialog of that window. Pass `0` to indicate no specific parent window
 - `title` `string` (optional) - Text for the dialog title bar; pass `NULL` or an empty string to use the default title
 - `default_path` `string` (optional) - The path opened by default; the dialog will navigate to this directory when opened. Pass `NULL` or an empty string to use the system default location
-- `button_label` `string` (optional) - Text for the confirm button; only takes effect on some systems. Pass `NULL` or an empty string to use the default text
+- `button_label` `string` (optional) - Custom text for the confirmation button. Pass `NULL` to use the system default.
 - `filters` `string` - File type filtering rules, a JSON array string defining which types of files can be selected
 - `properties` `string` (optional) - Dialog behavior options, a comma-separated string of feature names that control the dialog's functionality
 
@@ -255,9 +283,9 @@ char* jade_dialog_show_message_box(const MessageBoxParams* params);
 - `title` `string` - Text for the dialog title bar
 - `message` `string` - The main message text, displayed at the top of the dialog
 - `detail` `string` (optional) - Supplementary description text, displayed below the main message; can span multiple lines
-- `buttons` `string` - Button list, separated by `\|`. **Note**: both platforms currently support only two shapes — "OK" or "OK + Cancel". If the button string contains a cancel keyword (Windows matches the Chinese 「取消」, Linux also matches the English `cancel`), it shows "OK + Cancel"; otherwise it shows "OK" only. Custom button text (other than for recognizing cancel) and any third-or-later button have no effect
-- `default_id` `int32_t` - Index of the button focused by default, starting from 0
-- `cancel_id` `int32_t` - Index of the button triggered when pressing Esc or clicking the close button, starting from 0
+- `buttons` `string` - Button labels in display order, separated by `\|`. Pass `NULL` or an empty string to use the system's default confirmation button.
+- `default_id` `int32_t` - Zero-based index of the initially focused button. Pass `-1` or an invalid index to select the first button.
+- `cancel_id` `int32_t` - Zero-based button index returned when the user presses Esc or closes the dialog. Pass `-1` or an invalid index to use the first button labeled `Cancel` (case-insensitive) or `取消`.
 - `type_` `string` - Dialog type, which controls the icon style
 
 ### type_ Options
@@ -280,7 +308,7 @@ Returns a UTF-8 encoded JSON string, which must be released by calling `jade_tex
 }
 ```
 
-The `response` field is the button the user clicked: `0` = OK, `1` = Cancel, `-1` = closed/error. Due to the `buttons` limitation above, an index of `2` or greater never appears.
+`response` is the zero-based index of the clicked button. Closing returns the cancel button index. The value is `-1` when there is no cancel button or an error occurs.
 
 ---
 

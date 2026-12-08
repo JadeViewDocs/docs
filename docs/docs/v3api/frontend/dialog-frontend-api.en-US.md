@@ -14,6 +14,40 @@ The method shape is close to the **Electron `dialog` module** (Promises, options
 
 ---
 
+## Tutorial: Open a system file picker from a page button
+
+1. Put the snippet in HTML loaded by a JadeView WebView, not an ordinary browser page.
+2. Click Choose Image and use `await` to wait for the system picker.
+3. Choose an image to show its path. Open the picker again and cancel to verify that the page shows the cancel message.
+
+![Frontend dialog diagram: a page button opens the system picker and the Promise returns a path or cancellation](/screenshot/v3-dialog-frontend.en.svg)
+
+```html
+<button id="choose">Choose Image</button>
+<p id="result" role="status"></p>
+<script>
+  const button = document.querySelector("#choose");
+  const result = document.querySelector("#result");
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    try {
+      const { canceled, filePaths } = await jade.dialog.showOpenDialog({
+        title: "Choose an image",
+        filters: [{ name: "Images", extensions: ["png", "jpg", "jpeg"] }],
+        properties: ["openFile"],
+      });
+      result.textContent = canceled ? "Canceled" : (filePaths[0] ?? "No file selected");
+    } catch (error) {
+      result.textContent = String(error);
+    } finally {
+      button.disabled = false;
+    }
+  });
+</script>
+```
+
+**Expected result:** `filePaths` contains the chosen paths, not the file contents. To preview or process those files, have the host read them according to the application's file access rules.
+
 ## Common Methods at a Glance
 
 | Method | What it does |
@@ -103,15 +137,15 @@ Displays a message box, used for information prompts, warnings, or user confirma
 - `title` — Message box title
 - `message` — Message box content
 - `detail` — Detailed information
-- `buttons` — Array of button text, e.g. `['OK', 'Cancel']`. **Note**: the underlying layer currently supports only "OK" or "OK + Cancel" — if the array contains a cancel keyword (the Chinese 「取消」 or the English `cancel`) it shows "OK + Cancel", otherwise it shows "OK" only; custom text and any third-or-later button have no effect
-- `defaultId` — Index of the button selected by default (0-based)
-- `cancelId` — Index of the cancel button
+- `buttons` — Button labels in display order. Omit the array or pass an empty array to use the system's default confirmation button.
+- `defaultId` — Zero-based index of the initially focused button. An omitted or invalid index selects the first button.
+- `cancelId` — Zero-based button index returned when the user presses Esc or closes the dialog. An omitted or invalid index uses the first button labeled `Cancel` (case-insensitive) or `取消`.
 - `type` — Icon type; see the available values below
 - `blocking` — Whether to disable the parent window while the dialog is open, defaults to `true` (does not affect JS: the invoke always returns immediately and the result comes back asynchronously via the Promise)
 
 **Return value** — `Promise<Object>`:
 
-- `response` — The button the user clicked: `0` = OK, `1` = Cancel, `-1` = closed/error (due to the `buttons` limitation above, an index of `2` or greater never appears)
+- `response` — Zero-based index of the clicked button. Closing returns the cancel button index, or `-1` when no cancel button is configured or recognized.
 
 **Example**:
 

@@ -8,6 +8,40 @@ group:
 
 # 前端通信 API
 
+![前端请求、宿主返回、宿主独立推送](/screenshot/v3-ipc-flow.svg)
+
+## 快速上手：用页面按钮请求宿主
+
+1. 按 [IPC 示例](/docs/v3api/messaging/ipc-api)在宿主注册 `get-status`。
+2. 用 JadeView 加载下方 HTML，不要用普通浏览器直接打开。
+3. 点「查询状态」。要测试反向通信，在页面订阅完成后，从宿主调用 `publish_demo_status`。
+
+```html
+<button id="query" type="button">查询状态</button>
+<p id="reply" aria-live="polite"></p>
+<p id="push" aria-live="polite"></p>
+<script>
+  const reply = document.getElementById("reply");
+  const pushed = document.getElementById("push");
+  const off = jade.on("status-changed", ({ state }) => {
+    pushed.textContent = "Push: " + state;
+  });
+
+  document.getElementById("query").addEventListener("click", async () => {
+    try {
+      const { state } = await jade.invoke("get-status", {}, { timeout: 5000 });
+      reply.textContent = "Reply: " + state;
+    } catch (error) {
+      reply.textContent = String(error);
+    }
+  });
+
+  window.addEventListener("pagehide", off, { once: true });
+</script>
+```
+
+**看到什么：** 点击后第一行显示 `Reply: ready`；宿主推送时第二行显示 `Push: done`。请求超时或被拒绝时，页面会显示错误，但推送监听仍然有效。
+
 网页里通过全局对象 **`jade`** 与 C/C++ 主进程通信：订阅事件用 **`jade.on`**，请求主进程执行操作用 **`jade.invoke`**。页面须运行在 JadeView 提供的 WebView 环境（`set_protocol_service_path` 给出的内置地址或等价加载方式），否则没有 `jade` 对象。
 
 ---
@@ -69,7 +103,7 @@ const results = await jade.invokeBatch([
 ]);
 ```
 
-> 注意：invokeBatch 内部逐个调用 invoke，并非单次网络请求。任一命令失败则整个 batch 失败。
+> 注意：invokeBatch 最多并行执行 8 个独立调用，并非一次网络请求；结果顺序与输入一致。任一调用失败会拒绝整个 Promise，但不会撤回已发出的调用。
 
 ---
 

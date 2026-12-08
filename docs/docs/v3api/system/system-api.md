@@ -14,6 +14,48 @@ group:
 
 ---
 
+## 快速上手：用热键唤回主窗口
+
+让应用切到后台后仍能从键盘唤回。支持 Windows 和 Linux/X11；纯 Wayland 下注册可能返回 `0`。示例只注册一个全局热键，`window_id` 是已经就绪的主窗口 ID。
+
+1. 先订阅 `global-hotkey`，再注册 `Ctrl+Shift+F9`。两步都要检查是否返回非零 ID。
+2. 收到事件后，先显示窗口再请求焦点。可切到其他应用再按热键验证。
+3. 退出或关闭此功能时注销热键并取消订阅。若应用要注册多个热键，先用 JSON 负载里的 `id` 区分。
+
+```c
+#include "JadeView.h"
+
+static uint32_t main_window_id, hotkey_id, subscription_id;
+
+static const char *JADEVIEW_CALL on_global_hotkey(uint32_t source_id,
+                                                 const char *json) {
+    (void)source_id;
+    (void)json;
+    if (set_window_visible(main_window_id, 1) == 1)
+        set_window_focus(main_window_id);
+    return NULL;
+}
+
+int install_hotkey(uint32_t window_id) {
+    main_window_id = window_id;
+    subscription_id = jade_on("global-hotkey", on_global_hotkey);
+    if (subscription_id == 0) return 0;
+    hotkey_id = register_global_hotkey(0x0002u | 0x0004u, 0x78u);
+    if (hotkey_id == 0) jade_off("global-hotkey", subscription_id);
+    return hotkey_id != 0;
+}
+
+void remove_hotkey(void) {
+    if (hotkey_id != 0) {
+        unregister_global_hotkey(hotkey_id);
+        jade_off("global-hotkey", subscription_id);
+        hotkey_id = subscription_id = 0;
+    }
+}
+```
+
+![在其他应用中按 Ctrl+Shift+F9：键盘组合键、事件回调、恢复已有主窗口](/screenshot/v3-system-hotkey.svg)
+
 ## 协议与文件关联
 
 ### 自定义 URL 协议（`register_url_scheme` / `unregister_url_scheme`）

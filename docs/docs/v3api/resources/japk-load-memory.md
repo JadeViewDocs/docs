@@ -11,7 +11,7 @@ group:
 支持从内存直接加载 JAPK 包，无需本地文件系统。适用于将 JAPK 数据嵌入可执行文件或从网络下载后直接使用的场景。
 
 本页介绍内存载入相关 API。如需从本地文件加载，请参阅 [从本地载入](/docs/v3api/resources/japk)。
-构建 JAPK 混淆包请使用 [JadePack](/docs/v3api/resources/jadepack) 桌面客户端。
+构建平台签名的 JAPK 包请使用 [JadePack](/docs/v3api/resources/jadepack) 桌面客户端。
 
 ---
 
@@ -32,6 +32,16 @@ group:
 **关键安全约束**：内存加载仅接受 JAPK v2 签名包，签名验证失败 **绝不会回退** 到混淆包逻辑。
 
 ---
+
+## 快速上手：从宿主内置字节打开首页
+
+1. 用 JadePack 生成平台签名包，确保应用名称、应用标识和实际宿主进程文件名与签名包一致。包内放一个根目录 `index.html`，例如显示「内存包已打开」。
+2. 宿主初始化成功并收到 `app-ready` 的 `ok: true` 后，将已有的包字节和长度传给 `JadeView_load_from_bytes`。只有返回 `0` 才继续。
+3. 用 `set_protocol_service_path("", ...)` 注册刚载入的内存包。使用该函数返回的 URL 创建窗口，不手动拼接地址。
+
+**预期结果：** `JadeView_is_loaded()` 返回 `1`，页面加载完成后显示「内存包已打开」。若验签失败，停止建窗并检查错误码；混淆包请改用[本地文件加载](/docs/v3api/resources/japk)。
+
+![签名包字节经验签和解密，再注册到本地协议供 WebView 打开](/screenshot/v3-resource-japk-memory.svg)
 
 ## 核心 API
 
@@ -55,7 +65,7 @@ int32_t JadeView_load_from_bytes(const uint8_t* japk_data, size_t data_size);
 
 **调用顺序**：
 
-1. `JadeView_init` — 初始化运行时
+1. `JadeView_init` — 初始化运行时，确认 `app-ready` 正文中 `ok: true`
 2. `JadeView_load_from_bytes` — 加载 JAPK 数据
 
 ---
@@ -150,12 +160,12 @@ int32_t JadeView_unload(void);
 }
 ```
 
-| 字段 | 签名包 | 混淆包 |
-|------|:------:|:------:|
-| `app_signature` | ✓ | ✗ |
-| `app_name` | ✓ | ✗ |
-| `asar_size` | ✓ | ✓ |
-| `type` | `"signed"` | `"scrambled"` |
+| 字段 | 平台签名包 |
+|---|---|
+| `app_signature` | 应用标识 |
+| `app_name` | 应用名称 |
+| `asar_size` | 解密后资源数据的字节数 |
+| `type` | `"signed"` |
 
 ### japk-load-failed
 
@@ -170,86 +180,49 @@ int32_t JadeView_unload(void);
 ```c
 #include "JadeView.h"
 
-void load_from_memory_example() {
-    // 1. 初始化
-    JadeView_init(1, NULL, NULL, "MyApp", "com.example.app", 0);
-
-    // 2. 读取 JAPK 文件到内存
-    FILE* f = fopen("app.japk", "rb");
-    fseek(f, 0, SEEK_END);
-    size_t size = ftell(f);
-    fseek(f, 0, SEEK_SET);
-    uint8_t* data = malloc(size);
-    fread(data, 1, size, f);
-    fclose(f);
-
-    // 3. 从内存加载（JAPK v2 签名包）
-    int rc = JadeView_load_from_bytes(data, size);
-    if (rc != 0) {
-        printf("加载失败: %d\n", rc);
-        free(data);
-        return;
+/* 收到成功的 app-ready 后调用；data 和 size 由宿主提供。 */
+uint32_t open_signed_memory_package(const uint8_t *data, size_t size) {
+    if (JadeView_load_from_bytes(data, size) != 0) {
+        return 0;
     }
 
-    // 4. 获取协议 URL（内存加载时传入空字符串）
-    char url_buffer[256];
-    set_protocol_service_path("", url_buffer, sizeof(url_buffer), 0);  // 第 4 参 hot_reload，内存加载传 0
-    // url_buffer 内容类似: JADE://{app_signature}/（app_signature 为 JadeView_init 第 5 参，小写）
+    char url[1024] = {0};
+    if (!set_protocol_service_path("", url, sizeof url, 0)) {
+        return 0;
+    }
 
-    // 5. 创建窗口使用该 URL
-    WebViewWindowOptions options = {
-        .title = "JAPK 内存加载",
-        .width = 800,
-        .height = 600,
-    };
-    create_webview_window(url_buffer, 0, &options, NULL, NULL);
-
-    free(data);
+    return create_webview_window(url, 0, NULL, NULL, NULL);
 }
 ```
 
 ### Python (ctypes)
 
 ```python
-import ctypes
-from ctypes import c_char_p, c_int, c_uint8, c_size_t, POINTER
+import ctypes as c
+from pathlib import Path
 
-dll = ctypes.WinDLL("JadeView.dll")
+# 使用宿主已经初始化的 DLL 句柄，并先等待 app-ready。
+def register_signed_memory_package(dll, filename):
+    dll.JadeView_load_from_bytes.argtypes = [c.POINTER(c.c_uint8), c.c_size_t]
+    dll.JadeView_load_from_bytes.restype = c.c_int32
+    dll.set_protocol_service_path.argtypes = [
+        c.c_char_p, c.POINTER(c.c_char), c.c_size_t, c.c_int32
+    ]
+    dll.set_protocol_service_path.restype = c.c_int32
 
-dll.JadeView_init.argtypes = [c_int, c_char_p, c_char_p, c_char_p, c_char_p, c_int]
-dll.JadeView_init.restype = c_int
+    payload = Path(filename).read_bytes()
+    data = (c.c_uint8 * len(payload)).from_buffer_copy(payload)
+    result = dll.JadeView_load_from_bytes(data, len(payload))
+    if result != 0:
+        raise RuntimeError(f"JadeView_load_from_bytes: {result}")
 
-dll.JadeView_load_from_bytes.argtypes = [POINTER(c_uint8), c_size_t]
-dll.JadeView_load_from_bytes.restype = c_int
-
-dll.JadeView_is_loaded.argtypes = []
-dll.JadeView_is_loaded.restype = c_int
-
-# 1. 初始化
-dll.JadeView_init(1, None, b"./data", b"MyApp", b"com.example.app", 0)
-
-# 2. 读取 JAPK 到内存
-with open("app.japk", "rb") as f:
-    japk_data = f.read()
-
-# 3. 内存加载（JAPK v2 签名包）
-data_ptr = (c_uint8 * len(japk_data)).from_buffer_copy(japk_data)
-rc = dll.JadeView_load_from_bytes(data_ptr, len(japk_data))
-if rc != 0:
-    raise RuntimeError(f"JadeView_load_from_bytes failed: {rc}")
-
-# 4. 获取协议 URL（内存加载时传入空字符串）
-dll.set_protocol_service_path.argtypes = [c_char_p, c_char_p, c_size_t, c_int]
-dll.set_protocol_service_path.restype = c_int
-
-url_buffer = ctypes.create_string_buffer(256)
-dll.set_protocol_service_path(b"", url_buffer, 256, 0)  # 第 4 参 hot_reload，内存加载传 0
-print(f"协议 URL: {url_buffer.value.decode()}")
-
-# 5. 使用该 URL 创建窗口
-loaded = dll.JadeView_is_loaded()
-print(f"JAPK loaded: {loaded}")
+    url = c.create_string_buffer(1024)
+    if dll.set_protocol_service_path(b"", url, len(url), 0) != 1:
+        raise RuntimeError("set_protocol_service_path failed")
+    return url.value
 ```
+
+把返回的 UTF-8 字节传给窗口绑定。若直接在 Python 中运行，签名策略必须匹配实际的 Python 进程可执行文件，而不是 `.py` 脚本名。
 
 ---
 
@@ -268,7 +241,7 @@ print(f"JAPK loaded: {loaded}")
   │  ◄── japk-load-success ────────┤ 异步事件
   │                                 │
   ├─ set_protocol_service_path("")─►│ 获取协议 URL
-  │  ◄── url_buffer ───────────────┤ JADE://{app_signature}/
+  │  ◄── url_buffer ───────────────┤ JADE://<app-signature>.v
   │                                 │
   ├─ create_webview_window(url) ───►│ 创建窗口
   │                                 │

@@ -12,6 +12,35 @@ JadeView 提供一组 C FFI 接口，在 `data_directory` 下读写 YAML 格式�
 
 这组接口**不需要**经过网页，适合主进程自己持久化少量键值结构。其它工具能力见 [工具 API](/docs/v3api/system/tools-api)。
 
+## 快速上手：保存并读回主题偏好
+
+先用 `JadeView_init` 指定 `data_directory`。本例只改 `preferences.yaml` 中的 `ui.theme`，不会覆盖其它键；适合从主进程保存一项设置。
+
+1. 用 `yaml_set_str` 写入主题名，强制存成字符串。
+2. 第一次调用 `yaml_get` 询问所需字节数，第二次用足够大的缓冲区取值。
+3. 预期读到 JSON 字符串 `"dark"`（包含引号），而不是不带引号的 `dark`。缓冲区由宿主分配，用完后释放。
+
+```c
+#include "JadeView.h"
+#include <stdio.h>
+#include <stdlib.h>
+
+int save_theme_and_print(void) {
+    if (yaml_set_str("preferences", "ui.theme", "dark") != 1) return 0;
+    int32_t n = yaml_get("preferences", "ui.theme", NULL, 0);
+    if (n < 2) return 0;
+
+    char *json = malloc((size_t)n);
+    if (!json) return 0;
+    int32_t rc = yaml_get("preferences", "ui.theme", json, (size_t)n);
+    if (rc == 1) puts(json);
+    free(json);
+    return rc == 1;
+}
+```
+
+![从宿主写入 YAML，再读回 JSON：写入字符串、文件中只更新一个键、按 JSON 读回](/screenshot/v3-system-yaml.svg)
+
 ## 前置条件
 
 调用任何 YAML API 之前，必须先通过 [`JadeView_init`](/docs/v3api) 初始化，设置 `data_directory`。YAML 文件将存储在该目录下。

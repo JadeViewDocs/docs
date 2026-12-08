@@ -12,6 +12,38 @@ JadeView 提供原生风格的独立弹出菜单 `jade_menu_popup`，用于下�
 
 ![JadeView 弹出菜单示例（浅色模式下拉菜单，支持勾选与 10pt 连续曲率亚克力外观）](/screenshot/menu-overview.jpg)
 
+## 教程：从按钮弹出选择菜单
+
+1. 创建好窗口，并记下它的 Window ID。
+2. 在宿主中订阅 `menu-command`，用 `item_id` 区分命令。
+3. 把下列 `show_view_menu` 绑到你的按钮；调用时鼠标当前位置就是弹出位置。
+
+```c
+#include "JadeView.h"
+#include <stdio.h>
+
+static const char* JADEVIEW_CALL on_choice(uint32_t id, const char* json) {
+    if (json) printf("%u: %s\n", (unsigned)id, json);
+    return NULL;
+}
+
+/* Register once after app-ready. */
+uint32_t watch_view_menu(void) {
+    return jade_on("menu-command", on_choice);
+}
+
+/* Call when your button is clicked, with the owning Window ID. */
+int32_t show_view_menu(uint32_t window_id) {
+    const JadeMenuItemDesc items[] = {
+        { "view.list", NULL, "列表", NULL, 4, 2, { 0 } },
+        { "view.grid", NULL, "网格", NULL, 4, 0, { 0 } },
+    };
+    return jade_menu_popup(window_id, items, 2, NULL);
+}
+```
+
+**预期结果：**菜单初始勾选「列表」；点「网格」 后菜单关闭，宿主收到 `{"item_id":"view.grid"}`。如果下次弹出也要勾选「网格」，请先保存选择，再更新数组中的 `flags`。
+
 ## 选择菜单类型
 
 | 类型 | 接口 | 适用场景 |
@@ -80,9 +112,9 @@ Python：
 
 ```python
 menu = Menu.build_from_template(runtime, [
-    {"id": "builtin", "label": "内置服务器", "kind": "radio", "checked": True},
-    {"id": "aliyun", "label": "阿里云", "kind": "radio"},
-    {"kind": "separator"},
+    {"id": "builtin", "label": "内置服务器", "type": "radio", "checked": True},
+    {"id": "aliyun", "label": "阿里云", "type": "radio"},
+    {"type": "separator"},
     {
         "id": "more",
         "label": "更多设置",
@@ -91,7 +123,6 @@ menu = Menu.build_from_template(runtime, [
             {"id": "open", "label": "打开目录", "icon_path": "C:/icons/open.png"},
         ],
     },
-    {"id": "delete", "label": "删除全部", "danger": True},
 ])
 
 menu.popup(window)  # 省略 x / y 即在当前鼠标位置弹出
@@ -125,7 +156,7 @@ typedef struct JadeMenuItemDesc {
 | `label` | UTF-8 显示文本；除分隔线外不能为空。 |
 | `accelerator` | 快捷键提示文本（如 `"Ctrl+O"`）；仅作显示，不自动注册快捷键。 |
 | `kind` | `0` 普通项、`1` 子菜单、`2` 分隔线、`3` 复选框、`4` 单选框。 |
-| `flags` | bit0（`1`）禁用，bit1（`2`）已选中，bit2（`4`）危险项：文字与图标使用危险色，适合删除、断开一类不可逆操作。Python 字典模板对应 `"enabled": False`、`"checked": True`、`"danger": True`。 |
+| `flags` | bit0（`1`）禁用，bit1（`2`）已选中，bit2（`4`）危险项：文字与图标使用危险色，适合删除、断开一类不可逆操作。Python 字典模板对应 `"enabled": False`、`"checked": True`。 |
 | `icon` | 可选图标配置；全零表示无图标。 |
 
 ## 图标规则

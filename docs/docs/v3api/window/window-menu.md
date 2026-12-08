@@ -21,6 +21,36 @@ group:
 
 菜单项的字段含义、图标规则见[菜单 API](/docs/v3api/menu/menu-api#菜单项结构jademenuitemdesc)；网页右键菜单见[网页右键菜单](/docs/v3api/menu/context-menu-api)。
 
+## 教程：给一个窗口加「文件 → 导出」
+
+1. 等窗口就绪后，为顶层菜单建一个子菜单项（`kind = 1`，不设 `parent_id`）。
+2. 用 `parent_id` 把普通命令挂到「文件」下，再用 `jade_window_set_menu` 安装到目标 Window ID。
+3. 点「文件 → 导出」，宿主会收到 `menu-command`，并看到 `item_id` 为 `file.export`。
+
+![窗口菜单示意：标题栏下方是文件菜单，展开后可以选择导出命令，页面从菜单栏底边开始](/screenshot/v3-window-menu.svg)
+
+```c
+#include "JadeView.h"
+#include <stdio.h>
+
+static const char* JADEVIEW_CALL on_menu(uint32_t window_id, const char* data) {
+    if (data) printf("Window %u: %s\n", (unsigned)window_id, data);
+    return NULL;
+}
+
+void install_file_menu(uint32_t window_id) {
+    const JadeMenuItemDesc items[] = {
+        { "file", NULL, "文件", NULL, 1, 0, { 0 } },
+        { "file.export", "file", "导出", NULL, 0, 0, { 0 } },
+    };
+    /* 应用启动时订阅一次，不要在每次更换菜单时重复订阅。 */
+    if (!jade_on("menu-command", on_menu)) return;
+    jade_window_set_menu(window_id, items, 2);
+}
+```
+
+菜单栏会自动推开网页内容，无需再用 CSS 留出一条菜单高度。以后要隐藏此窗口的菜单栏，调用 `jade_window_set_menu(window_id, NULL, 0)`。
+
 ## 选择设置范围
 
 | 接口 | 作用范围 |
@@ -42,7 +72,7 @@ int32_t jade_window_set_menu(uint32_t window_id, const JadeMenuItemDesc* items,
 - **顶层项必须是子菜单（`kind = 1`）**：出现普通项或分隔线时整次调用会被拒绝。
 - **隐藏菜单栏**：传入 `item_count = 0`（或 `NULL, 0`）即可隐藏菜单栏。
 - **自动避让与全屏**：全屏时菜单栏自动隐藏，退出全屏后恢复。
-- **无装饰窗口不自动挂载**：`title_bar_style` 为 `BarOverlay` 或 `hidden`，以及 `noframe = 1` 的窗口不会自动继承应用菜单；需要菜单栏时请对该窗口单独调用 `jade_window_set_menu`。
+- **无装饰窗口不自动挂载**：`title_bar_style` 为 `BarOverlay`、`BarOverlay_Rounded`（v3.1.1 新增） 或 `hidden`，以及 `noframe = 1` 的窗口不会自动继承应用菜单；需要菜单栏时请对该窗口单独调用 `jade_window_set_menu`。
 
 :::tip{title="与标题栏、DPI 的配合"}
 菜单栏高度（28 DIP）和文字图集会在系统 DPI 切换或跨屏移动时自动重建，无需宿主手动重算高度。
@@ -82,7 +112,7 @@ menu = Menu.build_from_template(runtime, [
         "label": "示例",
         "submenu": [
             {"id": "sample.emit", "label": "发送事件", "icon_codepoint": 0xE714},
-            {"id": "sample.checked", "label": "复选示例", "kind": "checkbox", "checked": True},
+            {"id": "sample.checked", "label": "复选示例", "type": "checkbox", "checked": True},
         ],
     }
 ])

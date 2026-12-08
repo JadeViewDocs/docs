@@ -31,6 +31,16 @@ JadePack 为按月付费产品。下载安装后根据界面引导完成订阅�
 
 ---
 
+## 快速上手：把一个网页打成 `app.japk`
+
+1. 先生成前端构建产物，例如 `dist/`。确认入口是 `dist/index.html`；用于试跑时，页面正文写一行 `<h1>JadePack OK</h1>` 就够了。
+2. 在 JadePack 的 **构建中心 → 资源打包** 中，源目录选 `dist/`，输出路径填 `app.japk`。输出文件放在 `dist/` 外。首次验证可选择 **不使用证书（仅混淆打包）**，再点 **混淆打包**。
+3. 打包完成后，让宿主按 [磁盘包示例](/docs/v3api/resources/japk#加载-japk-包) 注册这个文件。如果之后需要签名生产包，再选择可签名的远程证书并按同一应用标识、名称和宿主程序配置。
+
+**预期结果：** 输出目录出现 `app.japk`，宿主窗口显示「JadePack OK」。试跑得到的是混淆包，不能用内存验签入口载入。
+
+![JadePack 将前端构建目录打包为 app.japk，随后由 JadeView 打开首页](/screenshot/v3-resource-jadepack.svg)
+
 ## 支持的功能
 
 ### 混淆包（无需签名）
@@ -40,7 +50,7 @@ JadePack 为按月付费产品。下载安装后根据界面引导完成订阅�
 | 特性 | 说明 |
 |------|------|
 | 内容保护 | 3 层可逆变换，非明文存储 |
-| 加载方式 | `JadeView_load_from_bytes`，无需公钥 |
+| 加载方式 | `set_protocol_service_path`，从磁盘文件加载 |
 | 适用场景 | 内部工具、原型分发 |
 
 ### 签名包
@@ -52,7 +62,7 @@ JadePack 为按月付费产品。下载安装后根据界面引导完成订阅�
 | 签名算法 | Ed25519 |
 | 加密算法 | AES-256-GCM |
 | 内容保护 | 签名 + 加密双重保护 |
-| 加载方式 | `JadeView_load_from_bytes` + 公钥 |
+| 加载方式 | 从磁盘加载，或用 `JadeView_load_from_bytes` 从内存加载；验签使用内置根公钥 |
 | 适用场景 | 生产环境、商业分发 |
 
 ### 解包文件
@@ -96,6 +106,6 @@ JadePack 为按月付费产品。下载安装后根据界面引导完成订阅�
 JadePack 构建的 JAPK 包通过以下 API 加载：
 
 - **从本地方件加载**：`set_protocol_service_path`，见 [JAPK 资源包格式](/docs/v3api/resources/japk)
-- **从内存加载**：`JadeView_load_from_bytes`，见 [从内存载入](/docs/v3api/resources/japk-load-memory)
+- **从内存加载（仅平台签名包）**：`JadeView_load_from_bytes`，见 [从内存载入](/docs/v3api/resources/japk-load-memory)
 
 签名包使用 JadeView 内置的 JadeTweak 平台根公钥完成验证，无需运行时设置公钥。

@@ -19,6 +19,34 @@ The entire process **allows only one tray**; calling `tray_create` again simply 
 
 ## Quick start
 
+### Create a tray icon with a tooltip
+
+Wait for `app-ready`. Put a PNG or ICO where the host can read it, then pass its absolute path to the function below.
+
+1. `tray_create` returns a Tray ID. Pass that ID to every tray call, not a Window ID.
+2. Set the icon and tooltip, then request visibility. The return value indicates queuing; check logs for icon decode failures.
+3. Expect an icon in the notification area. Desktops with tooltip support show `JadeView` on hover. Destroy the tray ID before exiting.
+
+```c
+#include "JadeView.h"
+
+uint32_t create_tray_with_tooltip(const char *icon_path) {
+    uint32_t tray = tray_create();
+    if (tray == 0) return 0;
+    if (tray_set_icon_from_file(tray, icon_path) != 1 ||
+        tray_set_tooltip(tray, "JadeView") != 1 ||
+        tray_set_visible(tray, 1) != 1) {
+        tray_destroy(tray);
+        return 0;
+    }
+    return tray;
+}
+```
+
+![One Tray ID for the icon and tooltip：Notification area, Custom icon, Hover tooltip](/screenshot/v3-tray-tooltip.en.svg)
+
+### Minimal call sequence
+
 ```c
 uint32_t tray = tray_create();
 tray_set_icon_from_file(tray, "app/tray.ico");

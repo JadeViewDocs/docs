@@ -8,6 +8,36 @@ group:
 
 # 窗口外观
 
+![窗口外观示意图：标题栏主题、窗口材质和网页背景层](/screenshot/v3-window-appearance.svg)
+
+## 快速上手：做一个深色云母窗口
+
+1. 在 **Windows 11 22H2 或更新版本**上，收到 `app-ready` 后创建窗口。
+2. 创建时选 `Dark` 主题和 `mica` 材质。把下面的 CSS 放到你控制的页面里，避免网页底色盖住云母。
+3. 打开窗口，看标题栏是否是深色、透明区域里是否显示材质。需要观察失焦效果时，可把 `mica` 换成 `mica_keepActive`。
+
+```c
+#include "JadeView.h"
+
+uint32_t open_mica_window(const char *page_url) {
+    WebViewWindowOptions options;
+    if (window_options_default(&options, sizeof options) != JADE_OK) return 0;
+    options.title = "Mica Demo";
+    options.theme = "Dark";
+    options.background_material = "mica";
+    return create_webview_window(page_url, 0, &options, NULL, NULL);
+}
+```
+
+```css
+html, body {
+  background: transparent;
+  color: #f5f7fb;
+}
+```
+
+**看到什么：** 网页透明处露出窗口材质，有不透明背景的内容卡片仍照常显示。系统关闭透明效果时可能显示纯色；跨平台的纯色窗口用 `background_material = "default"`。
+
 <h2 id="window-theme">窗口明暗主题</h2>
 
 ```c
@@ -47,7 +77,7 @@ int32_t set_window_backdrop(uint32_t window_id, const char* backdrop_type);
 int32_t set_window_background_color(uint32_t window_id, const char* background_color_hex);
 ```
 
-`background_color_hex` 支持 `#RRGGBB`、`#RRGGBBAA`、`rgb(r,g,b)` 和 `rgba(r,g,b,a)`（`a` 为 `0–1`），例如 `#FF0000`、`rgb(255,0,0)`。参数名虽带 `hex`，也接受 `rgb()` / `rgba()` 写法。
+`background_color_hex` 接受 `#RRGGBB` 或 `#RRGGBBAA`，例如 `"#20262F"` 或 `"#20262FFF"`。和标题栏配色不同，此接口不接受 `rgb()` / `rgba()`。网页自身的实色背景仍会盖住窗口底色。
 
 ## 创建时指定外观
 

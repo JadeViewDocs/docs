@@ -8,6 +8,34 @@ group:
 
 # Event Subscription
 
+![Subscribe, receive a callback, and unsubscribe](/screenshot/v3-event-subscription.en.svg)
+
+## Quick start: Log window resizes
+
+1. Call `start_resize_log` before dragging the window border and keep the returned subscription ID.
+2. Resize the window. The callback prints the Window ID and the JSON payload.
+3. Pass the subscription ID to `stop_resize_log`. Resizing again should not schedule a new call to this listener.
+
+```c
+#include <stdio.h>
+#include "JadeView.h"
+
+static const char *JADEVIEW_CALL log_resize(uint32_t window_id, const char *json) {
+    printf("window %u: %s\n", (unsigned)window_id, json ? json : "");
+    return NULL;
+}
+
+uint32_t start_resize_log(void) {
+    return jade_on("window-resized", log_resize);
+}
+
+void stop_resize_log(uint32_t callback_id) {
+    if (callback_id != 0) jade_off("window-resized", callback_id);
+}
+```
+
+**Expected:** A line such as `window 1: {"width":960,"height":600}`. Copy the payload if you need to keep it after the callback returns. This example does not retain a callback context.
+
 The library dispatches events to the main process through two independent subscription mechanisms:
 
 | Mechanism | Entry points | How the event is identified | What the callback receives |

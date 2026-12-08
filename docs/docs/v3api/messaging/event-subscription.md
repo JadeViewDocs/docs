@@ -8,6 +8,34 @@ group:
 
 # 事件订阅
 
+![订阅、接收回调、取消订阅](/screenshot/v3-event-subscription.svg)
+
+## 快速上手：记录窗口尺寸变化
+
+1. 拖动窗口边框前先调用 `start_resize_log`，保存返回的订阅 ID。
+2. 拉伸窗口。回调会打印来源窗口的 ID 和尺寸 JSON。
+3. 把订阅 ID 传给 `stop_resize_log`。再次拉伸时，这个监听不会再收到新的回调。
+
+```c
+#include <stdio.h>
+#include "JadeView.h"
+
+static const char *JADEVIEW_CALL log_resize(uint32_t window_id, const char *json) {
+    printf("window %u: %s\n", (unsigned)window_id, json ? json : "");
+    return NULL;
+}
+
+uint32_t start_resize_log(void) {
+    return jade_on("window-resized", log_resize);
+}
+
+void stop_resize_log(uint32_t callback_id) {
+    if (callback_id != 0) jade_off("window-resized", callback_id);
+}
+```
+
+**看到什么：** 类似 `window 1: {"width":960,"height":600}` 的输出。需要在回调结束后继续使用正文时要复制；这个例子不保留回调上下文。
+
 库往主进程派发事件有两种订阅方式，机制并列、互不替代：
 
 | 方式 | 入口 | 事件用什么标识 | 回调拿到什么 |

@@ -8,6 +8,29 @@ group:
 
 # Visibility and Focus
 
+## Quick start: bring a window back from the tray
+
+Use this pattern when a tool should keep running after its UI is hidden. The examples take the **Window ID** of an existing, ready main window, not its WebView ID. Wire the two functions to your Hide button and an Open Main Window tray item, respectively.
+
+1. **Hide the window:** Pass `0` to `set_window_visible`. The window disappears without destroying its page.
+2. **Restore it from outside the window:** In the tray callback, show the window, then request focus. Do not put the only way to restore a hidden window inside that window.
+3. **Check the result:** The tray item reopens the same window. The OS still decides whether to grant focus; an accepted request does not guarantee focus.
+
+```c
+int32_t hide_main_window(uint32_t window_id) {
+    return set_window_visible(window_id, 0);
+}
+
+int32_t open_main_window(uint32_t window_id) {
+    if (set_window_visible(window_id, 1) != 1) return 0;
+    return set_window_focus(window_id);
+}
+```
+
+![Visibility and focus: hide a window, then show and focus it from the tray](/screenshot/v3-window-visibility.en.svg)
+
+Use `set_window_always_on_top(window_id, 1)` when the window needs to stay above ordinary windows. Being on top does not grant keyboard focus. If you make the window mouse-transparent, keep a tray item or another window that can restore mouse input.
+
 ## Visibility and Focus
 
 ### Show or Hide the Window

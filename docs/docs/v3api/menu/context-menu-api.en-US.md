@@ -20,9 +20,29 @@ From the numbered callouts above:
 4. **Cascading submenus**: Nested under a submenu item via `parent_id` (up to 3 levels, 512 items total).
 5. **Shortcut hint column**: Right-aligned `accelerator` text (such as `Ctrl, Ctrl`), display only.
 
+## Tutorial: Replace the context menu of one WebView
+
+1. Create the window and WebView and get its WebView ID. With the Python SDK, use `window.default_webview`.
+2. Set a template on that view. This example keeps only the built-in Copy and Reload actions.
+3. Select text in the page, right-click and choose Copy, then paste into a text field to verify.
+
+```python
+view = window.default_webview  # window is the Window returned by the SDK
+view.set_context_menu([
+    {"role": "copy"},
+    {"kind": "separator"},
+    {"role": "reload"},
+])
+
+# To restore the automatic menu later:
+# view.clear_context_menu()
+```
+
+**Expected result:** Copy is available for selected text. If the clicked target cannot be copied, Copy can be disabled. The template affects only this WebView.
+
 ## Default menu
 
-Without a custom template, JadeView shows context-appropriate items automatically. Right-click availability is controlled by `allow_right_click` in window options:
+Without a custom template, JadeView shows context-appropriate items automatically. Right-click availability is controlled by `allow_right_click` in the WebView settings:
 
 | Target | Typical default items |
 | --- | --- |
@@ -74,7 +94,7 @@ Templates are stored per `webview_id`; passing `item_count = 0` or calling `jade
 | `4` | Radio | Mutually exclusive within the group; `flags` bit1 (`2`) marks it checked. |
 
 - `struct_size` must equal `sizeof(JadeContextMenuItemDesc)`.
-- `flags` supports bitwise combinations: `bit0 (1)` disabled, `bit1 (2)` checked, and `bit2 (4)` danger (renders the label and icon in the danger color with a soft danger hover background across every `kind`, suited to destructive or irreversible actions). Python dict templates can pass `"disabled": True`, `"checked": True`, or `"danger": True`.
+- `flags` supports bitwise combinations: `bit0 (1)` disabled, `bit1 (2)` checked, and `bit2 (4)` danger (renders the label and icon in the danger color with a soft danger hover background across every `kind`, suited to destructive or irreversible actions). Python dict templates can pass `"disabled": True`, `"checked": True`, or `"flags": 4`.
 - `id` may be omitted for `role` items and separators, but is required and unique for custom items and submenus.
 - Every item except separators needs at least `label` or `role`; omitting `label` uses the localized native label for `role`.
 - Icon descriptors follow the same rules as [Menu API icon rules](/en-US/docs/v3api/menu/menu-api#icon-rules). See [Context Menu Items and Roles](/en-US/docs/v3api/menu/context-menu-items) for the full list.
@@ -129,7 +149,7 @@ view.set_context_menu([
     {"role": "toggleDevTools"},
     {"kind": "separator"},
     {"id": "copy-link", "label": "Copy Link"},
-    {"id": "delete-all", "label": "Delete All", "danger": True},  # Highlighted in danger color
+    {"id": "delete-all", "label": "Delete All", "flags": 4},  # Highlighted in danger color
 ])
 
 # Restore default menu

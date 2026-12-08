@@ -1,12 +1,14 @@
 ---
-title: Web Permissions
-order: 2
+title: Page Permissions
+order: 6
 group:
   title: Pages
   order: 1.5
 ---
 
-# Web Permission API
+# Page Permissions
+
+<span id="web-permission-api"></span>
 
 When a page requests camera, microphone, display capture, file access, clipboard read, geolocation, notifications or other permissions, the main process decides whether to allow or deny them in a single handler.
 
@@ -78,19 +80,31 @@ The browser default behavior is used when no handler is set.
 ## Example
 
 ```c
-int32_t JADEVIEW_CALL on_permission(uint32_t webview_id, const char* data) {
-    /*
-     * Parse the JSON according to your business logic before deciding.
-     * This example allows only camera and denies all other permissions.
-     */
-    if (strstr(data, "\"kind\":\"camera\"") != NULL) {
-        return 1;
-    }
-    return -1;
+#include "JadeView.h"
+
+static uint32_t preview_id = 0;
+
+static int32_t JADEVIEW_CALL on_permission(uint32_t webview_id, const char *data) {
+    (void)data;
+    return preview_id != 0 && webview_id == preview_id ? -1 : 0;
 }
 
-set_webview_permission_handler(on_permission);
+/* Set this on the host before the preview can request permissions. */
+void protect_preview(uint32_t webview_id) {
+    preview_id = webview_id;
+    set_webview_permission_handler(on_permission);
+}
 ```
+
+This example rejects every permission request from the preview view, not just camera access.
+
+### Verify the behavior
+
+1. Create a preview WebView with an HTTPS test page that supports the camera API. Call `protect_preview(view_id)` with that WebView ID before the user clicks the test button.
+2. In the button's click handler, call `navigator.mediaDevices.getUserMedia({ video: true })` and catch the Promise rejection. Test with a camera present and no saved permission decision for the site.
+3. **Expected result:** The preview's camera request is denied. The page receives a rejection, typically `NotAllowedError` on WebView2, and other views retain browser defaults. To allow a trusted site, parse the callback JSON and check the WebView ID, permission kind, and trusted origin rather than granting globally.
+
+![The preview WebView requests camera access, the host denies it by WebView ID, and other views keep browser defaults](/screenshot/v3-page-permission.en.svg)
 
 ## Platform Support
 

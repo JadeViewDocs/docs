@@ -8,6 +8,34 @@ group:
 
 # 本地协议服务
 
+## 快速上手：直接打开 `dist/index.html`
+
+1. 在程序工作目录建立 `dist/`，保存下面的 `index.html`。另建一个 `style.css`，例如 `body { color: seagreen; }`。真实项目可直接使用前端构建输出。
+2. 宿主收到成功的 `app-ready` 后，注册 `dist/`，再用原样返回的地址建窗。最后一个参数传 `1`，用于开发时自动刷新。
+
+```html
+<!doctype html>
+<meta charset="utf-8">
+<link rel="stylesheet" href="./style.css">
+<h1>本地协议已就绪</h1>
+```
+
+```c
+#include "JadeView.h"
+
+uint32_t open_local_page(void) {
+    char url[1024] = {0};
+    if (!set_protocol_service_path("./dist", url, sizeof url, 1)) {
+        return 0;
+    }
+    return create_webview_window(url, 0, NULL, NULL, NULL);
+}
+```
+
+**预期结果：** 页面显示绿色的「本地协议已就绪」。修改并保存 `dist/index.html` 后，页面自动刷新。换成资源包部署时，将路径改为 `app.japk`，热载参数传 `0`。
+
+![宿主把 dist 注册为本地协议根，WebView 打开 index.html 并按相对路径加载资源](/screenshot/v3-resource-local-service.svg)
+
 ## 设置本地协议服务路径
 
 **用途**：将本地目录或 JAPK 资源包注册为 JadeView 内置访问的根目录，并生成一个协议 URL。页面里可以用这个地址加载 JS/CSS/图片，就像小型静态站点，而不必再自己起 Node 或 IIS。
@@ -18,17 +46,18 @@ int32_t set_protocol_service_path(const char* root_path, char* url_buffer, size_
 
 **参数：**
 
-- `root_path` `string` - 本地静态资源根。**两种形式**：
+- `root_path` `string` - 本地静态资源根。**三种形式**：
   - **目录**：指向包含 `index.html` 等前端产物的文件夹路径；
   - **`.japk` 文件**：指向磁盘上已存在的 JAPK 归档文件。JadeView 会映射该文件并在 `JADE://` 下按**包内相对路径**提供资源（不解压到临时目录）；请求未命中时同样回退到包内的 `index.html`（SPA）。扩展名匹配**不区分大小写**（如 `.JAPK`）。若归档中某些条目为「解包」存储（旁路 `.japk.unpacked` / 等价目录），实现会尝试从磁盘旁路读取对应字节。
-- `url_buffer` `char*` - 输出参数，用于存储生成的协议 URL（NUL 结尾）
+  - **空字符串 `""`**：使用已经通过 `JadeView_load_from_bytes` 验证并载入的[内存签名包](/docs/v3api/resources/japk-load-memory)。
+- `url_buffer` `char*` - 输出参数，用于存储生成的协议 URL（NUL 结尾）。请提供足够大的缓冲区；不足时实现会截断输出
 - `buffer_size` `size_t` - `url_buffer` 的字节容量（含结尾 NUL）
 - `hot_reload` `i32`  - 是否启用热载模式。`1` = 启用，`0` = 禁用。仅文件系统模式有效，JAPK/ASAR 包模式下忽略
 
 **返回值：**
 
 - `1` - 成功
-- `0` - 失败（路径无效、缓冲太小、尚未初始化等）
+- `0` - 注册失败，例如包文件无法打开、内存中没有已载入的签名包，或热载监视器启动失败。普通目录在关闭热载时可能先注册，是否有首页请通过加载验证
 
 须在 **`app-ready` 成功之后**再调。
 

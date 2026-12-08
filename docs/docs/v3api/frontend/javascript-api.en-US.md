@@ -8,6 +8,40 @@ group:
 
 # Frontend Communication API
 
+![Frontend request, host reply, and independent host push](/screenshot/v3-ipc-flow.en.svg)
+
+## Quick start: Connect a page button to the host
+
+1. Register `get-status` on the host using the [IPC example](/en-US/docs/v3api/messaging/ipc-api).
+2. Load the HTML below in JadeView, rather than opening it in a regular browser.
+3. Click **Get status**. To test the other direction, call `publish_demo_status` from the host after the page has subscribed.
+
+```html
+<button id="query" type="button">Get status</button>
+<p id="reply" aria-live="polite"></p>
+<p id="push" aria-live="polite"></p>
+<script>
+  const reply = document.getElementById("reply");
+  const pushed = document.getElementById("push");
+  const off = jade.on("status-changed", ({ state }) => {
+    pushed.textContent = "Push: " + state;
+  });
+
+  document.getElementById("query").addEventListener("click", async () => {
+    try {
+      const { state } = await jade.invoke("get-status", {}, { timeout: 5000 });
+      reply.textContent = "Reply: " + state;
+    } catch (error) {
+      reply.textContent = String(error);
+    }
+  });
+
+  window.addEventListener("pagehide", off, { once: true });
+</script>
+```
+
+**Expected:** The first line shows `Reply: ready`; a host push displays `Push: done` on its own line. A rejected or timed-out request shows its error without removing the push listener.
+
 Inside a web page, the global object **`jade`** exchanges messages with the C/C++ main process: use **`jade.on`** to subscribe to events and **`jade.invoke`** to request operations. The page must run in a JadeView WebView environment (the built-in address from `set_protocol_service_path` or an equivalent loading method); otherwise `jade` does not exist.
 
 ---
@@ -69,7 +103,7 @@ const results = await jade.invokeBatch([
 ]);
 ```
 
-> Note: invokeBatch internally calls invoke one by one; it is not a single network request. If any command fails, the entire batch fails.
+> Note: invokeBatch runs up to eight independent calls concurrently, not as a single network request. Results match the input order. If any call fails, the promise rejects; calls already in flight are not rolled back.
 
 ---
 

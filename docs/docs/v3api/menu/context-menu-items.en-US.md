@@ -11,6 +11,25 @@ group:
 
 Each row of a page context-menu template has a `kind` and may bind an action through `role`. See [Page Context Menu](/en-US/docs/v3api/menu/context-menu-api) for the full API and examples.
 
+## Tutorial: Tell built-in roles apart from custom commands
+
+1. Set `role: "copy"` to let the browser do the copying. Give the app command a unique `id` and omit `role`.
+2. Separate the actions with `kind: "separator"` and install the template on the target WebView.
+3. Choose App Info from the context menu. Listen for `context-menu-click` in the host and dispatch by `item_id`.
+
+![Menu item diagram: the browser handles the Copy role, while App Info emits an event to the host](/screenshot/v3-menu-items.en.svg)
+
+```python
+def set_example_menu(view):
+    view.set_context_menu([
+        {"role": "copy"},
+        {"kind": "separator"},
+        {"id": "app.info", "label": "App Info"},
+    ])
+```
+
+**Expected result:** Copy acts on the selected text and does not emit a custom event. App Info emits `item_id: "app.info"` so the host can decide what to do next. See [Event Subscriptions](/en-US/docs/v3api/messaging/event-subscription) for the host-side setup.
+
 ## Item kinds
 
 | kind | Type | Description | Platform |
@@ -23,7 +42,7 @@ Each row of a page context-menu template has a `kind` and may bind an action thr
 
 `role` applies to commands, checkboxes, and radios only; submenus and separators do not need it.
 
-`flags` bit2 (`4`) marks a dangerous item (`"danger": True` in Python templates): its label and icon use the danger color for destructive or irreversible actions.
+`flags` bit2 (`4`) marks a dangerous item (`"flags": 4` in Python templates): its label and icon use the danger color for destructive or irreversible actions.
 
 ## Actions (`role`)
 

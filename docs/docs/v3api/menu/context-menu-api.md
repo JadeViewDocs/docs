@@ -20,9 +20,29 @@ group:
 4. **级联二级子菜单**：通过 `parent_id` 将子项挂载到子菜单条目下，最多支持 3 级嵌套、512 项。
 5. **快捷键提示区**：`accelerator` 右对齐展示（如 `Ctrl, Ctrl`），仅作提示。
 
+## 教程：替换一个 WebView 的右键菜单
+
+1. 创建窗口和 WebView，取到它的 WebView ID；如果使用 Python SDK，可直接拿 `window.default_webview`。
+2. 在该视图上设置模板。示例只保留由浏览器处理的「复制」和「刷新」。
+3. 在网页里选中文字并右键点「复制」，再粘贴到任意文本框验证。
+
+```python
+view = window.default_webview  # window is the Window returned by the SDK
+view.set_context_menu([
+    {"role": "copy"},
+    {"kind": "separator"},
+    {"role": "reload"},
+])
+
+# To restore the automatic menu later:
+# view.clear_context_menu()
+```
+
+**预期结果：**右键选中的文本会显示复制项；在不能复制的位置右键时，菜单里的「复制」可能呈禁用状态。此模板只影响目标 WebView。
+
 ## 默认菜单
 
-未调用 `jade_webview_set_context_menu` 时，JadeView 自动根据点击目标展示系统/浏览器原生菜单，是否允许右键菜单由窗口配置中的 `allow_right_click` 控制：
+未调用 `jade_webview_set_context_menu` 时，JadeView 自动根据点击目标展示系统/浏览器原生菜单，是否允许右键菜单由 WebView 设置中的 `allow_right_click` 控制：
 
 | 右键目标 | 常见默认菜单项 |
 | --- | --- |
@@ -74,7 +94,7 @@ int32_t jade_webview_clear_context_menu(uint32_t webview_id);
 | `4` | 单选框 | 同组互斥，`flags` bit1（`2`）表示已选中。 |
 
 - `struct_size` 必须等于 `sizeof(JadeContextMenuItemDesc)`。
-- `flags` 支持按位组合：`bit0（1）` 禁用、`bit1（2）` 已选中、`bit2（4）` 危险项（文字与图标使用危险色，悬停带淡危险色底，对任意 `kind` 生效，适合删除、断开一类不可逆操作）。Python 字典模板可直接传 `"disabled": True`、`"checked": True`、`"danger": True`。
+- `flags` 支持按位组合：`bit0（1）` 禁用、`bit1（2）` 已选中、`bit2（4）` 危险项（文字与图标使用危险色，悬停带淡危险色底，对任意 `kind` 生效，适合删除、断开一类不可逆操作）。Python 字典模板可直接传 `"disabled": True`、`"checked": True`、`"flags": 4`。
 - `role` 项和分隔线的 `id` 可留空；自定义项和子菜单必须提供唯一 `id`。
 - 除分隔线外，`label` 和 `role` 至少提供一个；只填 `role` 时会自动使用系统本地化默认文案。
 - 图标规则与 `jade_menu_popup` 一致，见[菜单 API 图标规则](/docs/v3api/menu/menu-api#图标规则)。完整的 `kind` 和 `role` 列表见[菜单项类型与原生动作](/docs/v3api/menu/context-menu-items)。
@@ -129,7 +149,7 @@ view.set_context_menu([
     {"role": "toggleDevTools"},
     {"kind": "separator"},
     {"id": "copy-link", "label": "复制链接"},
-    {"id": "delete-all", "label": "删除全部", "danger": True},  # 危险项标红显示
+    {"id": "delete-all", "label": "删除全部", "flags": 4},  # 危险项标红显示
 ])
 
 # 恢复默认菜单

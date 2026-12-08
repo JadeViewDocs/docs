@@ -20,6 +20,7 @@ Set [`WebViewWindowOptions.title_bar_style`](/en-US/docs/v3api/window/window-api
 | --- | --- |
 | `default` | Use the default title bar with the window title and native window buttons. |
 | `BarOverlay` | Extend the page to the top of the window. The page draws the title bar content and JadeView provides overlay buttons. |
+| [`BarOverlay_Rounded`](#rounded-overlay) | Rounded overlay (added in `v3.1.1`), suited for Windows windows with 16 or 20 DIP corners. |
 | `hidden` | Hide the title bar and provide the drag region and window controls in the page. |
 
 Set the window border with the [`noframe`](/en-US/docs/v3api/window/window-api#create-a-window-with-its-default-webview) creation option. A frameless window supplies its drag region and window controls in the page. See [window creation options](/en-US/docs/v3api/window/window-api).
@@ -139,6 +140,72 @@ Sizes can be written in CSS pixels directly: at 100% zoom in WebView2, one CSS p
 The button group is always `138 DIP` wide and does not change with height; increasing `height` only makes the buttons taller. Update the page header height and the left inset as well, or content will be squeezed or leave a gap.
 :::
 
+<h3 id="rounded-overlay">Rounded overlay <span class="jv-version-badge">v3.1.1</span></h3>
+
+`BarOverlay_Rounded` was added in `v3.1.1`. On Windows, set `title_bar_style` to `"BarOverlay_Rounded"` and keep the window frame (`noframe = 0`). This style is recommended with [window corner presets](/en-US/docs/v3api/window/window-api#window-corner-radius) `3` (16 DIP) and `4` (20 DIP).
+
+![Rounded overlay diagram showing the window corner, the concentric close-button hover fill, and the page-defined drag region](/screenshot/titlebar-rounded-annotated.en.svg)
+
+Unlike the standard overlay, the rounded overlay insets its buttons. The outermost button on each side uses the same continuous corner curve as the window and shares the center of its corresponding corner arc. The page still draws the title and background and defines its drag region with `jade-region-drag`.
+
+```c
+#include "JadeView.h"
+
+uint32_t open_rounded_window(const char *page_url) {
+    WebViewWindowOptions options;
+    if (window_options_default(&options, sizeof options) != JADE_OK) return 0;
+    options.title = "Rounded Overlay";
+    options.title_bar_style = "BarOverlay_Rounded";
+    options.noframe = 0;
+
+    JadeWindowFeatures features = {0};
+    features.struct_size = sizeof features;
+    features.abi_version = JADE_ABI_VERSION;
+    features.corner_radius = 4;  // 20 DIP; use 3 for 16 DIP
+    return create_webview_window(page_url, 0, &options, NULL, &features);
+}
+```
+
+After `app-ready`, pass the URL of a page you control. Apply the CSS below and add `jade-region-drag` to the blank part of the page header. On a floating window, the close hover fill follows the outer corner; dragging the blank header should move the window.
+
+#### Frontend insets and reserved space
+
+These dimensions apply to floating Windows windows with the rounded layout active and 16 or 20 DIP window corners. `H` is the title bar height. At 100% WebView2 page zoom, 1 DIP equals 1 CSS px; do not multiply by the system scale.
+
+| Item | Size |
+| --- | --- |
+| Title bar height `H` | `40 DIP` by default; match `set_titlebar_style`'s `height` if you override it |
+| Button inset from the outer window edge | `8 DIP` from the top and `8 DIP` from the adjacent side for each group; not a gap between individual buttons |
+| Button width | `36 DIP` per slot |
+| Space to reserve on the left | None with no navigation controls; `44 DIP` for one slot or `80 DIP` for two |
+| Space to reserve on the right | `44 DIP` for Close only, when both Minimize and Maximize are disabled; otherwise `116 DIP` for all three slots |
+
+Measure reserved space from the **WebView viewport edge**. The native frame already accounts for some of the inset, so the actual button offset within the viewport may be slightly less than 8 DIP. The values above leave enough room. If Back is enabled, reserve its slot even when there is no history, so the page does not shift when it appears.
+
+Snapped or maximized windows, smaller corners, caption heights below 40 DIP, and windows without enough room use the standard overlay. If the page does not distinguish these states, apply both `titlebar titlebar--fallback-safe` classes to reserve the larger inset from either layout. At 40 DIP with all buttons enabled, that is 80 CSS px on the left and 138 CSS px on the right.
+
+```css
+.titlebar {
+  --jv-titlebar-height: 40px;
+  --jv-button-inset: 8px;
+  --jv-nav-slots: 2;      /* 0 to 2 slots: Back and Refresh */
+  --jv-caption-slots: 3;  /* 1 slot for Close only; otherwise 3 */
+  --jv-left: calc(var(--jv-button-inset) * min(1, var(--jv-nav-slots)) + 36px * var(--jv-nav-slots));
+  --jv-right: calc(var(--jv-button-inset) + 36px * var(--jv-caption-slots));
+
+  box-sizing: border-box;
+  height: var(--jv-titlebar-height);
+  padding-left: var(--jv-left);
+  padding-right: var(--jv-right);
+}
+
+/* Add this class to allow fallback to the standard overlay. */
+.titlebar--fallback-safe {
+  padding-left: max(var(--jv-left), calc(min(var(--jv-titlebar-height), 42px) * var(--jv-nav-slots)));
+  padding-right: max(var(--jv-right), calc(46px * var(--jv-caption-slots)));
+}
+```
+
 ## Define drag and interactive areas
 
 When using page content with an overlay or hidden title bar, mark draggable areas with `jade-region-drag` and exclude buttons, inputs, and other interactive elements with `jade-region-no-drag`.
@@ -162,7 +229,7 @@ Once the window is ready, call [`set_titlebar_components`](#titlebar-components-
 int32_t set_window_frame(uint32_t window_id, const char* title_bar_style);
 ```
 
-Pass the Window ID and `"default"`, `"hidden"`, or `"BarOverlay"`. A null style selects `"default"`. The return value is `1` when accepted and `0` on failure. Set `noframe` in the [window creation options](/en-US/docs/v3api/window/window-api) to choose the window border.
+Pass the Window ID and `"default"`, `"hidden"`, `"BarOverlay"`, or `"BarOverlay_Rounded"`. The [rounded overlay](#rounded-overlay) uses inset buttons on floating Windows windows with large (16/20 DIP) corners, and falls back to the regular layout for smaller corners or when snapped or maximized. `"BarOverlay_Rounded"` requires v3.1.1 or later. A null style selects `"default"`. The return value is `1` when accepted and `0` on failure. Set `noframe` in the [window creation options](/en-US/docs/v3api/window/window-api) to choose the window border.
 
 The function signature has changed. Recompile the host with the new header and update any dynamic bindings.
 

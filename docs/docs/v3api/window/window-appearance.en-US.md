@@ -8,6 +8,36 @@ group:
 
 # Window Appearance
 
+![Window appearance diagram: caption theme, backdrop material, and page background](/screenshot/v3-window-appearance.en.svg)
+
+## Quick start: Make a dark Mica window
+
+1. On **Windows 11 22H2 or later**, create the window after receiving `app-ready`.
+2. Select the `Dark` theme and `mica` at creation. Add the CSS below to a page you control so its background does not cover the material.
+3. Open the window and look for a dark caption and a backdrop behind the transparent page. Try `mica_keepActive` to retain the material after focus moves elsewhere.
+
+```c
+#include "JadeView.h"
+
+uint32_t open_mica_window(const char *page_url) {
+    WebViewWindowOptions options;
+    if (window_options_default(&options, sizeof options) != JADE_OK) return 0;
+    options.title = "Mica Demo";
+    options.theme = "Dark";
+    options.background_material = "mica";
+    return create_webview_window(page_url, 0, &options, NULL, NULL);
+}
+```
+
+```css
+html, body {
+  background: transparent;
+  color: #f5f7fb;
+}
+```
+
+**What you should see:** Mica shows through transparent areas of the page, while opaque panels remain opaque. If system transparency is off, a solid color may appear. Use `background_material = "default"` for a solid appearance across platforms.
+
 <h2 id="window-theme">Window Light and Dark Themes</h2>
 
 ```c
@@ -47,7 +77,7 @@ The focus-loss variants respect system transparency and contrast settings and wo
 int32_t set_window_background_color(uint32_t window_id, const char* background_color_hex);
 ```
 
-`background_color_hex` accepts `#RRGGBB`, `#RRGGBBAA`, `rgb(r,g,b)` and `rgba(r,g,b,a)` (`a` in `0`–`1`), for example `#FF0000` or `rgb(255,0,0)`. Despite the `hex` suffix in the parameter name, `rgb()` / `rgba()` strings are also accepted.
+`background_color_hex` accepts `#RRGGBB` or `#RRGGBBAA`, for example `"#20262F"` or `"#20262FFF"`. Unlike title bar color settings, this API does not accept `rgb()` or `rgba()`. A solid page background still covers the window color.
 
 ## Set the Appearance at Creation
 

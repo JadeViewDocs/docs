@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="488" viewBox="0 0 1440 488" role="img" aria-labelledby="title desc">
+  <title id="title">圆角覆盖层</title>
+  <desc id="desc">窗口外角: JadeView 的 20 DIP 连续圆角; 同心关闭按钮: 悬停底色沿用同一种圆角曲线; 页面负责拖动区: 在空白处设置 jade-region-drag</desc>
+  <defs>
+    <linearGradient id="sky" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#37476c"/><stop offset="1" stop-color="#202737"/></linearGradient>
+    <linearGradient id="win" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#272c37"/><stop offset="1" stop-color="#1e222b"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="155%"><feDropShadow dx="0" dy="13" stdDeviation="18" flood-color="#0a101e" flood-opacity=".52"/></filter>
+  </defs>
+  <rect width="1440" height="488" fill="#171c26"/>
+  <rect width="873" height="488" fill="url(#sky)"/>
+  <path d="M 134.2 117 L 735.8 117 C 768.798 117 785.296 117 796.863 125.403 C 800.598 128.117 803.883 131.402 806.597 135.137 C 815 146.704 815 163.202 815 196.2 L 815 323.8 C 815 356.798 815 373.296 806.597 384.863 C 803.883 388.598 800.598 391.883 796.863 394.597 C 785.296 403 768.798 403 735.8 403 L 134.2 403 C 101.202 403 84.704 403 73.137 394.597 C 69.402 391.883 66.117 388.598 63.403 384.863 C 55 373.296 55 356.798 55 323.8 L 55 196.2 C 55 163.202 55 146.704 63.403 135.137 C 66.117 131.402 69.402 128.117 73.137 125.403 C 84.704 117 101.202 117 134.2 117 Z" fill="url(#win)" stroke="#8090ac" stroke-opacity=".62" stroke-width="2" filter="url(#shadow)"/>
+  <g font-family="Segoe UI, Microsoft YaHei, PingFang SC, sans-serif">
+    <text x="56" y="54" fill="#f7f9ff" font-size="28" font-weight="700">圆角覆盖层</text>
+    <text x="57" y="85" fill="#d6dff0" font-size="17">20 DIP 平滑圆角 · Windows 浮动窗口</text>
+    <path d="M 120.12 134.6 L 134.52 134.6 C 141.719 134.6 145.319 134.6 147.843 136.433 C 148.658 137.026 149.374 137.742 149.967 138.557 C 151.8 141.081 151.8 144.681 151.8 151.88 L 151.8 187.72 C 151.8 194.919 151.8 198.519 149.967 201.043 C 149.374 201.858 148.658 202.574 147.843 203.167 C 145.319 205 141.719 205 134.52 205 L 89.88 205 C 82.681 205 79.081 205 76.557 203.167 C 75.742 202.574 75.026 201.858 74.433 201.043 C 72.6 198.519 72.6 194.919 72.6 187.72 L 72.6 182.12 C 72.6 162.321 72.6 152.422 77.642 145.482 C 79.27 143.241 81.241 141.27 83.482 139.642 C 90.422 134.6 100.321 134.6 120.12 134.6 Z" fill="#3b4355"/>
+    <path d="M121 170h-17m0 0 7-7m-7 7 7 7m89-11a9 9 0 1 0 0 8m0-8v-6m0 6h-6" fill="none" stroke="#e3e8f3" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="224" y="177" fill="#edf2fc" font-size="18" font-weight="600">JadeView 示例</text>
+    <path d="M 735.48 134.6 L 749.88 134.6 C 769.679 134.6 779.578 134.6 786.518 139.642 C 788.759 141.27 790.73 143.241 792.358 145.482 C 797.4 152.422 797.4 162.321 797.4 182.12 L 797.4 187.72 C 797.4 194.919 797.4 198.519 795.567 201.043 C 794.974 201.858 794.258 202.574 793.443 203.167 C 790.919 205 787.319 205 780.12 205 L 735.48 205 C 728.281 205 724.681 205 722.157 203.167 C 721.342 202.574 720.626 201.858 720.033 201.043 C 718.2 198.519 718.2 194.919 718.2 187.72 L 718.2 151.88 C 718.2 144.681 718.2 141.081 720.033 138.557 C 720.626 137.742 721.342 137.026 722.157 136.433 C 724.681 134.6 728.281 134.6 735.48 134.6 Z" fill="#c42b1c"/>
+    <path d="M581 170h16m61-7h14v14h-14zm93 0 14 14m0-14-14 14" fill="none" stroke="#fbfcff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M110 220H758" stroke="#555e73" stroke-opacity=".52"/>
+    <rect x="105" y="252" width="660" height="104" rx="13" fill="#262c38" stroke="#414b60"/>
+    <text x="130" y="288" fill="#cbd3e4" font-size="18">页面内容</text>
+    <path d="M130 312h304m-304 17h217" fill="none" stroke="#596477" stroke-width="5" stroke-linecap="round" opacity=".65"/>
+    <path d="M802 125 L880 108 H906" fill="none" stroke="#71b9ff" stroke-width="2" stroke-dasharray="7 5"/>
+    <circle cx="802" cy="125" r="4" fill="#71b9ff"/>
+    <circle cx="929" cy="108" r="18" fill="#71b9ff"/>
+    <text x="929" y="114" fill="#18202b" font-size="19" font-weight="700" text-anchor="middle">1</text>
+    <text x="962" y="105" fill="#f4f7ff" font-size="25" font-weight="700">窗口外角</text>
+    <text x="962" y="136" fill="#b8c2d3" font-size="19">JadeView 的 20 DIP 连续圆角</text>
+    <path d="M788 149 L853 185 L883 218 H906" fill="none" stroke="#ff818d" stroke-width="2" stroke-dasharray="7 5"/>
+    <circle cx="788" cy="149" r="4" fill="#ff818d"/>
+    <circle cx="929" cy="218" r="18" fill="#ff818d"/>
+    <text x="929" y="224" fill="#18202b" font-size="19" font-weight="700" text-anchor="middle">2</text>
+    <text x="962" y="215" fill="#f4f7ff" font-size="25" font-weight="700">同心关闭按钮</text>
+    <text x="962" y="246" fill="#b8c2d3" font-size="19">悬停底色沿用同一种圆角曲线</text>
+    <path d="M465 188 L510 235 H817 L881 328 H906" fill="none" stroke="#ffc480" stroke-width="2" stroke-dasharray="7 5"/>
+    <circle cx="465" cy="188" r="4" fill="#ffc480"/>
+    <circle cx="929" cy="328" r="18" fill="#ffc480"/>
+    <text x="929" y="334" fill="#18202b" font-size="19" font-weight="700" text-anchor="middle">3</text>
+    <text x="962" y="325" fill="#f4f7ff" font-size="25" font-weight="700">页面负责拖动区</text>
+    <text x="962" y="356" fill="#b8c2d3" font-size="19">在空白处设置 jade-region-drag</text>
+  </g>
+</svg>
