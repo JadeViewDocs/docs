@@ -12,12 +12,15 @@
     "build": "dumi build",
     "preview": "dumi preview",
     "setup": "dumi setup",
-    "postinstall": "dumi setup"
+    "postinstall": "dumi setup",
+    "glass:css": "tailwindcss -i src/liquid-glass.utilities.css -o src/css/liquid-glass.generated.css --minify"
   },
   "dependencies": {
     "@lobehub/fluent-emoji": "^4.0.0",
     "@lobehub/icons": "^4.0.0",
     "@lobehub/ui": "^4.3.3",
+    "@ui-sdk/core": "0.1.0-beta.13",
+    "@ui-sdk/react": "0.1.0-beta.13",
     "antd": "^6.4.4",
     "gsap": "^3.15.0",
     "motion": "^12.23.26",
@@ -28,11 +31,13 @@
     "three": "^0.185.1"
   },
   "devDependencies": {
+    "@tailwindcss/cli": "4.3.3",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@types/three": "^0.185.1",
     "dumi": "^2.4.17",
     "dumi-theme-lobehub": "^5.0.0",
+    "tailwindcss": "4.3.3",
     "typescript": "^5.4.0"
   },
   "engines": {

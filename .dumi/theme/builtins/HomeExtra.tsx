@@ -1,302 +1,148 @@
-import { Avatar, theme } from 'antd';
-import { Link, usePrefersColor } from 'dumi';
-import { motion, useReducedMotion } from 'motion/react';
-import { useEffect, useState } from 'react';
-import BorderGlow from '../components/BorderGlow';
-import ElectricBorder from '../components/ElectricBorder';
-import MagicBento from '../components/MagicBento';
-import MetallicPaint from '../components/MetallicPaint';
-import SpecularButton from '../components/SpecularButton';
-import StarBorder from '../components/StarBorder';
-import { scrollContainer, scrollItem, scrollViewport } from '../components/scrollIn';
+import { Glass } from '../components/JadeLiquidSurface';
+import { Link } from 'dumi';
+import { ArrowRight, ArrowUpRight, Blocks, Cpu, Globe2, LockKeyhole, Terminal, Workflow } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { useState } from 'react';
 import { localeHref, useLocaleBase, useT } from '../locales/strings';
 
-// 文案（特性 / Bento / 套餐 / 开发者 / 各区标题）已抽到 ../locales/strings 的 home.*，按语言取值。
-// 技术栈是中性专有名词，保持单一来源。
-const techs = [
-  'HTML5', 'React', 'Vue.js', 'TypeScript', 'Tailwind CSS', 'Next.js',
-  'Three.js', 'Webpack', 'Sass', 'Bootstrap', 'Angular', 'Playwright',
-];
-
-const BRAND = '#F97316';
-
-// BorderGlow 的边框网格渐变三色（首页特性卡 / 开发者卡 / 页底共用）。
-// 采用 reactbits 官方 Border Glow 的默认三色（紫 / 粉 / 蓝），与「NEXT」横幅的电黄、
-// MagicBento 的橙光形成冷暖对比，边框在鼠标环绕时才有明显色相变化。
-const GLOW_COLORS = ['#c084fc', '#f472b6', '#38bdf8'];
-
-// BorderGlow 的外圈光晕色（HSL 三段式，组件按它生成 7 档透明度）。
-// 深色沿用官方默认的暖白；浅色需要压深，否则近白光晕在白底上完全看不见。
-const glowHalo = (isDark: boolean) => (isDark ? '40 80 80' : '28 88 52');
-
-// 窄屏检测（与 MagicBento 的 useMobileDetection 同思路）：用于 V3 横幅的移动端布局切换。
-function useNarrow() {
-  const [narrow, setNarrow] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 640px)');
-    const sync = () => setNarrow(mq.matches);
-    sync();
-    mq.addEventListener('change', sync);
-    return () => mq.removeEventListener('change', sync);
-  }, []);
-  return narrow;
-}
+const icons = [Cpu, Globe2, Terminal, Workflow, Blocks, LockKeyhole];
+const signals = ['RUST CORE', 'SYSTEM WEBVIEW', 'C ABI', 'IPC BRIDGE', 'MCP', 'JAPK'];
+const techs = ['HTML', 'CSS', 'JavaScript', 'React', 'Vue', 'TypeScript', 'Tailwind CSS', 'Next.js', 'Three.js', 'Angular'];
+const paths = ['/docs/spec/behavior', '/docs/spec/compatibility', '/docs/v3api', '/docs/v3api/messaging/ipc-api', '/docs/spec/mcp', '/docs/v3api/resources/japk'];
+const featureText = {
+  zh: [
+    ['Rust 核心', '窗口与页面由 Rust 核心管理，桌面应用可直接调用原生能力。'],
+    ['系统 WebView', 'Windows 使用 WebView2，Linux 使用 WebKitGTK，沿用系统提供的网页渲染引擎。'],
+    ['C 语言 API', '通过 C ABI 在不同宿主语言中使用 JadeView，窗口和页面各自独立配置。'],
+    ['双向通信', '网页用 jade.invoke 请求宿主；宿主也可以主动把消息推给指定页面。'],
+    ['MCP', '通过模型上下文协议发现 JadeView 的开发工具与相关文档。'],
+    ['JAPK 资源包', '把前端资源打包、签名并挂载，打包与加载由各自的工具和 API 处理。'],
+  ],
+  en: [
+    ['Rust core', 'A Rust core manages native windows and their pages, giving desktop apps direct access to native features.'],
+    ['System WebView', 'Use WebView2 on Windows and WebKitGTK on Linux, with the rendering engine provided by the system.'],
+    ['C API', 'Call JadeView from different host languages through a C ABI. Configure the window and its pages independently.'],
+    ['Two-way IPC', 'Request work from the host with jade.invoke, or push a message from the host to a specific page.'],
+    ['MCP', 'Discover JadeView development tools and documentation through the Model Context Protocol.'],
+    ['JAPK assets', 'Package, sign and mount your front-end assets with separate tools and APIs for packaging and loading.'],
+  ],
+};
 
 export default function HomeExtra() {
-  const { token } = theme.useToken();
   const t = useT();
   const base = useLocaleBase();
-  const [prefersColor] = usePrefersColor();
-  const isDark = prefersColor === 'dark';
-  const narrow = useNarrow();
-  // 滚动进场动画的触发属性。尊重「减少动态效果」系统偏好：开启时不挂 initial/whileInView，
-  // 元素直接以最终态渲染（variants 未被激活即为自然显示），完全跳过动画。
+  const en = base !== '/';
   const reduce = useReducedMotion();
-  const reveal = reduce
-    ? {}
-    : ({ initial: 'hidden', whileInView: 'show', viewport: scrollViewport } as const);
-
-  const sectionTitle: React.CSSProperties = {
-    textAlign: 'center',
-    fontSize: 30,
-    fontWeight: 700,
-    margin: '8px 0 4px',
-    color: token.colorText,
+  const href = (path: string) => localeHref(base, path)!;
+  const [active, setActive] = useState(0);
+  const text = featureText[en ? 'en' : 'zh'];
+  const Icon = icons[active];
+  const steps = en
+    ? [['Start the runtime', 'Subscribe to app-ready, then initialize.'], ['Create a host window', 'Choose the frame and window options.'], ['Attach a page', 'Give the page its own ID and layout.']]
+    : [['启动运行时', '订阅 app-ready，再初始化。'], ['创建宿主窗口', '设置窗框及窗口选项。'], ['挂载页面', '单独设置页面的 ID 和布局。']];
+  const reveal = reduce ? {} : {
+    initial: { opacity: .55, y: 23 },
+    whileInView: { opacity: 1, y: 0 },
+    viewport: { once: true, amount: .13 },
+    transition: { type: 'spring' as const, stiffness: 120, damping: 22, opacity: { duration: .32 } },
   };
-  const sectionSub: React.CSSProperties = {
-    textAlign: 'center',
-    color: token.colorTextSecondary,
-    margin: '0 0 32px',
-  };
-
   return (
-    <div style={{ width: '100%', maxWidth: 1080, margin: '0 auto', padding: '0 24px', position: 'relative', zIndex: 1, userSelect: 'text' }}>
-      {/* V3 宣传横幅：品牌橙微光 + 渐变描边；桌面左右分栏，窄屏自动换行 */}
-      <motion.section
-        style={{ marginTop: 24 }}
-        variants={scrollContainer}
-        {...reveal}
-      >
-        <motion.div variants={scrollItem}>
-          {/* 黄色电光边框（ReactBits ElectricBorder，#eab308）：电流随鼠标在边缘跃动 */}
-          <ElectricBorder
-            color="#eab308"
-            theme={isDark ? 'dark' : 'light'}
-            speed={0.9}
-            chaos={narrow ? 0.2 : 0.35}
-            spread={narrow ? 0.25 : 0.42}
-            thickness={narrow ? 1 : 1.4}
-            strands={narrow ? 2 : 3}
-            glow={narrow ? 0.3 : 0.5}
-            intensity={narrow ? 0.5 : 0.72}
-            arcs={narrow ? 0 : 1}
-            flicker={narrow ? 0.2 : 0.32}
-            borderRadius={token.borderRadiusLG}
-            intro={!reduce}
-            interactive={!reduce}
-          >
-          <div
-            style={{
-              position: 'relative',
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              gap: narrow ? 18 : 28,
-              padding: narrow ? '26px 20px' : '32px 36px',
-              borderRadius: token.borderRadiusLG,
-              background: `linear-gradient(120deg, ${BRAND}14 0%, ${token.colorBgContainer} 45%, ${token.colorBgContainer} 100%)`,
-              overflow: 'hidden',
-            }}
-          >
-            {/* 右上角柔光点缀 */}
-            <div aria-hidden style={{
-              position: 'absolute', top: -70, right: -40, width: 220, height: 220,
-              borderRadius: '50%', background: `radial-gradient(circle, ${BRAND}26, transparent 70%)`,
-              pointerEvents: 'none',
-            }} />
+    <div className="jv-home-content">
+      <motion.section className="jv-home-section jv-edition" id="jv-capabilities" {...reveal}>
+        <div>
+          <p className="jv-home-kicker">01 / THE RUNTIME</p>
+          <h2>{en ? 'Native where it matters.' : '原生能力，交给原生。'}</h2>
+        </div>
+        <div>
+          <p>{en ? 'Build the interface with web tools. Let JadeView handle the desktop.' : '用 Web 技术做界面，桌面窗口和系统能力交给 JadeView。'}</p>
+          <Link className="jv-home-link" to={href(t.home.v3.link)}>{t.home.v3.cta} <ArrowUpRight size={17} /></Link>
+        </div>
+      </motion.section>
 
-            {/* 版本代号 NEXT：ReactBits MetallicPaint 液态金属文字，置于右上角 */}
-            <div aria-hidden style={{
-              position: 'absolute',
-              top: narrow ? -2 : 0, right: narrow ? 12 : 20,
-              width: narrow ? 116 : 190, height: narrow ? 44 : 72,
-              opacity: narrow ? 0.75 : 1,
-              zIndex: 0, pointerEvents: 'none',
-            }}>
-              {/* Chrome（液态铬）预设：保持默认字体色，不覆写 color */}
-              <MetallicPaint
-                text="NEXT"
-                fontFamily="system-ui, sans-serif"
-                fontWeight={800}
-                lightMode={!isDark}
-                speed={reduce ? 0 : 1}
-                intro={!reduce}
-                paused={reduce}
-                mouseTilt={reduce ? 0 : 0.5}
-                style={{ width: '100%', height: '100%' }}
-              />
-            </div>
-
-            {/* 左侧：标签 + 标题 + 描述 + CTA */}
-            <div style={{ flex: narrow ? '1 1 100%' : '1 1 360px', minWidth: 0, position: 'relative', zIndex: 1 }}>
-              <span style={{
-                display: 'inline-block', padding: '3px 10px', borderRadius: 999,
-                background: `${BRAND}1f`, border: `1px solid ${BRAND}55`,
-                color: BRAND, fontSize: 12, fontWeight: 600, marginBottom: 12,
-              }}>{t.home.v3.badge}</span>
-              <h2 style={{ fontSize: narrow ? 25 : 30, fontWeight: 700, lineHeight: 1.2, margin: '0 0 10', color: token.colorText }}>
-                {t.home.v3.title}
-              </h2>
-              <p style={{ fontSize: narrow ? 13 : 14, lineHeight: 1.75, color: token.colorTextSecondary, margin: '0 0 20', maxWidth: 560 }}>
-                {t.home.v3.desc}
-              </p>
-              <Link to={localeHref(base, t.home.v3.link) || t.home.v3.link} style={{ textDecoration: 'none' }}>
-                <StarBorder
-                  as="span"
-                  color="#ffcf8a"
-                  trailColor="#ff4d2e"
-                  trailLength={0.45}
-                  glow={0.8}
-                  theme={isDark ? 'dark' : 'light'}
-                  duration={4}
-                  hover="lap"
-                  clickPulse
-                >
-                  {t.home.v3.cta}
-                </StarBorder>
-              </Link>
-            </div>
-
-            {/* 右侧：特性标签（SpecularButton 镜面高光描边，鼠标靠近时高光增强） */}
-            <div style={{ flex: narrow ? '1 1 100%' : '0 1 260px', position: 'relative', zIndex: 1 }}>
-              <div style={{ display: 'grid', gridTemplateColumns: narrow ? '1fr' : '1fr 1fr', gap: 8 }}>
-                {t.home.v3.points.map((p: string) => (
-                  <SpecularButton
-                    key={p}
-                    size="sm"
-                    radius={8}
-                    thickness={0.8}
-                    glow={0.6}
-                    intensity={0.65}
-                    idleIntensity={0.28}
-                    shineSize={8}
-                    lineColor={isDark ? '#fff7e0' : '#d97706'}
-                    baseColor={isDark ? '#3a3a3a' : '#d4d4d4'}
-                    tint={isDark ? '#ffffff' : '#000000'}
-                    tintOpacity={isDark ? 0.05 : 0.03}
-                    textColor={isDark ? '#f5f5f5' : '#262626'}
-                    followMouse={!reduce}
-                    proximity={180}
-                    autoAnimate={!reduce}
-                    tabIndex={-1}
-                    style={{ width: '100%', height: '100%', pointerEvents: 'none', fontSize: 12 }}
-                  >
-                    {p}
-                  </SpecularButton>
-                ))}
-              </div>
-            </div>
+      <motion.section className="jv-runtime" aria-label={en ? 'JadeView capabilities' : 'JadeView 能力'} {...reveal}>
+        <Glass variant="clear" className="jv-nav-material jv-runtime-face" aria-hidden="true" />
+        <div className="jv-runtime-index" role="tablist" aria-label={en ? 'Choose a capability' : '选择一项能力'} aria-orientation="vertical">
+          {text.map(([title], index) => (
+            <button key={title} id={`jv-capability-tab-${index}`} type="button" role="tab" aria-selected={active === index}
+              aria-controls="jv-capability-detail" tabIndex={active === index ? 0 : -1}
+              onClick={() => setActive(index)}
+              onKeyDown={(event) => {
+                const key = event.key;
+                if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(key)) return;
+                const next = key === 'Home' ? 0 : key === 'End' ? text.length - 1
+                  : (index + (key === 'ArrowUp' || key === 'ArrowLeft' ? -1 : 1) + text.length) % text.length;
+                event.preventDefault();
+                setActive(next);
+                document.getElementById(`jv-capability-tab-${next}`)?.focus();
+              }}
+            >
+              {active === index && <Glass variant="clear" className="jv-nav-material jv-home-glass-fill" aria-hidden="true" />}
+              <span>0{index + 1}</span><strong>{title}</strong><ArrowRight size={15} aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+        <div className="jv-runtime-stage" role="tabpanel" id="jv-capability-detail" aria-labelledby={`jv-capability-tab-${active}`} tabIndex={0}>
+          <div className="jv-runtime-drawing" aria-hidden="true">
+            <i /><i /><i />
+            <AnimatePresence initial={false} mode="popLayout">
+              <motion.div className="jv-runtime-icon" key={active} initial={reduce ? false : { opacity: 0, y: 12, scale: .85 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -10, scale: 1.08 }}
+                transition={{ type: 'spring', stiffness: 225, damping: 26 }}>
+                <Icon size={74} strokeWidth={.95} />
+              </motion.div>
+            </AnimatePresence>
           </div>
-          </ElectricBorder>
-        </motion.div>
-      </motion.section>
-
-      {/* 核心特性：BorderGlow 卡片（边框网格渐变随鼠标环绕，ReactBits）；整体作为一个单元滚动浮现 */}
-      {/* marginTop 48：ElectricBorder 的 canvas 外扩约 64px 画电弧，留出间距避免贴住下方卡片 */}
-      <motion.div style={{ marginTop: narrow ? 36 : 48 }} variants={scrollItem} {...reveal}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(248px, 1fr))', gap: 16 }}>
-          {t.home.features.map((f: { image: string; title: string; desc: string; link: string }) => (
-            <BorderGlow
-              key={f.title}
-              backgroundColor={token.colorBgContainer}
-              borderRadius={20}
-              edgeSensitivity={30}
-              glowRadius={40}
-              glowIntensity={1}
-              coneSpread={25}
-              colors={GLOW_COLORS}
-              glowColor={glowHalo(isDark)}
-              fillOpacity={isDark ? 0.5 : 0.18}
-            >
-              <a
-                href={f.link}
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  flex: 1,
-                  padding: 24,
-                  textDecoration: 'none',
-                  color: 'inherit',
-                }}
-              >
-                <div style={{ fontSize: 30, lineHeight: 1, marginBottom: 14 }}>{f.image}</div>
-                <h3 style={{ fontSize: 18, fontWeight: 600, color: token.colorText, margin: '0 0 8' }}>{f.title}</h3>
-                <p style={{ fontSize: 14, color: token.colorTextSecondary, lineHeight: 1.7, margin: 0 }}>{f.desc}</p>
-              </a>
-            </BorderGlow>
-          ))}
+          <div className="jv-runtime-detail">
+            <p className="jv-home-kicker">SIGNAL 0{active + 1} / {signals[active]}</p>
+            <motion.h3 key={text[active][0]} initial={reduce ? false : { opacity: .5, y: 7 }}
+              animate={{ opacity: 1, y: 0 }} transition={{ duration: .25 }}>{text[active][0]}</motion.h3>
+            <p>{text[active][1]}</p>
+            <Link className="jv-home-link" to={href(paths[active])}>{en ? 'Read the docs' : '阅读文档'} <ArrowUpRight size={17} /></Link>
+          </div>
         </div>
-      </motion.div>
-
-      {/* 快速上手：Magic Bento 卡片墙（reactbits 风格，品牌橙光晕） */}
-      <motion.section style={{ marginTop: 64 }} variants={scrollContainer} {...reveal}>
-        <motion.h2 style={sectionTitle} variants={scrollItem}>{t.home.bentoTitle}</motion.h2>
-        <motion.p style={sectionSub} variants={scrollItem}>{t.home.bentoSub}</motion.p>
-        <motion.div variants={scrollItem}>
-          <MagicBento items={t.home.bento} glowColor="249, 115, 22" disableAnimations={!!reduce} />
-        </motion.div>
       </motion.section>
 
-      {/* 技术栈 */}
-      <motion.section style={{ marginTop: 64 }} variants={scrollContainer} {...reveal}>
-        <motion.h2 style={sectionTitle} variants={scrollItem}>{t.home.techTitle}</motion.h2>
-        <motion.p style={sectionSub} variants={scrollItem}>{t.home.techSub}</motion.p>
-        <motion.div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }} variants={scrollItem}>
-          {techs.map((tech) => (
-            <span key={tech} style={{
-              padding: '6px 16px', borderRadius: 999, fontSize: 13,
-              background: token.colorFillTertiary, border: `1px solid ${token.colorBorderSecondary}`,
-              color: token.colorText,
-            }}>{tech}</span>
-          ))}
-        </motion.div>
-      </motion.section>
-
-      {/* 核心开发者 */}
-      <motion.section style={{ marginTop: 64, marginBottom: 24 }} variants={scrollContainer} {...reveal}>
-        <motion.h2 style={sectionTitle} variants={scrollItem}>{t.home.devsTitle}</motion.h2>
-        <motion.p style={sectionSub} variants={scrollItem}>{t.home.devsSub}</motion.p>
-        <motion.div variants={scrollItem}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(248px, 1fr))', gap: 16 }}>
-          {t.home.devs.map((d: { name: string; avatar: string; url: string; bio: string }) => (
-            <BorderGlow
-              key={d.name}
-              backgroundColor={token.colorBgContainer}
-              borderRadius={20}
-              edgeSensitivity={30}
-              glowRadius={40}
-              glowIntensity={1}
-              coneSpread={25}
-              colors={GLOW_COLORS}
-              glowColor={glowHalo(isDark)}
-              fillOpacity={isDark ? 0.5 : 0.18}
-            >
-              <a
-                href={d.url}
-                target="_blank"
-                rel="noreferrer"
-                style={{ display: 'flex', flex: 1, gap: 14, alignItems: 'flex-start', padding: 24, color: 'inherit', textDecoration: 'none' }}
-              >
-                <Avatar src={d.avatar} size={48} style={{ flexShrink: 0 }}>{d.name.slice(0, 1)}</Avatar>
-                <div>
-                  <div style={{ fontSize: 16, fontWeight: 600, color: token.colorText, marginBottom: 4 }}>{d.name}</div>
-                  <div style={{ fontSize: 13, color: token.colorTextSecondary, lineHeight: 1.6 }}>{d.bio}</div>
-                </div>
-              </a>
-            </BorderGlow>
-          ))}
+      <motion.section className="jv-home-section jv-start" {...reveal}>
+        <div className="jv-start-copy">
+          <p className="jv-home-kicker">02 / FIRST WINDOW</p>
+          <h2>{en ? 'From code to a window.' : '从代码，到一个窗口。'}</h2>
+          <ol className="jv-start-steps">
+            {steps.map(([title, desc], i) => <li key={title}><span>0{i + 1}</span><div><h3>{title}</h3><p>{desc}</p></div></li>)}
+          </ol>
+          <div className="jv-start-links">
+            <Link className="jv-home-link" to={href('/docs/v3api')}>{en ? 'v3 quick start' : 'v3 快速上手'} <ArrowRight size={17} /></Link>
+            <Link className="jv-home-link" to={href('/sdks')}>{en ? 'Browse SDKs' : '浏览 SDK'} <ArrowUpRight size={17} /></Link>
+          </div>
         </div>
-        </motion.div>
+        <Glass variant="clear" className="jv-nav-material jv-code" aria-label={en ? 'JadeView C API outline' : 'JadeView C API 流程示意'}>
+          <div className="jv-code-head"><i /><i /><i /><span>main.c / C API</span></div>
+          <div className="jv-code-body">
+            <div><small>01</small><code><b>jade_on</b>(&quot;app-ready&quot;, on_ready);</code></div>
+            <div><small>02</small><code><b>JadeView_init</b>(…);</code></div>
+            <div className="jv-code-comment"><small>03</small><code>// {en ? 'Inside the app-ready callback' : '在 app-ready 回调中'}</code></div>
+            <div><small>04</small><code>id = <b>create_window</b>(…);</code></div>
+            <div><small>05</small><code><b>create_webview</b>(url, &amp;settings);</code></div>
+          </div>
+          <div className="jv-code-foot"><span /><span>{en ? 'API outline · see the full example' : '调用流程 · 完整示例见文档'}</span></div>
+        </Glass>
+      </motion.section>
+
+      <motion.section className="jv-home-stack" {...reveal}>
+        <div><p className="jv-home-kicker">03 / WEB STACK</p><h2>{en ? 'Keep your web stack.' : '沿用熟悉的前端栈。'}</h2></div>
+        <ul>{techs.map(tech => <li key={tech}>{tech}</li>)}</ul>
+      </motion.section>
+
+      <motion.section className="jv-home-section jv-people" {...reveal}>
+        <div><p className="jv-home-kicker">04 / THE PEOPLE</p><h2>{t.home.devsTitle}</h2><p>{t.home.devsSub}</p></div>
+        <ul className="jv-people-list">
+          {t.home.devs.map(person => (
+            <li key={person.name}><a className="jv-person" href={person.url} rel="noreferrer" target="_blank">
+              <img className="jv-lg-avatar" alt="" loading="lazy" src={person.avatar} width={36} height={36} />
+              <div><h3>{person.name}</h3><p>{person.bio}</p></div><ArrowUpRight size={15} />
+            </a></li>
+          ))}
+        </ul>
       </motion.section>
     </div>
   );

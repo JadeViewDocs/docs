@@ -3,8 +3,7 @@
 //   motion 的 scrollIn 滚动浮现 + 品牌色 #F97316。各区(hero/features/shots/integration/cta)按数据存在与否渲染。
 // 文案数据见 ../locales/strings 的 t[name]（中英按 typeof zh 对齐）。
 // 注意：新增本地 builtin 需重启 dumi dev 才会被扫描注册（dumi build 每次重扫，无碍）。
-import { Button } from '@lobehub/ui';
-import { SpotlightCard } from '@lobehub/ui/awesome';
+import { Glass } from '../components/JadeLiquidSurface';
 import { theme } from 'antd';
 import { createStyles } from 'antd-style';
 import { Link } from 'dumi';
@@ -284,9 +283,9 @@ function Action({ a, base }: { a: any; base: string }) {
       whileHover={{ y: -4, scale: 1.03 }}
       whileTap={{ y: -1, scale: 0.97 }}
     >
-      <Button size="large" type={a.primary ? 'primary' : 'default'}>
+      <Glass interactive variant="regular" className={a.primary ? 'jv-lg-link-face is-primary' : 'jv-lg-link-face'}>
         {a.text}
-      </Button>
+      </Glass>
     </motion.div>
   );
   return a.external ? (
@@ -366,19 +365,15 @@ export default memo(function ProductLanding({ name }: { name: string }) {
             {features.sub}
           </motion.p>
           <motion.div variants={scrollItem}>
-            <SpotlightCard
-              borderRadius={token.borderRadiusLG}
-              columns={featCols}
-              gap={16}
-              items={features.items}
-              renderItem={(f: any) => (
-                <div className={styles.feat}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(' + featCols + ', minmax(0,1fr))', gap: 16 }}>
+              {features.items.map((f: any) => (
+                <Glass key={f.title} variant="regular" className={styles.feat} style={{ borderRadius: token.borderRadiusLG }}>
                   <div className={styles.featIcon}>{f.icon}</div>
                   <h3 className={styles.featTitle}>{f.title}</h3>
                   <p className={styles.featDesc}>{f.desc}</p>
-                </div>
-              )}
-            />
+                </Glass>
+              ))}
+            </div>
           </motion.div>
         </motion.section>
       )}

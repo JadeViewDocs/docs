@@ -1,316 +1,98 @@
-import { createStyles } from 'antd-style';
-import { ArrowUpRight } from 'lucide-react';
+import { GlassButton } from '../vendor/liquid-glass/glass-button';
+import { Button } from './JadeLiquidControls';
+import { GlassButtonGroup, GlassButtonGroupItem } from '../vendor/liquid-glass/glass-button-group';
+import { Link, useLocation, useNavigate } from 'dumi';
+import { ArrowUp, ArrowUpRight } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
 import { memo } from 'react';
-// @ts-ignore 主题 store（仅取 locales / 当前语言 / pathname，不引 'dumi'）
+// @ts-ignore Theme store has no public type for locale and route data.
 import { useSiteStore } from 'dumi-theme-lobehub/dist/store/useSiteStore';
 import { localeHref, useLocaleBase, useT } from '../locales/strings';
 import Logo3D from './JadeLogo3D';
 import ThemeToggle from './JadeThemeToggle';
 
-const LANG_LABEL: Record<string, string> = { 'zh-CN': '中文', 'en-US': 'EN' };
+const LANG_LABEL: Record<string, string> = { 'zh-CN': '简体中文', 'en-US': 'EN' };
 
-const useStyles = createStyles(({ css }) => ({
-  footer: css`
-    --footer-bg: #faf9f7;
-    --footer-text: #26221e;
-    --footer-muted: #625c56;
-    --footer-line: #24170f17;
-    --footer-hover: #f1ede8;
-    --footer-current: #ede7e0;
-    --footer-accent: #a54b13;
-
-    html[data-prefers-color='dark'] & {
-      --footer-bg: #111110;
-      --footer-text: #f5f1ed;
-      --footer-muted: #b3aca4;
-      --footer-line: #ffffff1c;
-      --footer-hover: #ffffff14;
-      --footer-current: #ffffff24;
-      --footer-accent: #ffab70;
-    }
-
-    border-top: 1px solid var(--footer-line);
-    background: radial-gradient(ellipse at 12% 0%, rgba(249, 115, 22, 0.07), transparent 46%),
-      var(--footer-bg);
-    color: var(--footer-text);
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-
-    & a:focus-visible,
-    & button:focus-visible {
-      outline: 2px solid var(--footer-accent);
-      outline-offset: 3px;
-    }
-  `,
-  shell: css`
-    box-sizing: border-box;
-    max-width: 1200px;
-    margin-inline: auto;
-    padding-inline: clamp(20px, 4vw, 48px);
-  `,
-  masthead: css`
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px 24px;
-    padding-block: 24px 18px;
-    border-bottom: 1px solid var(--footer-line);
-
-    @media (max-width: 540px) {
-      flex-wrap: wrap;
-      padding-block: 20px 16px;
-    }
-  `,
-  brand: css`
-    display: inline-flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-    color: var(--footer-text);
-    text-decoration: none;
-
-    &:hover {
-      color: var(--footer-text);
-    }
-  `,
-  brandName: css`
-    display: block;
-    font-size: 23px;
-    font-weight: 700;
-    line-height: 1.12;
-    letter-spacing: -0.035em;
-  `,
-  tagline: css`
-    display: block;
-    margin: 4px 0 0;
-    font-size: 13px;
-    line-height: 1.5;
-    color: var(--footer-muted);
-  `,
-  preferences: css`
-    display: flex;
-    flex: 0 0 auto;
-    align-items: center;
-    gap: 10px;
-  `,
-  languages: css`
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    padding: 3px;
-    border: 1px solid var(--footer-line);
-    border-radius: 9px;
-  `,
-  languageLink: css`
-    display: grid;
-    place-items: center;
-    min-height: 28px;
-    min-width: 42px;
-    padding: 0 7px;
-    border-radius: 6px;
-    font-size: 12px;
-    line-height: 1.25;
-    color: var(--footer-muted);
-    text-decoration: none;
-
-    &:hover {
-      color: var(--footer-text);
-      background: var(--footer-hover);
-    }
-
-    &[aria-current='page'] {
-      color: var(--footer-text);
-      background: var(--footer-current);
-      font-weight: 600;
-    }
-
-    @media (pointer: coarse) {
-      min-height: 34px;
-      min-width: 44px;
-    }
-  `,
-  directory: css`
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 24px clamp(20px, 4vw, 52px);
-    padding-block: 20px 22px;
-
-    @media (max-width: 540px) {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      row-gap: 16px;
-      padding-block: 16px;
-
-      & > :last-child {
-        grid-column: 1 / -1;
-
-        ul {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 0 16px;
-        }
-      }
-    }
-  `,
-  group: css`
-    min-width: 0;
-  `,
-  groupTitle: css`
-    margin: 0 0 6px;
-    color: var(--footer-text);
-    font-size: 12px;
-    font-weight: 650;
-    line-height: 1.5;
-  `,
-  items: css`
-    display: grid;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  `,
-  link: css`
-    display: inline-flex;
-    width: fit-content;
-    max-width: 100%;
-    min-height: 27px;
-    align-items: center;
-    gap: 4px;
-    font-size: 13px;
-    line-height: 1.5;
-    color: var(--footer-muted);
-    text-decoration: none;
-    transition: color 150ms ease;
-
-    span {
-      overflow-wrap: anywhere;
-    }
-
-    svg {
-      flex: 0 0 auto;
-      opacity: 0.55;
-    }
-
-    &:hover {
-      color: var(--footer-accent);
-
-      svg {
-        opacity: 1;
-      }
-    }
-
-    @media (pointer: coarse) {
-      min-height: 32px;
-    }
-  `,
-  legal: css`
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 6px 24px;
-    border-top: 1px solid var(--footer-line);
-    padding-block: 12px 16px;
-    color: var(--footer-muted);
-    font-size: 12px;
-    line-height: 1.6;
-
-    a {
-      color: inherit;
-      text-decoration: none;
-    }
-
-    a:hover {
-      color: var(--footer-text);
-      text-decoration: underline;
-      text-underline-offset: 3px;
-    }
-  `,
-  legalLinks: css`
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 18px;
-  `,
-}));
-
-export default memo(function JadeFooter() {
-  const { styles } = useStyles();
+export default memo(function JadeFooter({ home = false, reading = false }: { home?: boolean; reading?: boolean }) {
   const t = useT().footer;
   const base = useLocaleBase();
-  const locales: any[] = useSiteStore((s: any) => s.siteData?.locales) || [];
+  const en = base !== '/';
+  const locales: { id: string; base: string; name: string }[] = useSiteStore((s: any) => s.siteData?.locales) || [];
   const cur = useSiteStore((s: any) => s.locale);
-  const pathname = useSiteStore((s: any) => s.location?.pathname) || '/';
+  const { pathname, search, hash } = useLocation();
+  const navigate = useNavigate();
   const year = new Date().getFullYear();
+  const reduce = useReducedMotion();
 
   const switchTo = (targetBase: string) => {
-    const cb = (cur?.base || '/').replace(/\/$/, '');
-    let rel = pathname;
-    if (cb && rel.startsWith(cb)) rel = rel.slice(cb.length) || '/';
-    const tb = targetBase === '/' ? '' : targetBase.replace(/\/$/, '');
-    let target = (tb + rel).replace(/\/{2,}/g, '/') || '/';
-    if (target.length > 1 && target.endsWith('/')) target = target.slice(0, -1);
-    return target || '/';
+    const current = (cur?.base || '/').replace(/\/$/, '');
+    const target = targetBase.replace(/\/$/, '');
+    const rel = current && pathname.startsWith(current) ? pathname.slice(current.length) : pathname;
+    return (target + rel).replace(/\/{2,}/g, '/').replace(/\/$/, '') || '/';
   };
 
   return (
-    <footer className={styles.footer}>
-      <div className={styles.shell}>
-        <div className={styles.masthead}>
-          <a className={styles.brand} aria-label="JadeView" href={base}>
-            <Logo3D size={40} />
-            <span>
-              <span className={styles.brandName}>JadeView</span>
-              <span className={styles.tagline}>{t.tagline}</span>
-            </span>
-          </a>
-
-          <div className={styles.preferences}>
-            <ThemeToggle />
-            <nav className={styles.languages} aria-label={t.language}>
-              {locales.map((loc) => (
-                <a
-                  aria-current={loc.id === cur?.id ? 'page' : undefined}
-                  className={styles.languageLink}
-                  href={switchTo(loc.base)}
-                  hrefLang={loc.id}
-                  key={loc.id}
-                >
-                  {LANG_LABEL[loc.id] || loc.name}
-                </a>
-              ))}
-            </nav>
+    <div className="jv-foot">
+      <div className="jv-foot-shell">
+        {home && (
+          <motion.div className="jv-foot-callout" initial={reduce ? false : { opacity: .6, y: 22 }}
+            whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .2 }}
+            transition={{ type: 'spring', stiffness: 115, damping: 22 }}>
+            <div className="jv-foot-orbits" aria-hidden="true"><i /><i /><i /><i /></div>
+            <div>
+              <p className="jv-home-kicker">JADEVIEW / NEXT</p>
+              <h2>{en ? 'Your first window starts here.' : '打开你的第一个窗口。'}</h2>
+            </div>
+            <GlassButton asChild size="md" tempo="quick" pull={false} tint={.55}
+              className="jv-hero-glass-button" icon={<ArrowUpRight size={18} />}>
+              <Link to={localeHref(base, '/docs/v3api')!}>{en ? 'Start with v3' : '从 v3 开始'}</Link>
+            </GlassButton>
+          </motion.div>
+        )}
+        {!reading && <div className="jv-foot-main">
+          <div className="jv-foot-brand">
+            <Link to={base} aria-label="JadeView">
+              <Logo3D size={38} />
+              <strong>JadeView</strong>
+            </Link>
+            <p>{t.tagline}</p>
+            <Button variant="glass" size="sm" className="jv-foot-top" type="button" onClick={() => window.scrollTo({top: 0, behavior: reduce ? 'auto' : 'smooth'})}>
+              <ArrowUp size={14} />{en ? 'Back to top' : '回到顶部'}
+            </Button>
           </div>
-        </div>
-
-        <nav className={styles.directory} aria-label={t.navigation}>
-          {t.columns.map((col) => (
-            <div className={styles.group} key={col.title}>
-              <h2 className={styles.groupTitle}>{col.title}</h2>
-              <ul className={styles.items}>
-                {col.items.map((it) => (
+          <nav className="jv-foot-directory" aria-label={t.navigation}>
+            {t.columns.map((col, index) => (
+              <div key={col.title}>
+                <h2><span>0{index + 1} /</span> {col.title}</h2>
+                <ul>{col.items.map(it => (
                   <li key={it.title}>
-                    <a
-                      className={styles.link}
-                      href={localeHref(base, it.url)}
-                      {...(it.openExternal ? { rel: 'noreferrer', target: '_blank' } : {})}
-                    >
-                      <span>{it.title}</span>
-                      {it.openExternal && <ArrowUpRight aria-hidden="true" size={12} />}
+                    <a href={localeHref(base, it.url)} {...(it.openExternal ? { rel: 'noreferrer', target: '_blank' } : {})}>
+                      {it.title}{it.openExternal && <ArrowUpRight aria-hidden="true" size={12} />}
                     </a>
                   </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </nav>
-
-        <div className={styles.legal}>
-          <span>{`© 2022–${year} JadeView · ${t.rights}`}</span>
-          <div className={styles.legalLinks}>
+                ))}</ul>
+              </div>
+            ))}
+          </nav>
+        </div>}
+        <div className="jv-foot-bottom">
+          <div className="jv-foot-legal">
+            <span>{`© 2022–${year} JadeView · ${t.rights}`}</span>
             <a href="https://beian.miit.gov.cn/" rel="noreferrer" target="_blank">蜀ICP备2022000695号-9</a>
-            <span>
-              {t.hosting.prefix}<a href="https://www.dkdun.cn/" rel="noreferrer" target="_blank">林枫云</a>{t.hosting.suffix}
-            </span>
+            <span>{t.hosting.prefix}<a href="https://www.dkdun.cn/" rel="noreferrer" target="_blank">林枫云</a>{t.hosting.suffix}</span>
+          </div>
+          <div className="jv-foot-prefs">
+            <ThemeToggle menu />
+            <GlassButtonGroup aria-label={t.language} className="jv-foot-lang" size="md" material="clear" tint={.55}>
+              {locales.map((loc) => <GlassButtonGroupItem key={loc.id} aria-label={loc.name}
+                aria-current={loc.id === cur?.id ? 'page' : undefined}
+                onClick={() => {
+                  if (loc.id !== cur?.id) navigate(switchTo(loc.base) + search + hash, { preventScrollReset: true });
+                }}>{LANG_LABEL[loc.id] || loc.name}</GlassButtonGroupItem>)}
+            </GlassButtonGroup>
           </div>
         </div>
       </div>
-    </footer>
+    </div>
   );
 });

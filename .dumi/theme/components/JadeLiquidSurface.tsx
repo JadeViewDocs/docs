@@ -1,0 +1,26 @@
+import { forwardRef, type ComponentPropsWithoutRef } from 'react';
+import { GlassCard } from '../vendor/liquid-glass/glass-card';
+import type { GlassOptics } from '../vendor/liquid-glass/glass-layer';
+
+type Props = ComponentPropsWithoutRef<'div'> & { variant?: 'clear' | 'regular'; interactive?: boolean };
+
+const neutral = { dark: { borderAlpha: .23 } };
+
+export const Glass = forwardRef<HTMLDivElement, Props>(({ variant = 'regular', interactive, className, ...props }, ref) => (
+  <GlassCard {...{ ref, ...props }} blur={variant === 'clear' ? 3 : 8} tint={variant === 'clear' ? .31 : .74}
+    optics={neutral} data-variant={variant} data-interactive={interactive || undefined}
+    className={'jv-liquid-surface rounded-[inherit] ' + (className ?? '')} />
+));
+Glass.displayName = 'JadeLiquidSurface';
+
+const navOptics: GlassOptics = {
+  bendMode: 'bezel', refraction: 3.6, bendDepth: .52, dispersion: .23, rimShine: .29,
+  borderColor: '#2e2e2e', borderAlpha: .14,
+  frostMix: .77, saturation: 1.22,
+  dark: { tintColor: '#242424', borderAlpha: .23, borderColor: '#ffffff' },
+};
+
+export function NavGlass({ lens = false, className, ...props }: ComponentPropsWithoutRef<'div'> & { lens?: boolean }) {
+  return <GlassCard {...props} data-jv-nav-glass="" blur={lens ? 1.7 : 3.4} tint={lens ? .30 : .48}
+    optics={navOptics} className={`jv-nav-material rounded-[inherit] ${className ?? ''}`} />;
+}

@@ -2,13 +2,13 @@
 title: JadeView - 基于 Rust 的 WebView 窗口库
 hero:
   title: JadeView
-  description: 轻量、高性能、跨平台 —— 用熟悉的前端技术，在 Windows 与 Linux 上做出流畅、现代的桌面界面。
+  description: 基于 Rust 的轻量 WebView 库。用熟悉的前端技术构建 Windows 和 Linux 桌面应用。
   actions:
-    - text: 快速开始
-      link: /docs/spec/quickstart
+    - text: 从 v3 开始
+      link: /docs/v3api
       type: primary
-    - text: 查看 API
-      link: /docs/api
+    - text: 下载 SDK
+      link: /download
     - text: GitHub
       link: https://github.com/JadeViewDocs/JadeView
       github: true

@@ -174,20 +174,7 @@ header:not(:has(> .jade-capsule-header)) {
   color: inherit !important;
 }
 
-/* 首页首屏：标题栏改成透明悬浮胶囊后，顶部会露出页面底色显得空白。
-   根因：Hero 的极光背景(AuroraBackground)定位于内容区 <main>(默认从 header 下方 y=headerHeight 开始)，
-   够不到胶囊后面。修复：把首页的 <main> 上移整个 headerHeight 到胶囊之下，让极光一直铺到最顶(y=0)；
-   再用首屏容器 padding-top 把标题压到胶囊下方合适位置。
-   ⚠️ 此值必须等于 themeConfig.siteToken.headerHeight——headerHeight 由 64 调成 80 后这里若仍是
-   -64px，顶部会残留 (80−64)=16px 白边（即顶部留白）。 */
-main:has(> .layoutkit-flexbox[style*="64vh"]),
-main:has(.layoutkit-flexbox[style*="64vh"]) {
-  /* iOS 安全区：header 顶部加高了 safe-area-inset-top，首页上移量同步跟上，极光仍铺到 y=0 */
-  margin-top: calc(-80px - env(safe-area-inset-top, 0px)) !important;
-}
-.layoutkit-flexbox[style*="64vh"] {
-  padding-top: 40px !important;
-}
+
 `,
     `
 /* 产品 / 文档页 CTA 按钮：.jv-cta-row 容器 + .jv-cta-button 主按钮（/.secondary 次按钮）。

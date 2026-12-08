@@ -18,7 +18,7 @@
 import { LayoutFooter, LayoutHeader, LayoutMain, LayoutToc } from '@lobehub/ui';
 import { ConfigProvider } from 'antd';
 import { useResponsive, useTheme } from 'antd-style';
-import { Helmet, useIntl, useLocation } from 'dumi';
+import { Helmet, useIntl, useLocation, usePrefersColor } from 'dumi';
 import isEqual from 'fast-deep-equal';
 import { motion } from 'motion/react';
 import { memo, useCallback, useEffect } from 'react';
@@ -26,8 +26,9 @@ import { memo, useCallback, useEffect } from 'react';
 import Changelog from 'dumi-theme-lobehub/dist/pages/Changelog';
 // @ts-ignore
 import Docs from 'dumi-theme-lobehub/dist/pages/Docs';
-// @ts-ignore
-import Home from 'dumi-theme-lobehub/dist/pages/Home';
+import Hero from '../../slots/Hero';
+import '../../../../src/css/liquid-glass.generated.css';
+import '../../../../src/css/homepage.css';
 // 本地自定义页底（栏目本地化 + 语言切换移到这里）；是普通组件、非 slot，避免触发 .dumi/tmp 重扫崩坏
 import Footer from '../../components/JadeFooter';
 // @ts-ignore
@@ -44,6 +45,8 @@ import PostHeader from '../../builtins/PostHeader';
 
 export default memo(function DocumentLayout({ children }: any) {
   const intl = useIntl();
+  const [color] = usePrefersColor();
+  useEffect(() => { document.documentElement.dataset.theme = color; }, [color]);
   const { hash, pathname } = useLocation();
   const theme = useTheme() as any;
   const { mobile, laptop } = useResponsive();
@@ -164,18 +167,20 @@ export default memo(function DocumentLayout({ children }: any) {
       }}
     >
       <HelmetBlock />
-      <div style={{ ['--layout-header-height' as any]: `${headerHeight}px` }}>
+      <div className={page === 'home' ? 'jv-site jv-home' : page === 'docs' && !widePage ? 'jv-site jv-reading' : 'jv-site'} style={{ ['--layout-header-height' as any]: `${headerHeight}px` }}>
         <LayoutHeader headerHeight={headerHeight}>
           <Header />
         </LayoutHeader>
         <LayoutMain>
           {/* 侧栏不适用（首页/变更日志/ fm.sidebar=false）且桌面端：左侧占位，保持正文居中（宽屏独立页 widePage 不占位） */}
-          {!mobile && !sidebarApplicable && !widePage && <nav style={{ width: tocWidth }} />}
+          {page !== 'home' && !mobile && !sidebarApplicable && !widePage && <nav style={{ width: tocWidth }} />}
           {/* 侧栏适用：恒定挂载的 motion.aside —— 宽度/透明度随 showSidebar 平滑收展，两个方向都有过渡 */}
           {sidebarApplicable && (
             <motion.aside
               animate={{ width: showSidebar ? asideWidth : 0, opacity: showSidebar ? 1 : 0 }}
               initial={false}
+              aria-hidden={!showSidebar}
+              inert={!showSidebar}
               style={{
                 position: 'sticky',
                 zIndex: 2,
@@ -191,31 +196,20 @@ export default memo(function DocumentLayout({ children }: any) {
             >
               {/* 内层固定宽度：收起动画期间内容不重排，仅被外层裁剪 */}
               <div style={{ width: asideWidth, height: '100%', overflow: 'hidden' }}>
-                {/* 页面载入飘入：整列作为一个单元上飘 + 去雾化 + 微缩放，沿用 floatIn.ts 的招牌
-                    欠阻尼 spring 与淡入/去模糊时序，和首屏 Hero / 标题栏胶囊的「飘带」观感一致；
-                    竖向窄列改用上飘(去掉大幅 rotateX，否则会被外层 overflow 裁切)。
-                    仅首次挂载播放(initial→animate)：docs 间切换侧栏常驻不重播；mobile↔桌面的
-                    收展由外层 aside 的 width/opacity 负责，二者互不干扰。 */}
                 <motion.div
-                  animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
-                  initial={{ opacity: 0, y: 28, scale: 0.98, filter: 'blur(10px)' }}
+                  className="jv-doc-sidebar"
+                  animate={{ opacity: 1, y: 0 }}
+                  initial={{ opacity: 0, y: 14 }}
                   style={{ height: '100%' }}
-                  transition={{
-                    type: 'spring',
-                    stiffness: 46,
-                    damping: 11,
-                    mass: 1.1,
-                    opacity: { duration: 0.8, ease: 'easeOut' },
-                    filter: { duration: 0.9, ease: 'easeOut' },
-                  }}
+                  transition={{ duration: 0.28, ease: 'easeOut' }}
                 >
-                  <Sidebar />
+                  <Sidebar searchVisible={showSidebar} />
                 </motion.div>
               </div>
             </motion.aside>
           )}
           <section style={{ position: 'relative', flex: 1, maxWidth: '100%' }}>
-            {page === 'home' && <Home>{children}</Home>}
+            {page === 'home' && <div className="jv-route-home"><Hero />{children}</div>}
             {page === 'changelog' && <Changelog>{children}</Changelog>}
             {page === 'search' && children}
             {page === 'docs' && (widePage ? children : (
@@ -227,10 +221,10 @@ export default memo(function DocumentLayout({ children }: any) {
               </Docs>
             ))}
           </section>
-          {!mobile && toc && <LayoutToc tocWidth={tocWidth}>{toc}</LayoutToc>}
+          {page !== 'home' && !mobile && toc && <LayoutToc tocWidth={tocWidth}>{toc}</LayoutToc>}
         </LayoutMain>
         <LayoutFooter>
-          <Footer />
+          <Footer home={page === 'home'} reading={page === 'docs' && !widePage} />
         </LayoutFooter>
       </div>
     </ConfigProvider>

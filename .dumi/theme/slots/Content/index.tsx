@@ -7,7 +7,7 @@
 // 导入约束：本地 slot 不引用 `dumi/theme/*` 子路径别名（会致 dev 'dumi' 解析报错），
 //   主题内部组件 / 样式一律走 `dumi-theme-lobehub/dist/*`。
 import { Block, Typography } from '@lobehub/ui';
-import { Skeleton } from 'antd';
+import { Spinner } from '../../components/JadeLiquidControls';
 import { createStyles, useResponsive } from 'antd-style';
 import { useRouteMeta } from 'dumi';
 import { memo, useEffect } from 'react';
@@ -93,7 +93,7 @@ export default memo(function Content({ children, ...props }: any) {
         }}
         variant="borderless"
       >
-        <Skeleton active loading={loading} paragraph />
+        {loading && <Spinner className="jv-lg-spinner" aria-label="Loading" /> }
         <Typography headerMultiple={0.5} style={{ display: loading ? 'none' : undefined }}>
           {children}
         </Typography>

@@ -4,8 +4,10 @@
 //   （预检 204、Allow-Credentials: true）；raw 支持 Range 并原样返回二进制，所以列表与文件都能由浏览器直连。
 //   注意必须用 api.atomgit.com 域名，atomgit.com/api/v5 不带任何 Access-Control-* 头，跨域会被拦。
 // 布局：每个 SDK 一整行 —— 左侧字徽 + 标题/名称/平台架构作者，右侧版本下拉 + 下载按钮，下方更新日志/介绍可展开。
-import { Select, Skeleton, Tag } from '@lobehub/ui';
-import { Segmented, theme as antdTheme } from 'antd';
+import { Button, Select, Spinner } from '../components/JadeLiquidControls';
+import { Glass } from '../components/JadeLiquidSurface';
+import { theme as antdTheme } from 'antd';
+import { SegmentedControl } from '../components/JadeLiquidControls';
 import { createStyles } from 'antd-style';
 import { Download } from 'lucide-react';
 import { lazy, memo, Suspense, useEffect, useMemo, useRef, useState } from 'react';
@@ -248,6 +250,7 @@ const useStyles = createStyles(({ css, token, responsive }) => ({
     flex-shrink: 0;
     gap: 10px;
     align-items: center;
+    --jv-sdk-control-height: 40px;
 
     ${responsive.mobile} {
       flex-basis: 100%;
@@ -255,10 +258,13 @@ const useStyles = createStyles(({ css, token, responsive }) => ({
     }
   `,
   select: css`
-    width: 120px;
+    min-width: 96px;
 
-    ${responsive.mobile} {
-      flex: 1;
+    > button {
+      box-sizing: border-box;
+      height: var(--jv-sdk-control-height);
+      gap: 6px;
+      padding-inline: 14px;
     }
   `,
   downloadBtn: css`
@@ -269,8 +275,9 @@ const useStyles = createStyles(({ css, token, responsive }) => ({
     align-items: center;
     justify-content: center;
 
-    height: 36px;
-    padding-inline: 20px;
+    box-sizing: border-box;
+    height: var(--jv-sdk-control-height);
+    padding-inline: 18px;
     border: none;
     border-radius: 9999px;
 
@@ -458,14 +465,14 @@ const SdkRow = memo(function SdkRow({ sdk, index }: { sdk: Sdk; index: number })
           <span className={styles.pkg}>{info.name}</span>
           <div className={styles.meta}>
             {(info.platform || []).map((p) => (
-              <Tag color="blue" key={p}>
+              <Glass className="jv-lg-tags" key={p}>
                 {p}
-              </Tag>
+              </Glass>
             ))}
             {(info.chipArch || []).map((a) => (
-              <Tag color="green" key={a}>
+              <Glass className="jv-lg-tags" key={a}>
                 {a}
-              </Tag>
+              </Glass>
             ))}
             {info.author && <span className={styles.metaText}>{t.authorPrefix}{info.author}</span>}
             {info.compatibleVersion && (
@@ -477,21 +484,20 @@ const SdkRow = memo(function SdkRow({ sdk, index }: { sdk: Sdk; index: number })
         <div className={styles.actions}>
           {canDownload ? (
             <>
-              <Select
+              <Select aria-label="SDK version"
                 className={styles.select}
-                onChange={(v: any) => setSelectedVersion(v)}
-                options={versions.map((v) => ({ label: `v${v}`, value: v }))}
-                size="small"
+                onValueChange={setSelectedVersion}
+                items={versions.map((v) => ({ label: `v${v}`, value: v }))}
                 value={selectedVersion}
               />
-              <button className={styles.downloadBtn} disabled={downloading} onClick={handleDownload} type="button">
+              <Button variant="filled" loading={downloading} className={styles.downloadBtn} onClick={handleDownload} type="button">
                 <Download size={16} />
                 {downloading
                   ? progressLabel
                     ? `${t.fetching} ${progressLabel}`
                     : t.fetching
                   : t.download}
-              </button>
+              </Button>
             </>
           ) : (
             <span className={styles.noFile}>{t.noFile}</span>
@@ -501,7 +507,7 @@ const SdkRow = memo(function SdkRow({ sdk, index }: { sdk: Sdk; index: number })
 
       {segOptions.length > 0 && (
         <div className={styles.segWrap}>
-          <Segmented onChange={(v) => setSeg(v as string)} options={segOptions}  shape="round" value={seg} />
+          <SegmentedControl onValueChange={(v) => setSeg(v as string)} items={segOptions}  value={seg} />
 
           {seg === 'changelog' && (
             <div className={styles.expand}>
@@ -651,7 +657,7 @@ export default memo(function SdkDownload() {
         <div className={styles.list}>
           {Array.from({ length: 3 }).map((_, i) => (
             <div className={styles.row} key={i}>
-              <Skeleton active paragraph={{ rows: 2 }} title />
+              <Spinner className="jv-lg-spinner" aria-label="Loading" />
             </div>
           ))}
         </div>

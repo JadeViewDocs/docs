@@ -1,3 +1,4 @@
+import { Glass } from '../components/JadeLiquidSurface';
 // 博客文章顶部信息栏：投稿人（头像+昵称）、投稿时间、编辑此页。
 // 数据全部由 CI 工作流 scripts/update-contributors.mjs 自动生成（Git 提交记录），无 frontmatter 字段：
 //   · pages[route][0] —— 文件首要贡献者（PR 作者）：昵称、头像、GitHub 主页
@@ -5,7 +6,6 @@
 //   · sources[route][locale] —— 博客源文件路径，供「编辑此页」拼 GitHub 编辑链接
 // 快照缺失（如本机未跑工作流、或该页非博客）时安静降级，不渲染投稿人/时间；编辑链接回退按路由猜文件。
 import { EditOutlined } from '@ant-design/icons';
-import { Avatar, Button } from 'antd';
 import { useLocation } from 'dumi';
 import isEqual from 'fast-deep-equal';
 import { CalendarDays } from 'lucide-react';
@@ -131,24 +131,12 @@ export default memo(function PostHeader() {
                 target="_blank"
                 title={authorUrl}
               >
-                <Avatar
-                  size={24}
-                  src={avatar ?? undefined}
-                  style={{ background: 'color-mix(in srgb, var(--ant-color-primary) 18%, transparent)', color: 'var(--ant-color-primary)' }}
-                >
-                  {author[0]?.toUpperCase()}
-                </Avatar>
+                <img className="jv-lg-avatar" width={28} height={28} alt="" loading="lazy" src={avatar ?? undefined} />
                 <span style={{ color: 'var(--ant-color-text)', fontSize: 14, fontWeight: 500 }}>{author}</span>
               </a>
             ) : (
               <>
-                <Avatar
-                  size={24}
-                  src={avatar ?? undefined}
-                  style={{ background: 'color-mix(in srgb, var(--ant-color-primary) 18%, transparent)', color: 'var(--ant-color-primary)' }}
-                >
-                  {author[0]?.toUpperCase()}
-                </Avatar>
+                <img className="jv-lg-avatar" width={28} height={28} alt="" loading="lazy" src={avatar ?? undefined} />
                 <span style={{ color: 'var(--ant-color-text)', fontSize: 14, fontWeight: 500 }}>{author}</span>
               </>
             )}
@@ -161,16 +149,13 @@ export default memo(function PostHeader() {
           </span>
         )}
       </div>
-      <Button
+      <a className="jv-lg-unstyled-link"
         href={`${REPO_EDIT_BASE}${file}`}
-        icon={<EditOutlined />}
         rel="noreferrer"
-        size="small"
         target="_blank"
-        type="text"
       >
-        {t.doc.editPage}
-      </Button>
+        <Glass variant="regular" className="jv-lg-link-face jv-lg-small"><EditOutlined />{t.doc.editPage}</Glass>
+      </a>
     </div>
   );
 });

@@ -1,5 +1,5 @@
-import { Button } from '@lobehub/ui';
-import { Input, Select, Tag, message, theme } from 'antd';
+import { Button, Combobox, Input, Select } from '../components/JadeLiquidControls';
+import { message, theme } from 'antd';
 import { createStyles } from 'antd-style';
 import { Link } from 'dumi';
 import {
@@ -656,7 +656,7 @@ export default memo(function IssuePortal() {
 
           <motion.div className={styles.repoChips} variants={scrollItem}>
             {(['jadeview', 'playground', 'docs'] as RepoId[]).map((id) => (
-              <button
+              <Button
                 key={id}
                 type="button"
                 className={styles.repoChip}
@@ -665,7 +665,7 @@ export default memo(function IssuePortal() {
               >
                 <GitBranch size={14} />
                 <span>{t.repos[id]}</span>
-              </button>
+              </Button>
             ))}
           </motion.div>
         </div>
@@ -717,10 +717,10 @@ export default memo(function IssuePortal() {
             </label>
             <Input
               id="issue-title"
-              size="large"
+              size="lg"
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              prefix={
+              onValueChange={setTitle}
+              icon={
                 <span style={{ color: BRAND, fontWeight: 600, fontSize: 12 }}>
                   {KIND_PREFIX[kind]}
                 </span>
@@ -737,12 +737,12 @@ export default memo(function IssuePortal() {
             <Input
               id="issue-os"
               value={osEnv}
-              onChange={(e) => setOsEnv(e.target.value)}
+              onValueChange={setOsEnv}
               placeholder="Windows 11 x64 / Ubuntu 24.04"
             />
             <div className={styles.presetRow}>
               {OS_PRESETS.map((preset) => (
-                <button
+                <Button
                   key={preset}
                   type="button"
                   className={styles.presetBtn}
@@ -750,7 +750,7 @@ export default memo(function IssuePortal() {
                   onClick={() => setOsEnv(preset)}
                 >
                   {preset}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -760,45 +760,16 @@ export default memo(function IssuePortal() {
               <label className={styles.label} htmlFor="issue-version">
                 <span>{t.fields.versionLabel}</span>
               </label>
-              <Select
+              <Combobox
                 id="issue-version"
-                showSearch
-                allowClear
-                loading={releasesLoading}
-                value={version || undefined}
+                disabled={releasesLoading}
+                value={version || null}
                 placeholder={releasesLoading ? t.fields.versionLoading : t.fields.versionPlaceholder}
-                optionFilterProp="value"
-                onChange={(val) => setVersion(val || '')}
-                options={versionOptions}
-                optionRender={(opt) => {
-                  const data = opt.data as {
-                    value: string;
-                    prerelease: boolean;
-                    isLatestStable: boolean;
-                  };
-                  return (
-                    <span
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 8,
-                        width: '100%',
-                      }}
-                    >
-                      <span>{data.value}</span>
-                      {data.isLatestStable ? (
-                        <Tag color="green" style={{ marginInlineEnd: 0 }}>
-                          {t.fields.latestStable}
-                        </Tag>
-                      ) : data.prerelease ? (
-                        <Tag color="orange" style={{ marginInlineEnd: 0 }}>
-                          {t.fields.prerelease}
-                        </Tag>
-                      ) : null}
-                    </span>
-                  );
-                }}
+                onValueChange={(val) => setVersion(val || '')}
+                items={versionOptions.map(item => ({
+                  value: item.value,
+                  label: item.label + (item.isLatestStable ? ' · ' + t.fields.latestStable : item.prerelease ? ' · ' + t.fields.prerelease : ''),
+                }))}
               />
             </div>
 
@@ -809,8 +780,8 @@ export default memo(function IssuePortal() {
               <Select
                 id="issue-sdk"
                 value={sdk}
-                onChange={(val) => setSdk(val)}
-                options={SDK_OPTIONS.map((item) => ({ label: item, value: item }))}
+                onValueChange={setSdk}
+                items={SDK_OPTIONS.map((item) => ({ label: item, value: item }))}
               />
             </div>
           </div>
@@ -824,7 +795,7 @@ export default memo(function IssuePortal() {
               </span>
               <span className={styles.reqTag}>{t.required}</span>
             </label>
-            <Input.TextArea
+            <textarea className="jv-lg-textarea"
               id="issue-details"
               rows={5}
               value={details}
@@ -845,7 +816,7 @@ export default memo(function IssuePortal() {
                   : t.fields.expectedLabelBug}
               </span>
             </label>
-            <Input.TextArea
+            <textarea className="jv-lg-textarea"
               id="issue-expected"
               rows={3}
               value={expected}
@@ -862,7 +833,7 @@ export default memo(function IssuePortal() {
             <label className={styles.label} htmlFor="issue-logs">
               <span>{t.fields.logsLabel}</span>
             </label>
-            <Input.TextArea
+            <textarea className="jv-lg-textarea"
               id="issue-logs"
               rows={4}
               value={logs}
@@ -877,7 +848,7 @@ export default memo(function IssuePortal() {
           <div className={styles.panel}>
             <div className={styles.sectionTitle}>
               <span>{t.previewTitle}</span>
-              <Button size="small" type="text" onClick={() => void copyMarkdown(true)}>
+              <Button size="sm" type="button" onClick={() => void copyMarkdown(true)}>
                 {copied ? <Check size={14} /> : <Copy size={14} />}
                 <span style={{ marginLeft: 4 }}>{copied ? t.copied : t.copyMd}</span>
               </Button>
@@ -897,7 +868,7 @@ export default memo(function IssuePortal() {
                   <ArrowUpRight size={16} />
                 </a>
               ) : (
-                <button
+                <Button
                   type="button"
                   className={styles.primaryCta}
                   disabled
@@ -905,14 +876,14 @@ export default memo(function IssuePortal() {
                 >
                   <span>{t.submitGithub}</span>
                   <ArrowUpRight size={16} />
-                </button>
+                </Button>
               )}
 
               <div className={styles.secondaryRow}>
-                <button type="button" className={styles.ghostBtn} onClick={() => void copyMarkdown(true)}>
+                <Button type="button" className={styles.ghostBtn} onClick={() => void copyMarkdown(true)}>
                   <Copy size={14} />
                   <span>{t.copyAll}</span>
-                </button>
+                </Button>
 
                 <a
                   className={styles.ghostBtn}

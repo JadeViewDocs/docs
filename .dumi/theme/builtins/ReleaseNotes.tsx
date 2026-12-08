@@ -4,7 +4,8 @@
 //   各自响应缓存 10 秒。GitHub 数据为准（日期/正文准、历史全），AtomGit 兜底 + 国内更快出内容。
 // 功能保留：发行版本(语义化说明 + 最新稳定版 + 稳定/预发布列表) / 发行日历(热力图) / 所有发行(筛选+分页) / 详情(Markdown)。
 import { Github } from '@lobehub/icons';
-import { Segmented, theme as antdTheme } from 'antd';
+import { theme as antdTheme } from 'antd';
+import { SegmentedControl } from '../components/JadeLiquidControls';
 import { createStyles } from 'antd-style';
 import { ArrowLeft, ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
 import { lazy, memo, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -798,9 +799,9 @@ export default memo(function ReleaseNotes() {
       ) : (
         <>
           <div className={styles.tabs}>
-            <Segmented
-              onChange={(v) => setTab(v as string)}
-              options={[
+            <SegmentedControl
+              onValueChange={(v) => setTab(v as string)}
+              items={[
                 { label: t.tabReleases, value: 'releases' },
                 { label: t.tabCalendar, value: 'calendar' },
                 { label: t.tabAll, value: 'all' },
@@ -873,12 +874,12 @@ export default memo(function ReleaseNotes() {
           {tab === 'all' && (
             <>
               <div className={styles.filterBar}>
-                <Segmented
-                  onChange={(v) => {
+                <SegmentedControl
+                  onValueChange={(v) => {
                     setAllFilter(v as string);
                     setAllPage(1);
                   }}
-                  options={[
+                  items={[
                     { label: t.filterAll, value: 'all' },
                     { label: t.stable, value: 'stable' },
                     { label: t.prerelease, value: 'prerelease' },

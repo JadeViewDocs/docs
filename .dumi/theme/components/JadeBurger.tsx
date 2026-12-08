@@ -2,17 +2,15 @@
 // 弃用原因：@lobehub/ui Burger 把「图标 + 抽屉」整个包在 onClick=toggle 的容器里，抽屉是 React portal，
 //   点击会沿 React 树冒泡回该容器触发关闭 → 点 SubMenu 标题（本应只展开）也会把抽屉关掉。
 // 自定义后：SubMenu 标题点击仅展开/收缩（antd 默认，不导航、不关抽屉）；叶子链接点击才导航并关抽屉。
-import { ActionIcon } from '@lobehub/ui';
-import { Drawer, Menu } from 'antd';
+import { Button, Sheet } from './JadeLiquidControls';
 import { Link } from 'dumi';
 import isEqual from 'fast-deep-equal';
-import { MenuIcon, X } from 'lucide-react';
+import { MenuIcon } from 'lucide-react';
 import { memo, useMemo, useState } from 'react';
 // @ts-ignore 主题 store / selectors
 import { siteSelectors, useSiteStore } from 'dumi-theme-lobehub/dist/store';
 // 主题切换（循环按钮，不用 lobehub 的下拉式，避免在全屏抽屉里弹层被盖住）
 import ThemeToggle from './JadeThemeToggle';
-import Logo3D from './JadeLogo3D';
 
 export default memo(function JadeBurger() {
   const [opened, setOpened] = useState(false);
@@ -138,46 +136,28 @@ export default memo(function JadeBurger() {
     });
   }, [nav, activePath, sidebar, inSdks, pathname]);
 
+  const selected = new Set([activePath, 's-' + pathname, pathname.startsWith('/docs/v3api')
+    ? 'sec-/docs/v3api' : pathname.startsWith('/docs/api') ? 'sec-/docs/api' : 'sec-/docs/spec']);
+  type Item = { key: string; label: import('react').ReactNode; children?: Item[] };
+  const containsCurrent = (item: Item): boolean => selected.has(item.key) ||
+    !!item.children?.some(containsCurrent);
+  const tree = (list: Item[]) => <ul className="jv-lg-mobile-tree">{list.map(item => (
+    <li key={item.key} data-current={selected.has(item.key) || undefined}>
+      {item.children?.length ? (
+        <details open={containsCurrent(item) || undefined}>
+          <summary>{item.label}</summary>{tree(item.children)}
+        </details>
+      ) : item.label}
+    </li>
+  ))}</ul>;
+
   return (
     <>
-      <ActionIcon icon={MenuIcon} onClick={() => setOpened(true)} size={{ blockSize: 36, fontSize: 22 }} />
-      <Drawer
-        closable={false}
-        onClose={close}
-        open={opened}
-        placement="left"
-        rootClassName="jade-burger"
-        styles={{ body: { padding: 0 }, header: { display: 'none' }, mask: { background: 'transparent' } }}
-        width="100vw"
-      >
-        {/* 全屏菜单覆盖了顶部的关闭按钮，这里自带一个 ✕（位置与顶部胶囊对齐），并放 Logo 图标 */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '14px 16px 6px' }}>
-          <span className="jade-mpill" style={{ display: 'inline-flex' }}>
-            <ActionIcon icon={X} onClick={close} size={{ blockSize: 36, fontSize: 22 }} />
-          </span>
-          <Logo3D fallbackRadius={8} size={32} />
-          {/* 主题切换（移动端标题栏右侧已换成搜索，这里补上；循环切换，不依赖弹层）*/}
-          <div className="jade-mpill" style={{ display: 'inline-flex', marginInlineStart: 'auto' }}>
-            <ThemeToggle />
-          </div>
-        </div>
-        <Menu
-          items={items}
-          mode="inline"
-          selectedKeys={[
-            ...new Set([
-              activePath,
-              `s-${pathname}`,
-              pathname.startsWith('/docs/v3api')
-                ? 'sec-/docs/v3api'
-                : pathname.startsWith('/docs/api')
-                  ? 'sec-/docs/api'
-                  : 'sec-/docs/spec',
-            ]),
-          ]}
-          style={{ background: 'transparent', borderInlineEnd: 'none' }}
-        />
-      </Drawer>
+      <Button aria-label="打开导航" icon={<MenuIcon size={20} />} onClick={() => setOpened(true)} type="button" />
+      <Sheet className="jv-lg-sheet" title="导航" open={opened} onOpenChange={setOpened} closeButton fullWidth snapPoints={[.9]}
+        action={<ThemeToggle />}>
+        <nav className="jv-lg-sheet-content" aria-label="导航">{tree(items as Item[])}</nav>
+      </Sheet>
     </>
   );
 });

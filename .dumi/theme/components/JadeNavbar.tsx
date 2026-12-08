@@ -3,16 +3,18 @@
 //   - 「SDKs」做成 lobehub.com 那种「悬浮下拉 mega 卡片」：悬停展开，多列 + 图标 + 标题 + 描述。
 // 由 Header slot 以相对路径引用（不走 dumi/theme 别名，也不依赖 slot 覆盖注册，HMR 即生效）。
 // 路由/激活用 dumi 主包核心导出（Link / useLocation，主题自带 Navbar 也这么用），安全。
-import { createStyles, useTheme } from 'antd-style';
+import { createStyles } from 'antd-style';
 import { Link, useFullSidebarData, useLocation } from 'dumi';
 import { BookOpen, ChevronRight, Code2, Download, FlaskConical } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 // @ts-ignore 主题 store，深层路径无类型声明
 import { useSiteStore } from 'dumi-theme-lobehub/dist/store/useSiteStore';
 import { useT, useLocaleBase, localeHref } from '../locales/strings';
-import { useLiquidGlass, GLASS_PARAMS, GLASS_SATURATION } from './JadeGlass';
+import { NavGlass } from './JadeLiquidSurface';
+
+type MenuKey = 'docs' | 'sdk' | 'products';
 
 type SdkKey = 'web' | 'py' | 'go' | 'ey' | 'vol';
 
@@ -109,11 +111,6 @@ const useStyles = createStyles(({ css, token, cx, isDarkMode }) => {
       background-color 0.2s ease,
       color 0.2s ease;
 
-    &:hover {
-      color: ${fg};
-      background: ${isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.06)'};
-    }
-
     /* 窄桌面（576–767，>575 仍是横排导航但空间吃紧）：收紧内边距，配合 Header 的「图标 Logo + 小间距」
        让 5 个导航项仍能完整排下、不被胶囊 overflow:hidden 裁切。 */
     @media (max-width: 767.98px) {
@@ -121,16 +118,8 @@ const useStyles = createStyles(({ css, token, cx, isDarkMode }) => {
       padding: 0 9px;
     }
   `,
-  // 激活项：磨砂底牌——半透明白/黑底 + 背景模糊，让当前页在通透玻璃上清晰凸出。
-  //（backdrop-filter 若被胶囊自身 transform 掐断，半透明底色仍保证可读。）
   active: css`
-    color: ${fg};
-    background: ${isDarkMode ? 'rgba(255, 255, 255, 0.16)' : 'rgba(0, 0, 0, 0.1)'};
-    backdrop-filter: blur(8px) saturate(150%);
-    -webkit-backdrop-filter: blur(8px) saturate(150%);
-    box-shadow: ${isDarkMode
-      ? '0 0 0 1px rgba(255, 255, 255, 0.12) inset'
-      : '0 0 0 1px rgba(0, 0, 0, 0.08) inset'};
+    font-weight: 650;
   `,
   chevron: css`
     width: 14px;
@@ -147,23 +136,9 @@ const useStyles = createStyles(({ css, token, cx, isDarkMode }) => {
     position: fixed;
     z-index: 1100;
   `,
-  // 玻璃「面板层」：背景与标题栏胶囊一致（colorBgContainer 72% + saturate180% blur16）。
-  //   关键：背景模糊只会被「祖先」的 transform/filter 破坏；面板自身做 layout 形变（transform）不影响自己的 backdrop。
-  //   故定位层只动 left/top（非 transform），面板层可安心用 motion layout 做尺寸形变。
   panel: css`
-    position: relative;
     overflow: hidden;
-
-    border: 1px solid ${token.colorBorderSecondary};
     border-radius: 18px;
-
-    background: color-mix(in srgb, ${token.colorBgContainer} 72%, transparent);
-    box-shadow:
-      0 12px 40px -8px rgba(0, 0, 0, 0.18),
-      0 2px 8px -2px rgba(0, 0, 0, 0.1);
-
-    backdrop-filter: saturate(180%) blur(16px);
-    -webkit-backdrop-filter: saturate(180%) blur(16px);
   `,
   card: css`
     overflow: hidden;
@@ -445,42 +420,31 @@ export default memo(function JadeNavbar() {
     return item.title;
   };
   const nav = useSiteStore((s: any) => s.navData) || [];
-  const { pathname } = useLocation();
+  const { pathname, search, hash } = useLocation();
   const fullSidebar = useFullSidebarData();
-  const theme = useTheme() as any;
-  // 下拉面板的「液态玻璃」：与标题栏胶囊同款位移折射；圆角对齐面板自身(18)。
-  // 注意「背景模糊铁律」：面板的 backdrop-filter 只会被「祖先」transform 掐断 → 故 scale 弹入动画必须放在
-  //   面板自身（自身 transform 不破坏自身 backdrop），定位层只动 left/top/opacity（见下方面板/定位层）。
-  const panelGlass = useLiquidGlass({ ...GLASS_PARAMS, borderRadius: 18 });
-  // 霜底「透明度 70%」= 不透明度 30%（按深浅模式取色：colorBgContainer 浅色白/深色暗，只是把 alpha 统一到 30%）。
-  // 足够通透才能看清液态玻璃折射（之前 50% 太实、把折射糊没了）。
-  const panelGlassStyle = panelGlass.supported
-    ? {
-        background: `color-mix(in srgb, ${theme.colorBgContainer} 68%, transparent)`,
-        backdropFilter: `url(#${panelGlass.filterId}) saturate(${GLASS_SATURATION})`,
-        WebkitBackdropFilter: 'saturate(180%) blur(16px)',
-      }
-    : {};
-  // 共享下拉：active=当前展开的菜单；coords=面板 fixed 定位（落在触发器所在胶囊下方、并相对触发器居中）。
-  const [active, setActive] = useState<'docs' | 'sdk' | 'products' | null>(null);
+  const [active, setActive] = useState<MenuKey | null>(null);
   const [coords, setCoords] = useState<{ left: number; top: number }>({ left: 0, top: 0 });
   const [mounted, setMounted] = useState(false);
-  const closeTimer = useRef<any>(null);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const positioner = useRef<HTMLDivElement>(null);
+  const keyboardEntry = useRef(false);
+  const panelId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const centerXRef = useRef(0); // 当前激活触发器的水平中心（用于把面板居中其下）
-  const widthCache = useRef<Record<'docs' | 'sdk' | 'products', number>>({ docs: 510, sdk: 474, products: 510 }); // 面板宽度缓存（实测自愈）
+  const widthCache = useRef<Record<MenuKey, number>>({ docs: 510, sdk: 474, products: 510 }); // 面板宽度缓存（实测自愈）
   useEffect(() => setMounted(true), []);
 
   const matches = (link: string) => {
-    if (link === '/') return pathname === '/';
-    return pathname === link || pathname.startsWith(link + '/');
+    const target = L(link);
+    return pathname === target || (link !== '/' && pathname.startsWith(target + '/'));
   };
   const sdkActive = matches(SDK_ROOT);
   const productsActive = ['/jadepack', '/jade-ec', '/showcase'].some((l) => matches(l));
 
   // 「文档」项链接到 /docs/spec，但需在整个文档主路由（含 /docs/api 子分区）下都高亮。
   const itemActive = (link: string) =>
-    link?.startsWith('/docs') ? pathname === '/docs' || pathname.startsWith('/docs/') : matches(link);
+    link?.startsWith('/docs') ? matches('/docs') : matches(link);
 
   // 某文档分区（/docs/spec、/docs/api）下的文档篇数 —— 作为大卡片右上角角标。
   const countOf = (prefix: string) => {
@@ -502,8 +466,10 @@ export default memo(function JadeNavbar() {
     const max = Math.max(12, window.innerWidth - width - 12);
     return Math.round(Math.max(12, Math.min(centerX - width / 2, max)));
   };
-  const openMenu = (key: 'docs' | 'sdk' | 'products', el: HTMLElement) => {
+  const openMenu = (key: MenuKey, el: HTMLButtonElement, focusFirst = false) => {
     clearTimeout(closeTimer.current);
+    keyboardEntry.current = focusFirst;
+    trigger.current = el;
     const cap = (el.closest('.jade-capsule-header') as HTMLElement) || el;
     const tr = el.getBoundingClientRect();
     const cr = cap.getBoundingClientRect();
@@ -512,15 +478,50 @@ export default memo(function JadeNavbar() {
     setCoords({ left: place(centerX, widthCache.current[key]), top: Math.round(cr.bottom + 12) });
     setActive(key);
   };
+  const closeMenu = () => {
+    clearTimeout(closeTimer.current);
+    keyboardEntry.current = false;
+    setActive(null);
+  };
   const scheduleClose = () => {
     clearTimeout(closeTimer.current);
-    closeTimer.current = setTimeout(() => setActive(null), 140);
+    closeTimer.current = setTimeout(() => {
+      if (!positioner.current?.contains(document.activeElement)) closeMenu();
+    }, 180);
   };
 
-  // 面板挂载/切换后实测宽度，精确居中（缓存自愈，应对内容变化）。openMenu 已用缓存宽度先行估算，
-  // 故此处通常仅微调、不产生可见跳动。
+  useEffect(() => {
+    closeMenu();
+    return () => clearTimeout(closeTimer.current);
+  }, [pathname, search, hash]);
+
+  useEffect(() => {
+    if (!active) return;
+    const outside = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (!trigger.current?.contains(target) && !positioner.current?.contains(target)) closeMenu();
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (positioner.current?.contains(document.activeElement)) trigger.current?.focus({ preventScroll: true });
+      closeMenu();
+    };
+    document.addEventListener('pointerdown', outside, true);
+    document.addEventListener('keydown', escape);
+    window.addEventListener('resize', closeMenu);
+    return () => {
+      document.removeEventListener('pointerdown', outside, true);
+      document.removeEventListener('keydown', escape);
+      window.removeEventListener('resize', closeMenu);
+    };
+  }, [active]);
+
   useEffect(() => {
     if (!active || !panelRef.current) return;
+    if (keyboardEntry.current) {
+      panelRef.current.querySelector('a')?.focus({ preventScroll: true });
+      keyboardEntry.current = false;
+    }
     const w = panelRef.current.offsetWidth;
     if (!w) return;
     widthCache.current[active] = w;
@@ -663,27 +664,35 @@ export default memo(function JadeNavbar() {
           // 带下拉的触发器（文档 / SDKs）：悬停打开共享面板；点击仍按链接跳转。
           const itemActiveNow = menu === 'sdk' ? sdkActive : menu === 'products' ? productsActive : itemActive(item.link);
           return (
-            <Link
+            <button
               key={key}
-              className={cx(styles.item, itemActiveNow && styles.active)}
-              onMouseEnter={(e) => openMenu(menu, e.currentTarget as HTMLElement)}
-              onMouseLeave={scheduleClose}
-              to={L(item.link || (menu === 'sdk' ? SDK_ROOT : '/docs/spec'))}
+              type="button"
+              className={cx('jv-lg-nav-target', styles.item, itemActiveNow && styles.active)}
+              aria-expanded={active === menu}
+              aria-controls={active === menu ? panelId : undefined}
+              onPointerEnter={(e) => { if (e.pointerType === 'mouse') openMenu(menu, e.currentTarget); }}
+              onPointerLeave={(e) => { if (e.pointerType === 'mouse') scheduleClose(); }}
+              onClick={(e) => active === menu ? closeMenu() : openMenu(menu, e.currentTarget, e.detail === 0)}
+              onKeyDown={(e) => {
+                if (e.key !== 'ArrowDown') return;
+                e.preventDefault();
+                if (active === menu) panelRef.current?.querySelector('a')?.focus({ preventScroll: true });
+                else openMenu(menu, e.currentTarget, true);
+              }}
             >
               {navTitle(item)}
               {chevron(active === menu)}
-            </Link>
+            </button>
           );
         }
         return (
-          <Link key={key} className={cx(styles.item, itemActive(item.link) && styles.active)} to={L(item.link)}>
+          <Link key={key} onClick={closeMenu} className={cx('jv-lg-nav-target', styles.item, itemActive(item.link) && styles.active)} to={L(item.link)}>
             {navTitle(item)}
           </Link>
         );
       })}
 
-      {/* 共享下拉面板：portal 到 body、fixed 定位。切换菜单时整张面板滑动到新触发器下方（动画 left/top），
-          尺寸用 motion layout 形变，内容用 AnimatePresence 交叉淡入淡出。 */}
+      {/* One portal exit; menu changes only fade the incoming content. */}
       {mounted &&
         createPortal(
           <AnimatePresence>
@@ -693,50 +702,42 @@ export default memo(function JadeNavbar() {
                 // 定位层「任何时刻都不能有 transform 或 opacity<1」（祖先的 transform/opacity 都会掐断面板玻璃的
                 //   背景折射，导致「动画完才有玻璃」）→ 这里只动 left/top（非 transform、非 opacity）。
                 //   淡入(opacity) + 缩放(scale) 全部下放到「带玻璃的面板自身」。
-                animate={{ left: coords.left, top: coords.top }}
+                animate={{ left: coords.left, top: coords.top, opacity: 1, pointerEvents: 'auto' }}
                 className={styles.ddPositioner}
-                initial={{ left: coords.left, top: coords.top }}
-                onMouseEnter={() => clearTimeout(closeTimer.current)}
-                onMouseLeave={scheduleClose}
+                initial={{ left: coords.left, top: coords.top, opacity: 0 }}
+                id={panelId}
+                exit={{ opacity: 0, pointerEvents: 'none', transition: { duration: 0.14 } }}
+                ref={positioner}
+                onPointerEnter={(e) => { if (e.pointerType === 'mouse') clearTimeout(closeTimer.current); }}
+                onPointerLeave={(e) => { if (e.pointerType === 'mouse') scheduleClose(); }}
+                onBlur={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget)) closeMenu();
+                }}
+                onClick={(e) => {
+                  if ((e.target as Element).closest('a')) closeMenu();
+                }}
                 transition={{
                   // 切换触发器时的「来回滑动」：用 duration+bounce 的弹簧，bounce 0.42 给明显过冲回弹 → iOS Q 弹手感。
                   left: { type: 'spring', duration: 0.52, bounce: 0.42 },
                   top: { type: 'spring', duration: 0.52, bounce: 0.42 },
+                  opacity: { duration: 0.14, ease: 'easeOut' },
                 }}
               >
-                <motion.div
-                  // iOS 风：从顶边中心淡入 + 轻微缩放弹入。opacity/scale 都在「面板自身」上 —— 自身的
-                  //   transform/opacity 不破坏自身 backdrop → 玻璃从出现第一帧就在（淡入/缩放过程中持续折射）。
-                  animate={{ opacity: 1, scale: 1 }}
-                  className={styles.panel}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  layout="size"
-                  ref={(el) => {
-                    panelRef.current = el;
-                    panelGlass.ref(el);
-                  }}
-                  style={{ transformOrigin: 'top center', ...panelGlassStyle }}
-                  transition={{
-                    default: { type: 'spring', stiffness: 360, damping: 26 }, // scale 弹入（轻微回弹）
-                    layout: { type: 'spring', duration: 0.52, bounce: 0.42 }, // 尺寸随触发器切换 Q 弹形变，与滑动同手感
-                    opacity: { duration: 0.16, ease: 'easeOut' },
-                  }}
-                >
-                  {panelGlass.svg}
-                  <AnimatePresence initial={false} mode="popLayout">
+                <div className="jv-lg-nav-panel" ref={panelRef} data-glass-skip="">
+                  <NavGlass className="jv-lg-nav-panel-face" aria-hidden="true" />
+                  <motion.div layout="size" className="jv-lg-nav-panel-content"
+                    transition={{ layout: { type: 'spring', duration: 0.52, bounce: 0.42 } }}
+                  >
                     <motion.div
                       animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
                       initial={{ opacity: 0 }}
                       key={active}
-                      onClick={() => setActive(null)}
                       transition={{ duration: 0.16 }}
                     >
                       {active === 'docs' ? docsCard : active === 'products' ? productsCard : megaCard}
                     </motion.div>
-                  </AnimatePresence>
-                </motion.div>
+                  </motion.div>
+                </div>
               </motion.div>
             )}
           </AnimatePresence>,

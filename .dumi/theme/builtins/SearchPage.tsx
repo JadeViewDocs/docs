@@ -1,11 +1,10 @@
 // 独立全站搜索页 /search（由文档路由 docs/search.md 中 <SearchPage /> 渲染）。
 // 默认全站搜索，可通过「全部/文档/SDK/博客」分区筛选（按 hint link 顶层路由段，与侧栏分区口径一致）。
 // 复用 dumi 的 useSiteSearch（同一套索引）与主题的 SearchResult，表单放大到整页版式。
-import { SearchBar as Input } from '@lobehub/ui';
-import { Segmented } from 'antd';
+import { Input, SegmentedControl } from '../components/JadeLiquidControls';
+import { Search } from 'lucide-react';
 import { createStyles } from 'antd-style';
 import { useSiteSearch } from 'dumi';
-import { Search } from 'lucide-react';
 import { memo, useMemo, useState } from 'react';
 // @ts-ignore 主题内部组件，深层路径无类型声明
 import SearchResult from 'dumi-theme-lobehub/dist/slots/SearchResult';
@@ -76,20 +75,11 @@ export default memo(function SearchPage() {
           : 'Covers all docs, SDKs and blog posts; results appear as you type.'}
       </p>
       <div className={styles.bar}>
-        <Input
-          autoFocus
-          enableShortKey
-          icon={Search}
-          onChange={(e: any) => setKeywords(e.target.value)}
-          placeholder={placeholder}
-          style={{ width: '100%' }}
-          type="block"
-        />
+        <Input id="jv-site-search" type="search" clearLabel={zh ? "清空搜索" : "Clear search"} icon={<Search size={18} />} aria-label={placeholder} autoFocus onValueChange={setKeywords} value={keywords} placeholder={placeholder} style={{ width: "100%" }} />
       </div>
-      <Segmented
-        block
-        onChange={(v: any) => setMode(v)}
-        options={filterOptions}
+      <SegmentedControl
+        onValueChange={(v: any) => setMode(v)}
+        items={filterOptions}
         style={{ marginBottom: 16 }}
         value={mode}
       />
