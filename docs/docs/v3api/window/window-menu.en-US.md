@@ -8,15 +8,17 @@ group:
 
 # Window Menu Bar
 
+For backdrop layers, motion, and fallback appearances, see [Menu window design](/en-US/docs/spec/menu-window-design).
+
 The window menu bar sits directly below the title bar and is part of the window client area: it takes up height at the top of the page, and page content starts below its bottom edge. JadeView draws it natively, not as page DOM, so page styles and scrolling do not affect it.
 
-![JadeView Window Menu Bar overview and callouts](/screenshot/menubar-overview-annotated.en.png)
+![JadeView Window Menu Bar overview and callouts](/screenshot/window-menu-20dip.en.svg)
 
 From the numbered callouts above:
 
 1. **Window title bar**: Keeps native navigation and caption buttons; the menu bar does not consume title bar height.
 2. **Window menu bar (28 DIP)**: Fixed below the title bar; its height scales automatically with the system DPI.
-3. **Dropdown menu flyout**: Opens on click or hover switch with 10pt continuous-curve corners, a 1px anti-aliased border, and Acrylic backdrop.
+3. **Dropdown menu flyout**: Opens on click or when hovering between top-level items. On Windows it follows the [owner-window corner rules](/en-US/docs/v3api/menu/menu-api#menu-corners-follow-the-owner-window), inheriting 20JC in this example.
 4. **Web content area**: Page layout starts directly beneath the menu bar bottom edge without overlap.
 
 For field meanings and icon rules, see [Menu API](/en-US/docs/v3api/menu/menu-api#item-structure-jademenuitemdesc); for page context menus, see [Page Context Menu](/en-US/docs/v3api/menu/context-menu-api).

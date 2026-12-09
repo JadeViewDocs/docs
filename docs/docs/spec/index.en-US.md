@@ -12,6 +12,8 @@ group:
 
 JadeView is built for Web interfaces: lightweight, secure, and simple to use. It makes applications smooth and beautiful, boosting development efficiency dramatically.
 
+See [Corner standards](/en-US/docs/spec/corner-standard) for JCC presets, menu inheritance, and title bar layout.
+
 ## Key Features
 
 - **Cross-platform support**: Supports both Windows and Linux platforms

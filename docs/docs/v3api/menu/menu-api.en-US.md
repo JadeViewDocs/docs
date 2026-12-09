@@ -8,9 +8,11 @@ group:
 
 # Menus
 
+For backdrop layers, motion, and fallback appearances, see [Menu window design](/en-US/docs/spec/menu-window-design).
+
 JadeView provides native-style popup menus (`jade_menu_popup`) for dropdown lists, custom context menus, and tray overlays. Window menu bars attached below the title bar have their own page: [Window Menu Bar](/en-US/docs/v3api/window/window-menu).
 
-![JadeView popup menu example (light mode dropdown with selection check and 10pt continuous-curve acrylic surface)](/screenshot/menu-overview.jpg)
+![Windows menu corners: 12JC by default, or 16JC or 20JC inherited from the owner](/screenshot/menu-corner-presets.en.svg)
 
 ## Tutorial: Open a choice menu from a button
 
@@ -54,16 +56,20 @@ int32_t show_view_menu(uint32_t window_id) {
 
 ## Anatomy and visual design
 
-Popup menus use real-time translucent Acrylic on Windows 11 and solid rounded panels on Windows 10 and Linux. All platforms share **10pt continuous curvature corners (Squircle)**, a crisp 1px anti-aliased border, and concentric 6pt hover highlights.
+Popup menus use Acrylic on Windows 11 when transparency is available. They use a solid fill when it is unavailable and on Windows 10 and Linux.
 
-![Popup menu real-photo anatomy](/screenshot/menu-overview-annotated.en.png)
+### Menu corners follow the owner window
+
+On Windows, popup menus and their submenus inherit the owner window’s 16JC (`corner_radius = 3`) or 20JC (`corner_radius = 4`) preset. For smaller presets or with no owner (for example, a tray menu opened with `0`), menus use 12JC by default. Linux menus use 10 DIP and do not inherit Windows window presets.
+
+![Popup menu anatomy illustrated with inherited 20JC corners](/screenshot/menu-overview-20dip.en.svg)
 
 From the numbered callouts above:
 
-1. **10pt continuous-curve border**: Outer shell uses a 10 DIP squircle outline with a 1px anti-aliased border.
+1. **Continuous corners and a 1px border**: The illustrated menu inherits its 20JC preset from the owner.
 2. **Check and icon column (`kind = 3 / 4`)**: Renders check/radio marks alongside optional PNG/ICO bitmaps or font glyphs. Right-aligned `accelerator` labels (such as `"Ctrl+O"`) are also supported.
-3. **Acrylic translucent backdrop**: Samples underlying windows smoothly on Windows 11 while keeping menu labels legible.
-4. **Work-area clamping and soft shadow**: Automatically clamps inside the work area or flips upward near screen edges, paired with a layered shadow and 6pt concentric hover highlight (see [Page Context Menu](/en-US/docs/v3api/menu/context-menu-api)).
+3. **Acrylic translucent backdrop**: When available on Windows 11, Acrylic samples the content behind the menu while keeping labels legible.
+4. **Work-area clamping and soft shadow**: Automatically clamps inside the work area or flips upward near screen edges, with hover highlights and a soft shadow where supported (see [Page Context Menu](/en-US/docs/v3api/menu/context-menu-api)).
 
 ## Show a popup menu (`jade_menu_popup`)
 

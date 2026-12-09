@@ -53,6 +53,8 @@ Windows 和 Linux 均支持明暗主题。Linux 优先通过 XDG 桌面门户读
 
 <h2 id="window-backdrop">窗口背景材质</h2>
 
+材质怎么选、回退时怎么保留同样的内容层次，见[窗口材质设计指南](/docs/spec/window-materials)。
+
 ```c
 int32_t set_window_backdrop(uint32_t window_id, const char* backdrop_type);
 ```

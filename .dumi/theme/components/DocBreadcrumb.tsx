@@ -4,7 +4,7 @@ import { matchRoutes, useAppData, useLocation, useNavigate } from 'dumi';
 import { ArrowLeft, Check, Ellipsis, Pencil } from 'lucide-react';
 import isEqual from 'fast-deep-equal';
 import { motion, useReducedMotion } from 'motion/react';
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useId, useState } from 'react';
 // @ts-ignore 主题 store，深层路径无类型声明
 import { useSiteStore } from 'dumi-theme-lobehub/dist/store/useSiteStore';
 import { useLocaleBase, useT } from '../locales/strings';
@@ -150,6 +150,8 @@ const DocPageActions = memo(function DocPageActions({
 
 export default memo(function DocBreadcrumb() {
   const { pathname } = useLocation();
+  const fusion = `jv-crumb-fusion-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const reduceMotion = useReducedMotion();
   const { clientRoutes } = useAppData();
   const sourceId = matchRoutes(clientRoutes, pathname)?.at(-1)?.route.id;
   const navigate = useNavigate();
@@ -196,18 +198,45 @@ export default memo(function DocBreadcrumb() {
       }}
     >
       <nav aria-label={locale === 'en-US' ? 'Document navigation' : '文档导航'} className="jv-lg-crumb">
-        <Button type="button" aria-label={locale === 'en-US' ? 'Back' : '返回'} icon={<ArrowLeft size={17} />}
-          className="jv-lg-crumb-control" onClick={back} />
-        <GlassMenu tempo="quick">
-          <GlassMenuTrigger aria-label={locale === 'en-US' ? 'Breadcrumb' : '面包屑'} className="jv-lg-crumb-control jv-lg-crumb-menu-trigger">
-            <Ellipsis size={18} aria-hidden="true" />
-          </GlassMenuTrigger>
-          <GlassMenuContent align="start" className="jv-lg-crumb-menu">
-            {trail.map(({ path, label }) => <GlassMenuItem key={path} onSelect={() => navigate(b + path)}>{label}</GlassMenuItem>)}
-            {trail.length > 0 && <GlassMenuSeparator />}
-            <GlassMenuItem aria-current="page"><Check size={15} aria-hidden="true" />{pageTitle}</GlassMenuItem>
-          </GlassMenuContent>
-        </GlassMenu>
+        <motion.div
+          className="jv-lg-crumb-buttons"
+          initial={reduceMotion ? false : { '--jv-crumb-gap': 0 }}
+          animate={{ '--jv-crumb-gap': 8 }}
+          transition={{ type: 'spring', stiffness: 340, damping: 15, mass: 0.9, delay: 0.5 }}
+        >
+          <svg className="jv-lg-crumb-fusion" aria-hidden="true">
+            <defs>
+              <filter id={fusion} filterUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+                <feGaussianBlur stdDeviation="2.7" />
+                <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 16 -7" result="shape" />
+                <feMorphology in="shape" operator="erode" radius="1" result="inner" />
+                <feComposite in="shape" in2="inner" operator="out" result="rim" />
+                <feFlood floodOpacity=".18" floodColor="currentColor" />
+                <feComposite in2="shape" operator="in" result="glass" />
+                <feFlood floodOpacity=".32" floodColor="currentColor" />
+                <feComposite in2="rim" operator="in" />
+                <feComposite in2="glass" operator="over" />
+              </filter>
+            </defs>
+            <g filter={`url(#${fusion})`}>
+              <rect x="4" y="4" width="36" height="36" rx="18" />
+              <rect className="jv-lg-crumb-fusion-bridge" x="22" y="4" width="41" height="36" rx="3" />
+              <rect className="jv-lg-crumb-fusion-menu" x="40" y="4" width="46" height="36" rx="18" />
+            </g>
+          </svg>
+          <Button type="button" aria-label={locale === 'en-US' ? 'Back' : '返回'} icon={<ArrowLeft size={17} />}
+            className="jv-lg-crumb-control" onClick={back} />
+          <GlassMenu tempo="quick">
+            <GlassMenuTrigger aria-label={locale === 'en-US' ? 'Breadcrumb' : '面包屑'} className="jv-lg-crumb-control jv-lg-crumb-menu-trigger">
+              <Ellipsis size={18} aria-hidden="true" />
+            </GlassMenuTrigger>
+            <GlassMenuContent align="start" className="jv-lg-crumb-menu">
+              {trail.map(({ path, label }) => <GlassMenuItem key={path} onSelect={() => navigate(b + path)}>{label}</GlassMenuItem>)}
+              {trail.length > 0 && <GlassMenuSeparator />}
+              <GlassMenuItem aria-current="page"><Check size={15} aria-hidden="true" />{pageTitle}</GlassMenuItem>
+            </GlassMenuContent>
+          </GlassMenu>
+        </motion.div>
         <span aria-current="page">{pageTitle}</span>
       </nav>
       <DocPageActions locale={locale} route={route} sourceId={sourceId} />

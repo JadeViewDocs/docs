@@ -8,15 +8,17 @@ group:
 
 # Page Context Menu
 
+For backdrop layers, motion, and fallback appearances, see [Menu window design](/en-US/docs/spec/menu-window-design).
+
 The page context menu handles right-click actions inside a WebView. By default JadeView shows the browser's native menu for the clicked target; to customize items, bind a per-WebView template with `jade_webview_set_context_menu`.
 
-![Annotated page context menu and cascading submenu](/screenshot/menu-context-annotated.en.png)
+![Annotated page context menu and cascading submenu](/screenshot/menu-context-20dip.en.svg)
 
 From the numbered callouts above:
 
-1. **10pt continuous-curve border**: Shares the same rendering engine as `jade_menu_popup`, with live acrylic blur and a 1px anti-aliased border.
+1. **Continuous corners and a 1px border**: On Windows, both menus follow the [owner-window corner rules](/en-US/docs/v3api/menu/menu-api#menu-corners-follow-the-owner-window). The main menu and submenu inherit 20JC in this example.
 2. **Built-in `role` actions and separators**: Items with a `role` execute directly in the browser or runtime (e.g. copy image link, inspect element) without firing custom click events.
-3. **6pt concentric hover highlight**: 4 DIP inset matching the outer squircle curvature; items with submenus expand automatically on hover.
+3. **Concentric hover highlight**: Items with submenus expand automatically on hover.
 4. **Cascading submenus**: Nested under a submenu item via `parent_id` (up to 3 levels, 512 items total).
 5. **Shortcut hint column**: Right-aligned `accelerator` text (such as `Ctrl, Ctrl`), display only.
 

@@ -1,31 +1,58 @@
 // 自定义顶部导航（替换 lobehub 扁平 Tabs）：
 //   - 普通项（首页 / 文档指南 / API）为胶囊式链接，按当前路由高亮；
-//   - 「SDKs」做成 lobehub.com 那种「悬浮下拉 mega 卡片」：悬停展开，多列 + 图标 + 标题 + 描述。
 // 由 Header slot 以相对路径引用（不走 dumi/theme 别名，也不依赖 slot 覆盖注册，HMR 即生效）。
 // 路由/激活用 dumi 主包核心导出（Link / useLocation，主题自带 Navbar 也这么用），安全。
 import { createStyles } from 'antd-style';
 import { Link, useFullSidebarData, useLocation } from 'dumi';
-import { BookOpen, ChevronRight, Code2, Download, FlaskConical } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
-import { memo, useEffect, useId, useRef, useState } from 'react';
+import { ArrowUpRight, BookOpen, Code2, Download, FlaskConical, PanelsTopLeft } from 'lucide-react';
+import { AnimatePresence, motion, usePresence, useReducedMotion } from 'motion/react';
+import { memo, useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 // @ts-ignore 主题 store，深层路径无类型声明
 import { useSiteStore } from 'dumi-theme-lobehub/dist/store/useSiteStore';
 import { useT, useLocaleBase, localeHref } from '../locales/strings';
 import { NavGlass } from './JadeLiquidSurface';
+import { GlassPopupAnchor, GlassPopupSurface, useGlassPopup, type GlassPopup } from '../vendor/liquid-glass/glass-popup';
 
 type MenuKey = 'docs' | 'sdk' | 'products';
 
+type NavGlassAnchor = { x: number; width: number };
+
+function NavOpeningGlass({ reveal, panel }: { reveal: GlassPopup; panel: RefObject<HTMLDivElement | null> }) {
+  const [isPresent, safeToRemove] = usePresence();
+  useEffect(() => {
+    if (isPresent || !safeToRemove) return;
+    const node = panel.current;
+    if (!node) return safeToRemove();
+
+    // Same exit handshake as GlassSelect: the engine finishes the hold when the glass lands.
+    node.setAttribute('data-ending-style', '');
+    const hold = node.querySelector(':scope > [data-glass-hold]')?.getAnimations()[0];
+    if (!hold) return safeToRemove();
+    let cancelled = false;
+    const finish = () => { if (!cancelled) safeToRemove(); };
+    hold.finished.then(finish, finish);
+    const fallback = window.setTimeout(finish, 1200);
+    return () => {
+      cancelled = true;
+      clearTimeout(fallback);
+      node.removeAttribute('data-ending-style');
+    };
+  }, [isPresent, panel, safeToRemove]);
+  return <GlassPopupSurface popup={reveal} />;
+}
+
 type SdkKey = 'web' | 'py' | 'go' | 'ey' | 'vol';
+const NAV_MENU_WIDTH = 736;
 
 // 图标：能用真实品牌 logo 的用真实 logo（彩色 SVG，存于 public/sdk/，devicon 来源）；
 // 易语言 / 火山无公开 logo，用品牌色「字徽」（比抽象线条统一、清晰）。
-const SDK_ICON: Record<string, { type: 'img'; src: string; bg?: string } | { type: 'char'; char: string; color: string }> = {
+const SDK_ICON: Record<string, { type: 'img'; src: string } | { type: 'char'; char: string }> = {
   web: { type: 'img', src: '/sdklogo/javascript.svg' },
   py: { type: 'img', src: '/sdklogo/python.svg' },
-  go: { type: 'img', src: '/sdklogo/go.svg', bg: '#007D9C' }, // 白色 GO logo → Go 品牌深蓝底
-  ey: { type: 'char', char: '易', color: '#F97316' },
-  vol: { type: 'char', char: '火', color: '#e8533f' },
+  go: { type: 'img', src: '/sdklogo/go.svg' }, // 白色 GO logo → Go 品牌深蓝底
+  ey: { type: 'char', char: '易' },
+  vol: { type: 'char', char: '火' },
 };
 
 // 结构（key/链接）固定；标题与描述走 useT()（见 ../locales/strings）。
@@ -41,33 +68,25 @@ const SDK_ITEMS: { key: SdkKey; link: string }[] = [
 // SDK 分区已统一收纳在 /sdks 子路由下，激活态只需匹配该前缀
 const SDK_ROOT = '/sdks';
 
-// 「文档」下拉的两张大卡片（仿 lobehub.com 顶部导航左侧大卡片）：顶部色块 + 图标 + 页数角标，下方标题/描述。
 // 标题/描述走 useT()；这里只放结构（key/链接/图标/配色）。
 const DOCS_SECTIONS = [
   {
     key: 'spec' as const,
     link: '/docs/spec',
     icon: <BookOpen size={18} />,
-    grad: 'linear-gradient(135deg, rgba(249,115,22,0.22), rgba(249,115,22,0.04))',
-    iconBg: '#F97316',
   },
   {
     key: 'v3api' as const,
     link: '/docs/v3api',
     icon: <FlaskConical size={18} />,
-    grad: 'linear-gradient(135deg, rgba(56,189,248,0.22), rgba(14,165,233,0.05))',
-    iconBg: 'linear-gradient(135deg, #38BDF8, #0EA5E9)',
   },
   {
     key: 'api' as const,
     link: '/docs/api',
     icon: <Code2 size={18} />,
-    grad: 'linear-gradient(135deg, rgba(251,191,36,0.22), rgba(234,88,12,0.10))',
-    iconBg: 'linear-gradient(135deg, #FBBF24, #EA580C)',
   },
 ];
 
-// 「产品」下拉的大卡片（复用「文档」的 docBig 卡壳）：JadePack / Jade EC 查看器。
 // 标题/描述走 useT()（见 ../locales/strings 的 navbar.products）；logo 为各产品自带的 app 图标（public/product/）。
 // 「案例」(/showcase) 不是产品，不放卡片——落在本下拉底部的「案例」菜单行（SDK 同款行式，见 productsFooter）。
 const PRODUCTS = [
@@ -77,7 +96,7 @@ const PRODUCTS = [
   { key: 'cleanPro' as const, link: 'https://apps.microsoft.com/detail/9pmt4mmz1fks', logo: '/product/clean-pro.png', external: true },
 ];
 
-const useStyles = createStyles(({ css, token, cx, isDarkMode }) => {
+const useStyles = createStyles(({ css, isDarkMode }) => {
   // 玻璃胶囊很通透，导航文字必须高对比：深色纯白、浅色纯黑，避免与背后折射画面糊在一起。
   const fg = isDarkMode ? '#fff' : '#000';
   return {
@@ -136,270 +155,6 @@ const useStyles = createStyles(({ css, token, cx, isDarkMode }) => {
     position: fixed;
     z-index: 1100;
   `,
-  panel: css`
-    overflow: hidden;
-    border-radius: 18px;
-  `,
-  card: css`
-    overflow: hidden;
-    width: max-content;
-    max-width: 560px;
-  `,
-  cols: css`
-    display: grid;
-    grid-template-columns: repeat(2, minmax(200px, 1fr));
-    gap: 2px 28px;
-    padding: 20px 22px;
-  `,
-  menuItem: css`
-    display: flex;
-    gap: 12px;
-    align-items: flex-start;
-
-    padding: 8px 10px;
-    border-radius: 10px;
-
-    color: inherit;
-    text-decoration: none;
-
-    transition: background-color 0.15s ease;
-
-    &:hover {
-      background: ${token.colorFillTertiary};
-    }
-  `,
-  // 真实 logo 容器：中性底牌（JS/Python 等全彩 logo 深浅两色都清晰）。
-  // 白色单色 logo（如 go.svg 是纯白 GO）单独给品牌深底，见 SDK_ICON.bg —— 否则白 logo 在浅底上看不见。
-  icon: css`
-    overflow: hidden;
-    flex-shrink: 0;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    width: 36px;
-    height: 36px;
-    border-radius: 9px;
-
-    background: ${token.colorFillSecondary};
-
-    img {
-      width: 22px;
-      height: 22px;
-      object-fit: contain;
-    }
-  `,
-  // 字徽（易语言 / 火山）：品牌色底 + 白字
-  iconChar: css`
-    flex-shrink: 0;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    width: 36px;
-    height: 36px;
-    border-radius: 9px;
-
-    font-size: 18px;
-    font-weight: 700;
-    line-height: 1;
-    color: #fff;
-  `,
-  // 「案例」字徽（产品下拉底部的案例入口，SDK 同行式）：品牌橙底 + 白字
-  caseChar: css`
-    flex-shrink: 0;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    width: 36px;
-    height: 36px;
-    border-radius: 9px;
-
-    font-size: 18px;
-    font-weight: 700;
-    line-height: 1;
-    color: #fff;
-    background: linear-gradient(135deg, #FDBA74, #F97316);
-    box-shadow: 0 4px 12px -4px rgba(249, 115, 22, 0.5);
-  `,
-  mTitle: css`
-    display: block;
-
-    font-size: 14px;
-    font-weight: 600;
-    line-height: 1.3;
-    color: ${token.colorText};
-  `,
-  mDesc: css`
-    display: block;
-
-    margin-top: 3px;
-    font-size: 12px;
-    line-height: 1.4;
-    color: ${token.colorTextSecondary};
-  `,
-  // 底部「SDK 下载中心」高亮卡片条（仿 lobehub.com 下拉底部那条）：整条可点，hover 浅底 + 箭头微移。
-  footer: css`
-    padding: 8px 10px;
-    border-top: 1px solid ${token.colorBorderSecondary};
-  `,
-  downloadCard: css`
-    display: flex;
-    gap: 12px;
-    align-items: center;
-
-    padding: 10px 12px;
-    border-radius: 12px;
-
-    color: inherit;
-    text-decoration: none;
-
-    transition: background-color 0.15s ease;
-
-    &:hover {
-      background: ${token.colorFillTertiary};
-    }
-    &:hover .jade-dl-arrow {
-      color: ${token.colorText};
-      transform: translateX(3px);
-    }
-  `,
-  // 图标徽标：品牌渐变底 + 白色下载图标（与卡片其余图标体量一致）
-  downloadIcon: css`
-    flex-shrink: 0;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    width: 36px;
-    height: 36px;
-    border-radius: 9px;
-
-    color: #fff;
-    background: linear-gradient(135deg, #FDBA74, #F97316);
-  `,
-  downloadBody: css`
-    overflow: hidden;
-    flex: 1;
-    min-width: 0;
-  `,
-  downloadTitle: css`
-    display: block;
-
-    font-size: 14px;
-    font-weight: 600;
-    line-height: 1.3;
-    color: ${token.colorText};
-  `,
-  downloadDesc: css`
-    display: block;
-
-    margin-top: 2px;
-    font-size: 12px;
-    line-height: 1.4;
-    color: ${token.colorTextSecondary};
-  `,
-  downloadArrow: css`
-    flex-shrink: 0;
-    color: ${token.colorTextTertiary};
-    transition: transform 0.15s ease, color 0.15s ease;
-  `,
-  // 「文档」下拉：大卡片网格（参考图左侧 Marketplace 卡片）
-  docCard: css`
-    display: flex;
-    gap: 12px;
-    padding: 16px;
-  `,
-  docBig: css`
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-
-    width: 232px;
-    border: 1px solid ${token.colorBorderSecondary};
-    border-radius: 14px;
-
-    color: inherit;
-    text-decoration: none;
-
-    background: ${token.colorBgContainer};
-    transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
-
-    &:hover {
-      border-color: ${token.colorBorder};
-      box-shadow: ${token.boxShadowTertiary};
-      transform: translateY(-2px);
-    }
-    &:hover .jade-doc-arrow {
-      opacity: 1;
-      transform: translateX(2px);
-    }
-  `,
-  docMedia: css`
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-
-    height: 78px;
-    padding: 14px;
-  `,
-  docMediaIcon: css`
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-
-    color: #fff;
-  `,
-  docCount: css`
-    font-size: 12px;
-    font-weight: 600;
-    color: ${token.colorTextSecondary};
-    font-variant-numeric: tabular-nums;
-  `,
-  docBody: css`
-    padding: 12px 14px 14px;
-  `,
-  docCardTitle: css`
-    display: flex;
-    gap: 4px;
-    align-items: center;
-
-    font-size: 15px;
-    font-weight: 600;
-    color: ${token.colorText};
-  `,
-  docArrow: css`
-    flex-shrink: 0;
-    opacity: 0;
-    color: ${token.colorTextTertiary};
-    transition: transform 0.18s ease, opacity 0.18s ease;
-  `,
-  docCardDesc: css`
-    margin-top: 4px;
-    font-size: 12.5px;
-    line-height: 1.5;
-    color: ${token.colorTextSecondary};
-  `,
-  prodInner: css`
-    display: flex;
-    flex-direction: column;
-    padding: 16px;
-  `,
-  prodLogo: css`
-    width: 46px;
-    height: 46px;
-    margin-bottom: 12px;
-    border-radius: 11px;
-  `,
   };
 });
 
@@ -432,8 +187,24 @@ export default memo(function JadeNavbar() {
   const panelId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const centerXRef = useRef(0); // 当前激活触发器的水平中心（用于把面板居中其下）
-  const widthCache = useRef<Record<MenuKey, number>>({ docs: 510, sdk: 474, products: 510 }); // 面板宽度缓存（实测自愈）
-  useEffect(() => setMounted(true), []);
+  const widthCache = useRef<Record<MenuKey, number>>({ docs: NAV_MENU_WIDTH, sdk: NAV_MENU_WIDTH, products: NAV_MENU_WIDTH }); // 面板宽度缓存（实测自愈）
+  const navRef = useRef<HTMLElement>(null);
+  const [bar, setBar] = useState<HTMLElement | null>(null);
+  const reveal = useGlassPopup({ opening: 'stretch', tempo: 'quick' });
+  useEffect(() => {
+    const element = navRef.current?.closest<HTMLElement>('.jv-lg-nav-full');
+    if (element) {
+      // GlassSelect's labels are siblings of its anchor canvas; keep the same structure here.
+      element.dataset.jvNavNeckX = '';
+      setBar(element);
+    }
+    setMounted(true);
+    return () => {
+      if (!element) return;
+      delete element.dataset.jvNavNeckX;
+      delete element.dataset.jvNavNeckWidth;
+    };
+  }, []);
 
   const matches = (link: string) => {
     const target = L(link);
@@ -466,6 +237,14 @@ export default memo(function JadeNavbar() {
     const max = Math.max(12, window.innerWidth - width - 12);
     return Math.round(Math.max(12, Math.min(centerX - width / 2, max)));
   };
+  const reduceMotion = useReducedMotion();
+  const openingId = useRef(0);
+  const [openingAnchor, setOpeningAnchor] = useState<NavGlassAnchor | null>(null);
+  useEffect(() => {
+    if (!bar || !openingAnchor) return;
+    bar.dataset.jvNavNeckX = String(openingAnchor.x);
+    bar.dataset.jvNavNeckWidth = String(openingAnchor.width);
+  }, [bar, openingAnchor]);
   const openMenu = (key: MenuKey, el: HTMLButtonElement, focusFirst = false) => {
     clearTimeout(closeTimer.current);
     keyboardEntry.current = focusFirst;
@@ -473,9 +252,18 @@ export default memo(function JadeNavbar() {
     const cap = (el.closest('.jade-capsule-header') as HTMLElement) || el;
     const tr = el.getBoundingClientRect();
     const cr = cap.getBoundingClientRect();
+    // Pair the actual navigation capsule with the popup, as GlassSelect pairs its two surfaces.
+    if (!active) {
+      openingId.current += 1;
+      setOpeningAnchor(!reduceMotion && !focusFirst && bar
+        ? { x: tr.left + tr.width / 2 - bar.getBoundingClientRect().left, width: tr.width }
+        : null);
+    } else if (active !== key && openingAnchor && bar) {
+      setOpeningAnchor({ x: tr.left + tr.width / 2 - bar.getBoundingClientRect().left, width: tr.width });
+    }
     const centerX = tr.left + tr.width / 2;
     centerXRef.current = centerX;
-    setCoords({ left: place(centerX, widthCache.current[key]), top: Math.round(cr.bottom + 12) });
+    setCoords({ left: place(centerX, Math.min(widthCache.current[key], window.innerWidth - 24)), top: Math.round(cr.bottom + 12) });
     setActive(key);
   };
   const closeMenu = () => {
@@ -544,25 +332,37 @@ export default memo(function JadeNavbar() {
     </svg>
   );
 
+  const tileBody = (icon: React.ReactNode, title: string, description: string, badge?: string) => (
+    <>
+      <span className="jv-nav-tile-icon" aria-hidden="true">{icon}</span>
+      <span className="jv-nav-tile-copy">
+        <strong>{title}</strong>
+        <span>{description}</span>
+      </span>
+      {badge ? <span className="jv-nav-tile-badge">{badge}</span> : <ArrowUpRight className="jv-nav-tile-arrow" size={14} aria-hidden="true" />}
+    </>
+  );
+
+  const featureBody = (icon: React.ReactNode, title: string, description: string, label: string) => (
+    <>
+      <span className="jv-nav-feature-label">{label}</span>
+      <span className="jv-nav-feature-art" aria-hidden="true">{icon}</span>
+      <span className="jv-nav-feature-copy">
+        <strong>{title}</strong>
+        <span>{description}</span>
+      </span>
+      <ArrowUpRight className="jv-nav-feature-arrow" size={17} aria-hidden="true" />
+    </>
+  );
+
   const docsCard = (
-    <div className={styles.docCard}>
-      {DOCS_SECTIONS.map((s) => {
-        const n = countOf(s.link);
+    <div className="jv-nav-tiles jv-nav-tiles-docs" data-section="docs" style={{ width: NAV_MENU_WIDTH }}>
+      {DOCS_SECTIONS.map((item) => {
+        const text = t.navbar.docsSections[item.key];
+        const count = countOf(item.link);
         return (
-          <Link key={s.link} className={styles.docBig} to={L(s.link)}>
-            <div className={styles.docMedia} style={{ background: s.grad }}>
-              <span className={styles.docMediaIcon} style={{ background: s.iconBg }}>
-                {s.icon}
-              </span>
-              {n > 0 && <span className={styles.docCount}>{n}{t.navbar.countSuffix}</span>}
-            </div>
-            <div className={styles.docBody}>
-              <span className={styles.docCardTitle}>
-                {t.navbar.docsSections[s.key].title}
-                <ChevronRight className={cx(styles.docArrow, 'jade-doc-arrow')} size={15} />
-              </span>
-              <span className={styles.docCardDesc}>{t.navbar.docsSections[s.key].desc}</span>
-            </div>
+          <Link key={item.link} className="jv-nav-tile" to={L(item.link)}>
+            {tileBody(item.icon, text.title, text.desc, count > 0 ? count + t.navbar.countSuffix : undefined)}
           </Link>
         );
       })}
@@ -570,90 +370,46 @@ export default memo(function JadeNavbar() {
   );
 
   const megaCard = (
-    <div className={styles.card}>
-      <div className={styles.cols}>
-        {SDK_ITEMS.map((it) => {
-          const ic = SDK_ICON[it.key];
+    <div className="jv-nav-tiles" data-section="sdk" style={{ width: NAV_MENU_WIDTH }}>
+      <Link className="jv-nav-feature" to={L('/download')}>
+        {featureBody(<Download size={32} strokeWidth={1.5} />, t.navbar.download.title, t.navbar.download.desc, 'JADEVIEW SDK')}
+      </Link>
+      <div className="jv-nav-tile-list jv-nav-tile-list-sdks">
+        {SDK_ITEMS.map((item) => {
+          const icon = SDK_ICON[item.key];
+          const text = t.navbar.sdk[item.key];
           return (
-            <Link key={it.link} className={styles.menuItem} to={L(it.link)}>
-              {ic.type === 'img' ? (
-                <span className={styles.icon} style={ic.bg ? { background: ic.bg, boxShadow: 'none' } : undefined}>
-                  <img alt="" src={ic.src} />
-                </span>
-              ) : (
-                <span className={styles.iconChar} style={{ background: ic.color }}>
-                  {ic.char}
-                </span>
-              )}
-              <span>
-                <span className={styles.mTitle}>{t.navbar.sdk[it.key].title}</span>
-                <span className={styles.mDesc}>{t.navbar.sdk[it.key].desc}</span>
-              </span>
+            <Link key={item.link} className="jv-nav-tile" to={L(item.link)}>
+              {tileBody(icon.type === 'img' ? <img src={icon.src} alt="" /> : icon.char, text.title, text.desc)}
             </Link>
           );
         })}
-      </div>
-      <div className={styles.footer}>
-        <Link className={styles.downloadCard} to={L('/download')}>
-          <span className={styles.downloadIcon}>
-            <Download size={18} strokeWidth={2.2} />
-          </span>
-          <span className={styles.downloadBody}>
-            <span className={styles.downloadTitle}>{t.navbar.download.title}</span>
-            <span className={styles.downloadDesc}>{t.navbar.download.desc}</span>
-          </span>
-          <ChevronRight className={cx(styles.downloadArrow, 'jade-dl-arrow')} size={18} />
-        </Link>
       </div>
     </div>
   );
 
-  // 「产品」下拉：上方为产品大卡片（docBig，JadePack / Jade EC / Clean Pro），
-  //   站内用 Link 走路由；站外（external=true，如 Clean Pro 跳 Microsoft Store）用 <a> 新标签打开。
-  // 下方为「案例」菜单行（SDK 同款行式：字徽 + 标题 + 描述 + 箭头），与产品卡片视觉区分。
   const productsCard = (
-    <div>
-      {/* 产品大卡片（多卡片时自动换行成两列） */}
-      <div className={styles.docCard} style={{ flexWrap: 'wrap' }}>
-        {PRODUCTS.map((p) => {
-          const inner = (
-            <div className={styles.prodInner}>
-              <img className={styles.prodLogo} src={p.logo} alt="" />
-              <span className={styles.docCardTitle}>
-                {t.navbar.products[p.key].title}
-                <ChevronRight className={cx(styles.docArrow, 'jade-doc-arrow')} size={15} />
-              </span>
-              <span className={styles.docCardDesc}>{t.navbar.products[p.key].desc}</span>
-            </div>
-          );
-          return p.external ? (
-            <a key={p.link} className={styles.docBig} href={p.link} target="_blank" rel="noreferrer">
-              {inner}
-            </a>
+    <div className="jv-nav-tiles" data-section="products" style={{ width: NAV_MENU_WIDTH }}>
+      <Link className="jv-nav-feature" to={L('/showcase')}>
+        {featureBody(<PanelsTopLeft size={32} strokeWidth={1.5} />, t.navbar.products.showcase.title, t.navbar.products.showcase.desc, 'MADE WITH JADEVIEW')}
+      </Link>
+      <div className="jv-nav-tile-list">
+        {PRODUCTS.map((item) => {
+          const text = t.navbar.products[item.key];
+          const body = tileBody(<img className="jv-nav-tile-product-icon" src={item.logo} alt="" />, text.title, text.desc);
+          return item.external ? (
+            <a key={item.link} className="jv-nav-tile" href={item.link} target="_blank" rel="noreferrer">{body}</a>
           ) : (
-            <Link key={p.link} className={styles.docBig} to={L(p.link)}>
-              {inner}
-            </Link>
+            <Link key={item.link} className="jv-nav-tile" to={L(item.link)}>{body}</Link>
           );
         })}
-      </div>
-
-      {/* 「案例」菜单行（产品下拉的底部入口，SDK 同款行式，点击进案例页） */}
-      <div className={styles.footer}>
-        <Link className={styles.downloadCard} to={L('/showcase')}>
-          <span className={styles.caseChar}>案</span>
-          <span className={styles.downloadBody}>
-            <span className={styles.downloadTitle}>{t.navbar.products.showcase.title}</span>
-            <span className={styles.downloadDesc}>{t.navbar.products.showcase.desc}</span>
-          </span>
-          <ChevronRight className={cx(styles.downloadArrow, 'jade-dl-arrow')} size={18} />
-        </Link>
       </div>
     </div>
   );
 
   return (
-    <nav className={styles.nav}>
+    <nav ref={navRef} className={styles.nav}>
+      {bar && !reduceMotion && createPortal(<GlassPopupAnchor popup={reveal} />, bar)}
       {nav.map((item: any) => {
         const key = String(item.activePath || item.link);
         const menu = menuOf(item);
@@ -699,14 +455,11 @@ export default memo(function JadeNavbar() {
             {active && (
               <motion.div
                 key="jade-nav-dropdown"
-                // 定位层「任何时刻都不能有 transform 或 opacity<1」（祖先的 transform/opacity 都会掐断面板玻璃的
-                //   背景折射，导致「动画完才有玻璃」）→ 这里只动 left/top（非 transform、非 opacity）。
-                //   淡入(opacity) + 缩放(scale) 全部下放到「带玻璃的面板自身」。
                 animate={{ left: coords.left, top: coords.top, opacity: 1, pointerEvents: 'auto' }}
                 className={styles.ddPositioner}
-                initial={{ left: coords.left, top: coords.top, opacity: 0 }}
+                initial={{ left: coords.left, top: coords.top, opacity: 1 }}
                 id={panelId}
-                exit={{ opacity: 0, pointerEvents: 'none', transition: { duration: 0.14 } }}
+                exit={{ opacity: openingAnchor ? 1 : 0, pointerEvents: 'none', transition: { duration: openingAnchor ? 0 : 0.14 } }}
                 ref={positioner}
                 onPointerEnter={(e) => { if (e.pointerType === 'mouse') clearTimeout(closeTimer.current); }}
                 onPointerLeave={(e) => { if (e.pointerType === 'mouse') scheduleClose(); }}
@@ -723,9 +476,14 @@ export default memo(function JadeNavbar() {
                   opacity: { duration: 0.14, ease: 'easeOut' },
                 }}
               >
-                <div className="jv-lg-nav-panel" ref={panelRef} data-glass-skip="">
-                  <NavGlass className="jv-lg-nav-panel-face" aria-hidden="true" />
-                  <motion.div layout="size" className="jv-lg-nav-panel-content"
+                <div key={openingId.current} className="jv-lg-nav-panel" ref={panelRef} data-glass-skip=""
+                  data-glass-popup={openingAnchor ? '' : undefined} data-open={openingAnchor ? '' : undefined}
+                  data-side={openingAnchor ? 'bottom' : undefined} data-jv-nav-reveal={openingAnchor ? '' : undefined}
+                >
+                  {openingAnchor
+                    ? <NavOpeningGlass reveal={reveal} panel={panelRef} />
+                    : <NavGlass className="jv-lg-nav-panel-face" aria-hidden="true" />}
+                  <motion.div layout="size" className="jv-lg-nav-panel-content" data-glass-list={openingAnchor ? '' : undefined}
                     transition={{ layout: { type: 'spring', duration: 0.52, bounce: 0.42 } }}
                   >
                     <motion.div

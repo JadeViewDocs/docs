@@ -144,7 +144,7 @@ typedef struct WebViewWindowOptions {
 | `0` | `hidden` | 隐藏标题栏，使用可调整边框路径 |
 | `1` | `default` 或 `hidden` | 无边框路径 |
 | `0` 或 `1` | `BarOverlay` | 按 `noframe` 选择边框路径，同时启用标题栏按钮覆盖层 |
-| `0` | `BarOverlay_Rounded` | `v3.2.0` 新增：在 16/20 DIP 大圆角浮动窗口启用圆角覆盖层；不满足条件时使用普通覆盖层 |
+| `0` | `BarOverlay_Rounded` | `v3.2.0` 新增：在使用 16JC 或 20JC 的浮动窗口启用圆角覆盖层；不满足条件时使用普通覆盖层 |
 
 `default` 使用系统边框和标题栏；`BarOverlay` 启用标题栏按钮覆盖层，只占按钮实际区域，不预留页面顶部高度，自定义标题内容需自行避让。左侧导航按钮在两种样式下均可显示，返回仅在有可回退历史时出现。按钮配色与高度见 `set_titlebar_style`。
 
@@ -180,15 +180,19 @@ typedef struct JadeWindowFeatures {
 | `content_protection` | `int32_t` | `0` | 非零时启用 Windows 内容保护。建窗后可用 `set_content_protection` 切换 |
 | `auto_save_state` | `int32_t` | `0` | 非零时在应用数据目录的 `window_state.yaml` 中按窗口 ID 保存位置，并在同 ID 再次创建时恢复。宽高和最大化状态采用本次参数 |
 | `splash` | `const struct JadeSplashOptions*` | `NULL` | Windows 窗口的启动画面，支持 LOGO、背景色、加载动画颜色和最短显示时间。空窗口首次挂载 WebView 时才可能显示。见[启动画面](/docs/v3api/window/splash-api) |
-| `corner_radius` | `uint32_t` | `0` | 3.1 起可在 Windows 创建窗口时选择圆角。`0` 在 Windows 11 使用 8 个逻辑像素，在 Windows 10 使用直角。显式挡位 `1`–`4` 分别为 4、8、16、20 个逻辑像素。所有圆角挡位统一使用平滑圆角。启用 `noframe` 时忽略此字段 |
+| `corner_radius` | `uint32_t` | `0` | 3.1 起可在 Windows 创建窗口时选择圆角。`0` 在 Windows 11 使用 8JC，在 Windows 10 使用直角。`1`–`4` 分别选择 4JC、8JC、16JC、20JC。启用 `noframe` 时忽略此字段 |
 
 <h4 id="window-corner-radius">设置窗口圆角</h4>
 
-创建窗口时设置 `features.corner_radius`，并保持 `options.noframe = 0`。选择 `3`（16 DIP）或 `4`（20 DIP）且需要覆盖层标题栏时，推荐用 v3.2.0 新增的[圆角覆盖层](/docs/v3api/window/titlebar-api#rounded-overlay)，让按钮外角与窗口圆角同心。
+从[圆角标准](/docs/spec/corner-standard)了解 JadeView 的玉弧（JCC）档位、菜单继承和标题栏布局。
 
-16 DIP 与 20 DIP 的平滑轮廓与标准圆弧对比如下：
+从 3.2.1 起，Windows 窗口的四档圆角均使用 **玉弧（JCC · Jade Continuous Corner）**。玉弧让直边平滑过渡到圆弧，外框与阴影沿用同一条轮廓。
 
-![16 pt 与 20 pt 平滑圆角示意图](/screenshot/corner-smoothing-16-20.png)
+**JC 是玉弧的圆角档位单位，1JC 不等于 1 DIP，也不等于 1 px。** 档位数字不表示实际圆弧半径或沿直边占用的长度。
+
+![玉弧 4JC、8JC、16JC、20JC 四档窗口圆角及放大细节](/screenshot/jcc-window-presets.svg)
+
+创建窗口时设置 `features.corner_radius`，并保持 `options.noframe = 0`。16JC（`3`）和 20JC（`4`）可配合[圆角覆盖层](/docs/v3api/window/titlebar-api#rounded-overlay)，让按钮外角与窗口圆角同心。弹出菜单也可继承这两档，详见[菜单圆角跟随规则](/docs/v3api/menu/menu-api#菜单圆角跟随窗口)。
 
 ### 创建空窗口（`create_window`）
 

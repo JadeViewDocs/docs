@@ -20,7 +20,7 @@ group:
 | --- | --- |
 | `default` | 使用默认标题栏，显示窗口标题和原生窗口按钮。 |
 | `BarOverlay` | 页面延伸至窗口顶部，由页面绘制标题栏内容，JadeView 提供覆盖在页面上的窗口按钮。 |
-| [`BarOverlay_Rounded`](#rounded-overlay) | 圆角覆盖层（`v3.2.0` 新增），适合 Windows 16/20 DIP 大圆角窗口。 |
+| [`BarOverlay_Rounded`](#rounded-overlay) | 圆角覆盖层（`v3.2.0` 新增），适合使用 16JC 或 20JC 的 Windows 窗口。 |
 | `hidden` | 隐藏标题栏，由页面提供拖动区域和窗口操作。 |
 
 窗口边框通过建窗选项 [`noframe`](/docs/v3api/window/window-api#窗口配置webviewwindowoptions) 设置。无边框窗口的页面自行提供拖动区和窗口按钮。[查看窗口创建配置](/docs/v3api/window/window-api#窗口配置webviewwindowoptions)
@@ -142,11 +142,11 @@ set_titlebar_style(window_id, 48, NULL, NULL, NULL, NULL, NULL);
 
 <h3 id="rounded-overlay">圆角覆盖层 <span class="jv-version-badge">v3.2.0</span></h3>
 
-`BarOverlay_Rounded` 是 `v3.2.0` 新增的标题栏样式。在 Windows 上，把 `title_bar_style` 设为 `"BarOverlay_Rounded"`，并保留边框（`noframe = 0`）。如果[窗口圆角](/docs/v3api/window/window-api#window-corner-radius)选的是 `3`（16 DIP）或 `4`（20 DIP），推荐用这种样式。
+`BarOverlay_Rounded` 是 `v3.2.0` 新增的标题栏样式。在 Windows 上，把 `title_bar_style` 设为 `"BarOverlay_Rounded"`，并保留边框（`noframe = 0`）。如果[窗口圆角](/docs/v3api/window/window-api#window-corner-radius)选的是 `3`（16JC）或 `4`（20JC），推荐用这种样式。
 
 ![圆角覆盖层示意图：窗口圆角、关闭按钮的同心悬停底色，以及页面定义的拖动区](/screenshot/titlebar-rounded-annotated.svg)
 
-普通覆盖层的按钮贴边，圆角覆盖层的按钮则向内留白。左右最外端的按钮沿用窗口的连续圆角算法，与窗口对应圆弧共用圆心。页面仍负责标题、背景和拖动区，留白处需标记 `jade-region-drag`。
+普通覆盖层的按钮贴边，圆角覆盖层的按钮则向内留白。左右最外端的按钮沿用窗口的玉弧（JCC）曲线，与窗口对应圆弧共用圆心。页面仍负责标题、背景和拖动区，留白处需标记 `jade-region-drag`。
 
 ```c
 #include "JadeView.h"
@@ -161,7 +161,7 @@ uint32_t open_rounded_window(const char *page_url) {
     JadeWindowFeatures features = {0};
     features.struct_size = sizeof features;
     features.abi_version = JADE_ABI_VERSION;
-    features.corner_radius = 4;  // 20 DIP；16 DIP 用 3
+    features.corner_radius = 4;  // 20JC；16JC 用 3
     return create_webview_window(page_url, 0, &options, NULL, &features);
 }
 ```
@@ -170,7 +170,7 @@ uint32_t open_rounded_window(const char *page_url) {
 
 #### 前端边距与避让区
 
-以下尺寸适用于启用圆角布局的 Windows 16/20 DIP 浮动窗口，`H` 为标题栏高度。WebView2 页面缩放为 100% 时，1 DIP 对应 1 CSS px，不要再乘系统缩放比例。
+以下尺寸适用于启用圆角布局、使用 16JC 或 20JC 的 Windows 浮动窗口，`H` 为标题栏高度。WebView2 页面缩放为 100% 时，1 DIP 对应 1 CSS px，不要再乘系统缩放比例。
 
 | 项目 | 尺寸 |
 | --- | --- |
@@ -229,7 +229,7 @@ uint32_t open_rounded_window(const char *page_url) {
 int32_t set_window_frame(uint32_t window_id, const char* title_bar_style);
 ```
 
-`window_id` 是目标窗口 ID。 `title_bar_style` 可传 `"default"`、`"hidden"` 、`"BarOverlay"` 或 `"BarOverlay_Rounded"`，传 `NULL` 使用 `"default"`。返回 `1` 表示请求已受理，`0` 表示失败。[圆角覆盖层](#rounded-overlay)适用于 Windows 16/20 DIP 大圆角浮动窗口，小圆角、贴靠和最大化时使用普通布局。`"BarOverlay_Rounded"` 从 v3.2.0 起可用。窗口边框通过[创建窗口配置](/docs/v3api/window/window-api)的 `noframe` 设置。
+`window_id` 是目标窗口 ID。 `title_bar_style` 可传 `"default"`、`"hidden"` 、`"BarOverlay"` 或 `"BarOverlay_Rounded"`，传 `NULL` 使用 `"default"`。返回 `1` 表示请求已受理，`0` 表示失败。[圆角覆盖层](#rounded-overlay)适用于使用 16JC 或 20JC 的 Windows 浮动窗口，小圆角、贴靠和最大化时使用普通布局。`"BarOverlay_Rounded"` 从 v3.2.0 起可用。窗口边框通过[创建窗口配置](/docs/v3api/window/window-api)的 `noframe` 设置。
 
 此接口的参数发生变更，使用新版头文件重新编译宿主，动态绑定也需要同步更新。
 

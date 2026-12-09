@@ -51,6 +51,9 @@ export default function JadeGlassSearch({ en, scope, docked = false, onSelect }:
           '--jv-search-wide': wide + 'px', '--jv-search-depth': Math.max(78, innerHeight - r.bottom - 12) + 'px' } as CSSProperties);
       });
     };
+    // The portaled field must follow the sidebar's entrance transform, which does not resize its anchor.
+    const sidebar = anchor.current?.closest('.jv-doc-sidebar');
+    sidebar?.addEventListener('jv-sidebar-motion', align);
     const observer = new ResizeObserver(align);
     if (anchor.current) observer.observe(anchor.current);
     align();
@@ -59,6 +62,7 @@ export default function JadeGlassSearch({ en, scope, docked = false, onSelect }:
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      sidebar?.removeEventListener('jv-sidebar-motion', align);
       window.removeEventListener('resize', align);
       window.removeEventListener('scroll', align, true);
     };

@@ -349,7 +349,11 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
   let placed = -1
   const stepItems = (goal: number, dt: number, still: boolean, fixed?: number) => {
     if (!content) return false
-    if (grows) {
+    if (!goal && !still && content.hasAttribute('data-jv-nav-reveal')) {
+      // Large navigation cards fold into the glass with their contents, rather than emptying first.
+      out = Math.min(out, smooth(0.08, 0.46, clamp(open.x)))
+      if (!out) reveal = 0
+    } else if (grows) {
       // The whole list is in its place from the start: it shows as the glass opens over it, and goes as the glass closes.
       const follows = still ? goal : smooth(MENU.contentFrom, Math.max(MENU.contentTo, MENU.contentFrom + 0.01), clamp(open.x))
       // Closing, the content goes ahead of the glass, in MENU.closeFade seconds.
@@ -593,19 +597,21 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       const jolt = dir * TUNE.panelJolt * rc * smooth(0, 0.35, t)
       const near = lerp(edge - dir * 6, panelNear - dir * TUNE.neckPull * b, smooth(0, NEAR_EDGE, t)) + jolt
       const far = lerp(edge - dir, panelFar, y) + jolt * 0.5
-      const hx = lerp(a.width * 0.3, c.width / 2, y) * (1 - 0.012 * rc)
+      const navWidth = Number(host.dataset.jvNavNeckWidth) || a.width
+      const navX = host.dataset.jvNavNeckX ? Number(host.dataset.jvNavNeckX) + a.left - body.cx : 0
+      const hx = lerp(navWidth * 0.3, c.width / 2, y) * (1 - 0.012 * rc)
       const hy = Math.max(Math.abs(far - near) / 2, 0.5)
       out = smooth(0, 48, dir * (far - edge))
       // The softness follows how far the panel sticks out: at full strength a panel still inside
       // the trigger would swell it, and with none the two bodies would meet in a visible crease.
       // How small the control is: 1 for a single icon or about five letters (up to twice as wide
       // as it is tall), 0 from 2.4 times as wide (seven letters).
-      const small = 1 - smooth(2, 2.4, a.width / a.height)
+      const small = 1 - smooth(2, 2.4, navWidth / a.height)
       const k = Math.max(lerp(TUNE.neckSoftness, TUNE.smallNeckSoftness, small) * b * smooth(0, 90, dir * (far - edge)), 0.05)
       // Two facing edges stay bridged while the softness is over twice the gap between them.
       joined = k > 2 * Math.max(dir * (near - (body.cy + dir * body.hy)), 0)
       blob = {
-        x: lerp(body.cx, c.left + c.width / 2, t) - body.cx,
+        x: lerp(body.cx + navX, c.left + c.width / 2, t) - body.cx,
         y: (near + far) / 2 - body.cy,
         hx,
         hy,
@@ -615,7 +621,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
         // The bridge spans the whole trigger at first and gathers into a neck at its middle. On a
         // small control a neck that narrow would stand out as a ridge: there it is no thinner
         // than the control's height allows, and the softness fades towards its far edge.
-        neck: { x: 0, w: Math.max(a.width * lerp(0.2, 0.6, clamp(b)), small * a.height * lerp(TUNE.smallNeck, TUNE.smallNeckWide, clamp(b))) },
+        neck: { x: navX, w: Math.max(navWidth * lerp(0.2, 0.6, clamp(b)), small * a.height * lerp(TUNE.smallNeck, TUNE.smallNeckWide, clamp(b))) },
         fade: { amount: clamp(TUNE.smallEdgeFade) * small, reach: TUNE.smallEdgeReach },
         // One surface from start to finish: the card's glass, melted into the control's at the neck.
         material: surfaceGlass(),
@@ -785,7 +791,20 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       set(list, '--glass-soft', softBlur(soft, 1), '')
       return
     }
-    if (!morphs) return set(list, '--glass-ride-y', `${s.ride.toFixed(2)}px`, '0.00px')
+    if (!morphs) {
+      let ride = s.ride
+      if (content?.hasAttribute('data-jv-nav-reveal') && s.c && s.blob) {
+        // JadeView mega menu cards are wider than a Select list: clip to the actual moving glass.
+        const { c, body, blob } = s
+        const x = body.cx + blob.x, y = body.cy + blob.y
+        // The stock stretch preset has panelJolt=0. Let the cards ride the actual near edge instead.
+        ride = clamp(y - blob.hy - c.top, -12, 12)
+        const inset = [y - blob.hy - c.top - ride, c.right - x - blob.hx, c.bottom - y - blob.hy + ride, x - blob.hx - c.left]
+        const clip = `inset(${inset.map((v) => `${Math.max(0, v).toFixed(1)}px`).join(' ')} round ${blob.r.toFixed(1)}px)`
+        set(list, '--glass-clip', clip, '')
+      }
+      return set(list, '--glass-ride-y', `${ride.toFixed(2)}px`, '0.00px')
+    }
     // The control's label leaves as its glass does: softer, then gone.
     const gone = smooth(0, MORPH.labelOut, s.t)
     if (host && gone > 0 !== 'glassMorphing' in host.dataset) {
@@ -1052,7 +1071,10 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       }
       if (goal && open.x === 0 && !pushed) {
         // Opened without a press (the keyboard): the light starts at the control's centre.
-        if (!pressed && !glowHold && glow.x < 0.08) light(undefined, undefined, 1, false, true)
+        // Hover menus should not fire Select's press flash across the entire navigation capsule.
+        if (!host?.hasAttribute('data-jv-nav-neck-x') && !pressed && !glowHold && glow.x < 0.08) {
+          light(undefined, undefined, 1, false, true)
+        }
         for (const p of [...pages, panelPage]) if (p) p.stale = true
         rec = []
         recT = 0
@@ -1083,7 +1105,9 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       // Quick (QUICK in engine.ts): the same motion played faster, in place by 250 ms and gone by 200.
       if (quick()) {
         const pace = morphs ? QUICK.morph : QUICK.stretch
-        dt *= goal ? pace.open : pace.close
+        // The wide JadeView panel needs more time than the compact Select control.
+        const nav = host?.hasAttribute('data-jv-nav-neck-x')
+        dt *= goal ? pace.open * (nav ? 0.67 : 1) : pace.close * (nav ? 0.8 : 1)
       }
       // A morphing surface may stay as it is for a moment before it goes back in (MORPH.closeDelay).
       if (goal) lingered = 0, (rebounding = false)
@@ -1400,6 +1424,11 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     const onPointer = () => {
       byKey = false
     }
+    const navBar = el.hasAttribute('data-jv-nav-neck-x') ? el.parentElement : null
+    const onNavHover = (ev: PointerEvent) => {
+      if (ev.pointerType === 'mouse' && ev.target instanceof Element && ev.target.closest('button.jv-lg-nav-target')) byKey = false
+    }
+    navBar?.addEventListener('pointerover', onNavHover, { capture: true })
     addEventListener('keydown', onKey, { capture: true })
     addEventListener('pointerdown', onPointer, { capture: true })
     el.addEventListener('pointerdown', onGate, { capture: true })
@@ -1428,6 +1457,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     addEventListener('scroll', onScroll, { passive: true, capture: true })
     e.add(view)
     return () => {
+      navBar?.removeEventListener('pointerover', onNavHover, { capture: true })
       removeEventListener('keydown', onKey, { capture: true })
       removeEventListener('pointerdown', onPointer, { capture: true })
       el.removeEventListener('pointerdown', onGate, { capture: true })

@@ -8,15 +8,17 @@ group:
 
 # 窗口菜单栏
 
+关于背景分层、展开动画和回退外观，见[菜单窗口设计](/docs/spec/menu-window-design)。
+
 窗口菜单栏显示在标题栏下方，是窗口客户区的一部分：它占用页面顶部的高度，页面内容从菜单栏底边开始。菜单栏由 JadeView 原生绘制，不是网页 DOM，因此不受页面样式和滚动影响。
 
-![JadeView 窗口菜单栏结构与批注](/screenshot/menubar-overview-annotated.png)
+![JadeView 窗口菜单栏结构与批注](/screenshot/window-menu-20dip.svg)
 
 对照上图编号，各区域说明如下：
 
 1. **窗口标题栏**：保留原生导航与窗口控制按钮；菜单栏不占用标题栏高度。
 2. **窗口菜单栏（28 DIP）**：固定在标题栏下方，高度随系统 DPI 等比缩放，不需要手动配置。
-3. **弹出下拉菜单**：点击或悬浮切换顶层项后自动展开，采用 10pt 连续曲率圆角、1px 抗锯齿描边与亚克力材质。
+3. **弹出下拉菜单**：点击顶层项或悬浮切换时展开。Windows 上遵循[菜单圆角跟随规则](/docs/v3api/menu/menu-api#菜单圆角跟随窗口)，图中继承窗口的20JC。
 4. **网页内容区域**：页面直接从菜单栏底边开始排版，不会被菜单栏压住。
 
 菜单项的字段含义、图标规则见[菜单 API](/docs/v3api/menu/menu-api#菜单项结构jademenuitemdesc)；网页右键菜单见[网页右键菜单](/docs/v3api/menu/context-menu-api)。

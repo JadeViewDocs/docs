@@ -53,6 +53,8 @@ Windows and Linux both support light and dark themes. On Linux, JadeView reads t
 
 <h2 id="window-backdrop">Window Background Materials</h2>
 
+For help choosing a backdrop and designing for its fallback, see [Window materials](/en-US/docs/spec/window-materials).
+
 ```c
 int32_t set_window_backdrop(uint32_t window_id, const char* backdrop_type);
 ```

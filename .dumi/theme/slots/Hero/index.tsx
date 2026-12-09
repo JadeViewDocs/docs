@@ -20,9 +20,9 @@ export default memo(function Hero() {
       <div className="jv-hero-ambient" aria-hidden="true" />
       <div className="jv-hero-inner">
         <div className="jv-hero-copy">
-          <Link className="jv-home-kicker jv-hero-tag jv-home-glass-link" to={localeHref(base, '/docs/v3api')!}>
+          <Link className="jv-home-kicker jv-hero-tag jv-home-glass-link" to={localeHref(base, '/docs/spec/corner-standard')!}>
             <Glass variant="clear" className="jv-nav-material jv-home-glass-fill" aria-hidden="true" />
-            <span><i /> JadeView 3 / NEXT <ArrowUpRight size={13} /></span>
+            <span><i /> {en ? 'JCC · Jade Continuous Corner' : 'JCC 圆弧 · 玉弧'} <ArrowUpRight size={13} /></span>
           </Link>
           <h1 id="jv-hero-title">{title}</h1>
           <p className="jv-hero-line">{en ? 'Build native windows with the web.' : '用 Web，造原生桌面。'}</p>

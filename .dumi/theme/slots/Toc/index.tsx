@@ -21,44 +21,39 @@ import isEqual from 'fast-deep-equal';
 import { memo, useEffect, useState } from 'react';
 // @ts-ignore 复用 lobehub 内部 store（与主题同一实例），该深层路径无类型声明
 import { siteSelectors, useSiteStore } from 'dumi-theme-lobehub/dist/store';
+import { Glass } from '../../components/JadeLiquidSurface';
 import { useT } from '../../locales/strings';
 
 const GAP = 48;
 
-// 与 lobehub 的 Toc/style.ts 中 container + anchor 保持一致，仅把 60dvh 换成
-// 跟随视口可用高度；backdrop-filter / 半透明背景对应原 lobeStaticStylish.blur。
 const useStyles = createStyles(({ css, token }) => ({
   container: css`
     position: sticky;
     inset-block-start: calc(var(--toc-header-height, 64px) + 64px);
-    overscroll-behavior: contain;
     grid-area: toc;
-
-    width: var(--toc-width, 176px);
-    margin-inline-end: 24px;
-    border-radius: 3px;
-    -webkit-overflow-scrolling: touch;
-
-    overflow: hidden auto;
+    min-width: 0;
+    margin-inline: 8px;
+  `,
+  card: css`
+    display: flex;
+    flex-direction: column;
     max-height: calc(100dvh - var(--toc-header-height, 64px) - 96px);
-    backdrop-filter: blur(8px);
-    background-color: color-mix(in srgb, ${token.colorBgLayout} 50%, transparent);
+    padding: 10px;
+    border-radius: 17px;
 
     > h4 {
-      margin-block: 0 8px;
-      margin-inline: 0;
+      flex: none;
+      margin: 0 0 8px;
       font-size: 12px;
       line-height: 1;
       color: ${token.colorTextDescription};
     }
-
-    @media (max-width: 768px) {
-      position: relative;
-      inset-inline-start: 0;
-      width: 100%;
-      margin-block-start: 0;
-      max-height: none;
-    }
+  `,
+  scroll: css`
+    min-height: 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
   `,
 }));
 
@@ -118,17 +113,19 @@ export default memo(function Toc() {
         style={
           {
             '--toc-header-height': `${headerHeight}px`,
-            '--toc-width': `${theme.tocWidth ?? 176}px`,
           } as any
         }
       >
-        <h4>{t.tocTitle}</h4>
-        <Anchor
-          // 关键修复：窗口滚动容器用 window，而非 document.body
-          getContainer={() => window as any}
-          items={mapItems(items)}
-          targetOffset={headerHeight + 12}
-        />
+        <Glass className={styles.card + ' jv-liquid-toc'}>
+          <h4>{t.tocTitle}</h4>
+          <div className={styles.scroll + ' jv-liquid-toc-scroll'}>
+            <Anchor
+              getContainer={() => window as any}
+              items={mapItems(items)}
+              targetOffset={headerHeight + 12}
+            />
+          </div>
+        </Glass>
       </section>
     </>
   );

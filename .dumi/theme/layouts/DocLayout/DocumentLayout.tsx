@@ -21,7 +21,7 @@ import { useResponsive, useTheme } from 'antd-style';
 import { Helmet, useIntl, useLocation, usePrefersColor } from 'dumi';
 import isEqual from 'fast-deep-equal';
 import { motion } from 'motion/react';
-import { memo, useCallback, useEffect } from 'react';
+import { memo, useCallback, useEffect, useRef } from 'react';
 // @ts-ignore 主题内部页面/ slot / store，深层路径无类型声明
 import Changelog from 'dumi-theme-lobehub/dist/pages/Changelog';
 // @ts-ignore
@@ -44,6 +44,7 @@ import DocBreadcrumb from '../../components/DocBreadcrumb';
 import PostHeader from '../../builtins/PostHeader';
 
 export default memo(function DocumentLayout({ children }: any) {
+  const sidebarMotion = useRef<HTMLDivElement>(null);
   const intl = useIntl();
   const [color] = usePrefersColor();
   useEffect(() => { document.documentElement.dataset.theme = color; }, [color]);
@@ -197,6 +198,8 @@ export default memo(function DocumentLayout({ children }: any) {
               {/* 内层固定宽度：收起动画期间内容不重排，仅被外层裁剪 */}
               <div style={{ width: asideWidth, height: '100%', overflow: 'hidden' }}>
                 <motion.div
+                  ref={sidebarMotion}
+                  onUpdate={() => sidebarMotion.current?.dispatchEvent(new Event('jv-sidebar-motion'))}
                   className="jv-doc-sidebar"
                   animate={{ opacity: 1, y: 0 }}
                   initial={{ opacity: 0, y: 14 }}

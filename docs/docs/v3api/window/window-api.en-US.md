@@ -153,15 +153,19 @@ Zero-initialize the structure, then set its size, ABI version, and the features 
 | `content_protection` | `int32_t` | `0` | Nonzero enables Windows content protection. Call `set_content_protection` to change it after creation. |
 | `auto_save_state` | `int32_t` | `0` | Nonzero saves the position in `window_state.yaml` in the app data directory and restores it on creation with the same Window ID. Size and maximized state come from the current options. |
 | `splash` | `const struct JadeSplashOptions*` | `NULL` | Windows startup splash with a logo, background color, loading animation color, and minimum duration. An empty window may show it when its first WebView is attached. See [Startup Splash](/en-US/docs/v3api/window/splash-api). |
-| `corner_radius` | `uint32_t` | `0` | Windows creation-time corner preset, available from 3.1. Preset `0` uses 8 logical pixels on Windows 11 and square corners on Windows 10. Presets `1`–`4` use 4, 8, 16, or 20 logical pixels respectively. All rounded presets use smooth corners. The setting is ignored when `noframe` is enabled. |
+| `corner_radius` | `uint32_t` | `0` | Windows creation-time corner preset, available from 3.1. `0` uses 8JC on Windows 11 and square corners on Windows 10. Values `1`–`4` select 4JC, 8JC, 16JC, and 20JC. Ignored when `noframe` is enabled. |
 
 <h4 id="window-corner-radius">Set the window corner radius</h4>
 
-Set `features.corner_radius` when creating the window and keep `options.noframe = 0`. If you use an overlay title bar with preset `3` (16 DIP) or `4` (20 DIP), choose the [rounded overlay](/en-US/docs/v3api/window/titlebar-api#rounded-overlay) to align the outer button corners with the window corners.
+See [Corner standards](/en-US/docs/spec/corner-standard) for JCC presets, menu inheritance, and title bar layout.
 
-Compare the two smooth profiles with standard circular arcs below:
+In v3.2.1, all four Windows window presets use **Jade Continuous Corner (JCC)**, a continuous curve that eases from the straight edge into the corner arc. The window frame and shadow follow the same outline.
 
-![16 pt and 20 pt Corner Smoothing Diagram](/screenshot/corner-smoothing-16-20.en-US.png)
+**JC denotes a JCC corner preset: 1JC is neither 1 DIP nor 1 px.** The number does not specify a circular radius or the distance the corner extends along the straight edge.
+
+![JCC window presets 4, 8, 16, and 20, with enlarged corner details](/screenshot/jcc-window-presets.en.svg)
+
+Set `features.corner_radius` at creation and keep `options.noframe = 0`. With 16JC (`3`) or 20JC (`4`), use the [rounded overlay](/en-US/docs/v3api/window/titlebar-api#rounded-overlay) to align the outer button corners with the window. Popup menus inherit these two presets; see [menu corners](/en-US/docs/v3api/menu/menu-api#menu-corners-follow-the-owner-window).
 
 ### Create an Empty Window (`create_window`)
 

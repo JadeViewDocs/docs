@@ -8,9 +8,11 @@ group:
 
 # 菜单
 
+关于背景分层、展开动画和回退外观，见[菜单窗口设计](/docs/spec/menu-window-design)。
+
 JadeView 提供原生风格的独立弹出菜单 `jade_menu_popup`，用于下拉选择、自定义右键菜单和托盘浮层。显示在标题栏下方的窗口菜单栏单独成页，见[窗口菜单栏](/docs/v3api/window/window-menu)。
 
-![JadeView 弹出菜单示例（浅色模式下拉菜单，支持勾选与 10pt 连续曲率亚克力外观）](/screenshot/menu-overview.jpg)
+![Windows 菜单圆角示意：默认 12JC，可跟随窗口使用 16JC 或 20JC](/screenshot/menu-corner-presets.svg)
 
 ## 教程：从按钮弹出选择菜单
 
@@ -54,16 +56,20 @@ int32_t show_view_menu(uint32_t window_id) {
 
 ## 菜单结构与视觉规范
 
-弹出菜单在 Windows 11 下使用亚克力半透明材质，在 Windows 10 与 Linux 下使用圆角实心底色，全平台统一采用 **10pt 连续曲率圆角（Squircle）**、1px 抗锯齿描边与同心圆角悬浮高亮。
+Windows 11 在透明效果可用时使用亚克力；不可用时，以及在 Windows 10 和 Linux 上，使用纯色底板。
 
-![弹出菜单实拍结构与批注](/screenshot/menu-overview-annotated.png)
+### 菜单圆角跟随窗口
+
+Windows 上，弹出菜单及其子菜单会继承所属窗口的 16JC（`corner_radius = 3`）或 20JC（`corner_radius = 4`）。窗口圆角小于 16JC，或菜单没有所属窗口（例如传入 `0` 的托盘菜单），则使用菜单默认的 12JC。Linux 菜单使用 10 DIP，不继承 Windows 窗口圆角挡位。
+
+![弹出菜单结构示意：以继承 20JC 为例](/screenshot/menu-overview-20dip.svg)
 
 对照上图编号，各区域说明如下：
 
-1. **10pt 连续曲率外框与 1px 描边**：外轮廓采用 10 DIP 连续曲率圆角（Squircle）与 1px 抗锯齿描边。
+1. **连续曲率外框与 1px 描边**：图中菜单继承所属窗口的 20JC。
 2. **勾选与图标列（`kind = 3 / 4`）**：支持复选、单选的勾选标记，以及 PNG/ICO 或字体字形图标；点击带 `accelerator` 的项时快捷键提示右对齐展示。
-3. **亚克力半透明背景材质**：Windows 11 下实时透出下方窗口并保持文字清晰；Windows 10 与 Linux 下使用同曲率圆角实心底色。
-4. **智能避让与软阴影**：靠近屏幕边缘或任务栏时自动夹紧或向上翻转，全平台统一附带柔和投影与 6pt 同心连续曲率悬浮高亮（详见[网页右键菜单](/docs/v3api/menu/context-menu-api)）。
+3. **亚克力半透明背景材质**：Windows 11 在亚克力可用时透出菜单后方内容，文字保持清晰；不可用时采用纯色底板。
+4. **智能避让与软阴影**：靠近屏幕边缘或任务栏时自动夹紧或向上翻转，在支持的环境中绘制柔和投影，并提供悬浮高亮（详见[网页右键菜单](/docs/v3api/menu/context-menu-api)）。
 
 ## 弹出菜单（`jade_menu_popup`）
 
