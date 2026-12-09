@@ -1,163 +1,102 @@
-// 移动端汉堡菜单（自定义 Drawer + Menu，不用 @lobehub/ui Burger）。
-// 弃用原因：@lobehub/ui Burger 把「图标 + 抽屉」整个包在 onClick=toggle 的容器里，抽屉是 React portal，
-//   点击会沿 React 树冒泡回该容器触发关闭 → 点 SubMenu 标题（本应只展开）也会把抽屉关掉。
-// 自定义后：SubMenu 标题点击仅展开/收缩（antd 默认，不导航、不关抽屉）；叶子链接点击才导航并关抽屉。
-import { Button, Sheet } from './JadeLiquidControls';
-import { Link } from 'dumi';
+import { Link, useLocation } from 'dumi';
 import isEqual from 'fast-deep-equal';
-import { MenuIcon } from 'lucide-react';
-import { memo, useMemo, useState } from 'react';
-// @ts-ignore 主题 store / selectors
-import { siteSelectors, useSiteStore } from 'dumi-theme-lobehub/dist/store';
-// 主题切换（循环按钮，不用 lobehub 的下拉式，避免在全屏抽屉里弹层被盖住）
+import { ArrowDownToLine, ArrowUpRight, BookOpen, ChevronDown, ChevronRight, Grid2X2, MenuIcon, Newspaper, Package, Terminal } from 'lucide-react';
+import { memo, useState, type ReactNode } from 'react';
+// @ts-ignore Theme store has no declarations for this entry point.
+import { useSiteStore } from 'dumi-theme-lobehub/dist/store';
+import { localeHref, useLocaleBase, useT } from '../locales/strings';
+import { Button, Sheet } from './JadeLiquidControls';
 import ThemeToggle from './JadeThemeToggle';
 
+const docSections = ['spec', 'v3api', 'api'] as const;
+const sdks = [
+  ['web', 'web-sdk'], ['py', 'python-sdk'], ['go', 'golang-sdk'],
+  ['ey', 'easy-language-sdk'], ['vol', 'voldp-sdk'],
+] as const;
+
+type SidebarPage = { title: string; link: string; frontmatter?: { sidebar_parent?: string } };
+type SidebarGroup = { title?: string; children?: SidebarPage[] };
+
 export default memo(function JadeBurger() {
-  const [opened, setOpened] = useState(false);
-  const nav = useSiteStore((s: any) => s.navData, isEqual);
-  const sidebar = useSiteStore((s: any) => s.sidebar, isEqual);
-  const { pathname, activePath } = useSiteStore((s: any) => ({
-    activePath: siteSelectors.activePath(s),
-    pathname: s.location.pathname,
-  }));
-  const close = () => setOpened(false);
+  const [open, setOpen] = useState(false);
+  const sidebar = useSiteStore((s: any) => s.sidebar, isEqual) as SidebarGroup[] | undefined;
+  const { pathname } = useLocation();
+  const base = useLocaleBase();
+  const t = useT();
+  const en = base !== '/';
+  const title = en ? 'Navigation' : '导航';
+  const trim = (path: string) => path.replace(/\/$/, '') || '/';
+  const current = trim(pathname);
+  const href = (path: string) => localeHref(base, path) ?? path;
+  const matches = (path: string) => current === href(path) || current.startsWith(href(path) + '/');
+  const close = () => setOpen(false);
 
-  // 当前所在区 → 可展开 SubMenu（标题纯文本，点击仅展开/收缩）；子项为文档侧栏（点击导航并关抽屉）。
-  // 其它顶级项为普通链接。
-  const inSdks = pathname === '/sdks' || pathname.startsWith('/sdks/');
-  const items = useMemo(() => {
-    // 当前页侧栏树（文档页 = 当前分区目录；SDK 等区 = 该区目录）。
-    const treeChildren: any[] = [];
-    (sidebar || []).forEach((group: any, gi: number) => {
-      if (!group || group.link) return;
-      const children = (group.children || []).map((it: any) => ({
-        key: `s-${it.link}`,
-        label: (
-          <Link onClick={close} to={it.link}>
-            {it.title}
-            {it.frontmatter?.badge && (
-              <span
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  minWidth: 30,
-                  height: 18,
-                  marginInlineStart: 6,
-                  paddingInline: 6,
-                  borderRadius: 999,
-                  background: '#f97316',
-                  color: '#fff',
-                  fontSize: 10,
-                  fontWeight: 700,
-                  lineHeight: 1,
-                  verticalAlign: 1,
-                }}
-              >
-                {it.frontmatter.badge}
-              </span>
-            )}
-          </Link>
-        ),
-      }));
-      if (group.title) treeChildren.push({ key: `g-${gi}`, label: group.title, type: 'group', children });
-      else treeChildren.push(...children);
-    });
-
-    return nav.map((item: any) => {
-      const key = item.activePath || item.link;
-      const isDocsItem = String(item.link || '').startsWith('/docs');
-      if (isDocsItem) {
-        // 文档：始终可展开；子项 = 两个分区（文档指南 / API）。当前所在分区作为可展开子菜单，
-        // 把该分区目录树嵌成第 3 级（与 SDKs 一致、层次分明），而非把目录树与分区切换平铺成同级。
-        const secs = [
-          { seg: 'spec', title: '文档指南' },
-          { seg: 'v3api', title: 'v3 API' },
-          { seg: 'api', title: 'v2 API' },
-        ];
-        const children = secs.map((s) => {
-          const to = `/docs/${s.seg}`;
-          const active = pathname === to || pathname.startsWith(`${to}/`);
-          if (active && treeChildren.length) {
-            return { key: `sec-${to}`, label: s.title, children: treeChildren };
-          }
-          return { key: `sec-${to}`, label: (<Link onClick={close} to={to}>{s.title}</Link>) };
-        });
-        return { children, key, label: item.title };
-      }
-      // SDKs：nav 里是单链接（指向 /sdks 总览），desktop 靠总览页列各 SDK；移动端抽屉里没有左侧栏，
-      // 必须让它可展开、直接列出各 SDK 入口。层次要分明：SDK 列表是第 2 级，
-      // 「当前所在 SDK」再作为可展开子菜单，把它的页面树嵌成第 3 级（缩进更深），
-      // 而不是把页面树与 SDK 列表平铺成同级（否则 2/3 级看起来一样平）。
-      if (item.title === 'SDKs' || item.link === '/sdks') {
-        const sdks = [
-          { seg: '', title: 'SDK 总览' },
-          { seg: 'web-sdk', title: 'Web SDK' },
-          { seg: 'python-sdk', title: 'Python SDK' },
-          { seg: 'easy-language-sdk', title: '易语言 SDK' },
-          { seg: 'voldp-sdk', title: '火山 SDK' },
-        ];
-        // 当前所在 SDK 段（/sdks/<seg>/…）；不在预置列表里则兜底插入，保证其页面树有处可挂。
-        const curSeg = inSdks ? pathname.replace(/^\/sdks\/?/, '').split('/')[0] || '' : null;
-        if (curSeg && !sdks.some((s) => s.seg === curSeg)) sdks.splice(1, 0, { seg: curSeg, title: curSeg });
-        const children = sdks.map((s) => {
-          const to = s.seg ? `/sdks/${s.seg}` : '/sdks';
-          // 当前 SDK：可展开子菜单，页面树作为第 3 级嵌入；其余 SDK：普通链接。
-          if (s.seg && s.seg === curSeg && treeChildren.length) {
-            return { key: `s-${to}`, label: s.title, children: treeChildren };
-          }
-          return { key: `s-${to}`, label: (<Link onClick={close} to={to}>{s.title}</Link>) };
-        });
-        return { children, key, label: item.title };
-      }
-      // 其它区：当前区且有侧栏树 → 展开；否则普通链接。
-      if (key === activePath && treeChildren.length) {
-        return { children: treeChildren, key, label: item.title };
-      }
-      // 「产品」：可展开，列出 JadePack / Jade EC 两个产品页。
-      if (item.title === '产品' || item.link === '/jadepack') {
-        return {
-          key,
-          label: item.title,
-          children: [
-            { key: 's-/jadepack', label: (<Link onClick={close} to="/jadepack">JadePack</Link>) },
-            { key: 's-/jade-ec', label: (<Link onClick={close} to="/jade-ec">Jade EC 查看器</Link>) },
-          ],
-        };
-      }
-      return {
-        key,
-        label: (
-          <Link onClick={close} to={String(item.link)}>
-            {item.title}
-          </Link>
-        ),
-      };
-    });
-  }, [nav, activePath, sidebar, inSdks, pathname]);
-
-  const selected = new Set([activePath, 's-' + pathname, pathname.startsWith('/docs/v3api')
-    ? 'sec-/docs/v3api' : pathname.startsWith('/docs/api') ? 'sec-/docs/api' : 'sec-/docs/spec']);
-  type Item = { key: string; label: import('react').ReactNode; children?: Item[] };
-  const containsCurrent = (item: Item): boolean => selected.has(item.key) ||
-    !!item.children?.some(containsCurrent);
-  const tree = (list: Item[]) => <ul className="jv-lg-mobile-tree">{list.map(item => (
-    <li key={item.key} data-current={selected.has(item.key) || undefined}>
-      {item.children?.length ? (
-        <details open={containsCurrent(item) || undefined}>
-          <summary>{item.label}</summary>{tree(item.children)}
-        </details>
-      ) : item.label}
-    </li>
-  ))}</ul>;
-
-  return (
-    <>
-      <Button aria-label="打开导航" icon={<MenuIcon size={20} />} onClick={() => setOpened(true)} type="button" />
-      <Sheet className="jv-lg-sheet" title="导航" open={opened} onOpenChange={setOpened} closeButton fullWidth snapPoints={[.9]}
-        action={<ThemeToggle />}>
-        <nav className="jv-lg-sheet-content" aria-label="导航">{tree(items as Item[])}</nav>
-      </Sheet>
-    </>
+  const row = (path: string, label: ReactNode, className?: string, icon?: ReactNode) => (
+    <Link className={['jv-mobile-nav-row', className].filter(Boolean).join(' ')} to={href(path)} onClick={close}
+      aria-current={current === trim(href(path)) ? 'page' : undefined}>
+      {icon}<span>{label}</span><ChevronRight size={15} aria-hidden />
+    </Link>
   );
+  const accordion = (label: string, icon: ReactNode, children: ReactNode, expanded = false) => (
+    <details className="jv-mobile-nav-group" open={expanded || undefined}>
+      <summary>{icon}<span>{label}</span><ChevronDown size={16} aria-hidden /></summary>
+      <div className="jv-mobile-nav-group-body">{children}</div>
+    </details>
+  );
+  const outline = (path: string) => {
+    if (!matches(path) || !sidebar?.length) return null;
+    return (
+      <div className="jv-mobile-nav-outline">
+        {sidebar.map(({ title, children }, index) => {
+          if (!children?.length) return null;
+          const titles = new Set(children.map(page => page.title));
+          const pages = children.filter(page => !titles.has(page.frontmatter?.sidebar_parent ?? '') &&
+            !(path === '/blog' && trim(page.link) === href('/blog')));
+          const links = pages.map(page => <div key={page.link}>
+            {row(page.link, page.title)}
+            {children.filter(child => child.frontmatter?.sidebar_parent === page.title).map(child =>
+              <div key={child.link} className="jv-mobile-nav-child">{row(child.link, child.title)}</div>
+            )}
+          </div>);
+          return title ? <details key={title} open={children.some(page => trim(page.link) === current) || undefined}>
+            <summary><span>{title}</span><ChevronDown size={14} aria-hidden /></summary>{links}
+          </details> : <div key={index}>{links}</div>;
+        })}
+      </div>
+    );
+  };
+
+  return <>
+    <Button aria-label={en ? 'Open navigation' : '打开导航'} aria-haspopup="dialog" aria-expanded={open}
+      icon={<MenuIcon size={20} />} onClick={() => setOpen(true)} type="button" />
+    <Sheet className="jv-lg-sheet jv-lg-sheet-nav" title={title} closeLabel={en ? 'Close' : '关闭'}
+      open={open} onOpenChange={setOpen} action={<ThemeToggle />}>
+      <nav className="jv-lg-sheet-content jv-mobile-nav" aria-label={title}>
+        {accordion(t.nav.docs, <BookOpen size={19} aria-hidden />, docSections.map(key => {
+          const path = '/docs/' + key;
+          return <div key={key}>{row(path, t.navbar.docsSections[key].title, matches(path) ? 'is-section-active' : undefined)}{outline(path)}</div>;
+        }), matches('/docs'))}
+        {accordion(t.nav.sdks, <Terminal size={19} aria-hidden />, <>
+          {row('/download', t.navbar.download.title, 'is-feature', <ArrowDownToLine size={17} aria-hidden />)}
+          {row('/sdks', en ? 'SDK overview' : 'SDK 总览')}
+          {sdks.map(([key, slug]) => {
+            const path = '/sdks/' + slug;
+            return <div key={key}>{row(path, t.navbar.sdk[key].title, matches(path) ? 'is-section-active' : undefined)}{outline(path)}</div>;
+          })}
+        </>, matches('/sdks') || matches('/download'))}
+        {accordion(t.nav.products, <Package size={19} aria-hidden />, <>
+          {row('/showcase', t.nav.showcase, 'is-feature', <Grid2X2 size={17} aria-hidden />)}
+          {row('/jadepack', t.navbar.products.jadepack.title)}
+          {row('/jade-ec', t.navbar.products.jadeEc.title)}
+          <a className="jv-mobile-nav-row" href="https://apps.microsoft.com/detail/9pmt4mmz1fks" target="_blank" rel="noreferrer" onClick={close}><span>{t.navbar.products.cleanPro.title}</span><ArrowUpRight size={15} aria-hidden /></a>
+        </>, ['/showcase', '/jadepack', '/jade-ec'].some(matches))}
+        {matches('/blog') && sidebar?.length
+          ? accordion(t.nav.blog, <Newspaper size={19} aria-hidden />, <>
+            {row('/blog', en ? 'All articles' : '博客首页')}{outline('/blog')}
+          </>)
+          : row('/blog', t.nav.blog, 'is-root', <Newspaper size={19} aria-hidden />)}
+        {row('/releases', t.nav.releases, 'is-root', <Package size={19} aria-hidden />)}
+      </nav>
+    </Sheet>
+  </>;
 });

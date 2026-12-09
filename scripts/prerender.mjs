@@ -239,8 +239,10 @@ async function renderRoute(page, route, entryScripts) {
         addMeta({ property: 'og:description', content: desc });
         addMeta({ name: 'twitter:description', content: desc });
 
-        // 移除水合/接管无关的运行时痕迹，保留 antd-style 注入的 <style>
-        return '<!DOCTYPE html>' + document.documentElement.outerHTML;
+        // React only replaces #root. Do not freeze body portals at the crawler's viewport coordinates.
+        const snapshot = document.documentElement.cloneNode(true);
+        snapshot.querySelectorAll('[data-jv-client-only]').forEach((el) => el.remove());
+        return '<!DOCTYPE html>' + snapshot.outerHTML;
       },
       SITE_NAME,
       GLOBAL_DESC,

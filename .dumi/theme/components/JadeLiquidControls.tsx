@@ -1,10 +1,11 @@
+import { X } from 'lucide-react';
+import { createPortal } from 'react-dom';
 import { useEffect, useId, useRef, useState, type ReactNode, type HTMLAttributes } from 'react';
 import { GlassButton, type GlassButtonProps } from '../vendor/liquid-glass/glass-button';
 import { GlassInput, type GlassInputProps } from '../vendor/liquid-glass/glass-input';
 import { GlassTabs } from '../vendor/liquid-glass/glass-tabs';
 import { GlassSelect } from '../vendor/liquid-glass/glass-select';
 import { GlassMenu, GlassMenuTrigger, GlassMenuContent, GlassMenuItem } from '../vendor/liquid-glass/glass-menu';
-import { Glass } from './JadeLiquidSurface';
 
 export function Spinner({ className, ...props }: HTMLAttributes<HTMLSpanElement>) {
   return <span {...props} className={'jv-liquid-spinner ' + (className ?? '')} role="status" />;
@@ -68,23 +69,40 @@ export function Menu({ 'aria-label': label, icon, items, onKeyDown }:
   </GlassMenu>;
 }
 
-// Liquid Glass has a dialog, not a bottom sheet. Native dialog retains top-layer focus/dismissal.
-export function Sheet({ open, onOpenChange, title, action, children, className, fullWidth, 'aria-label': label }:
-  { open: boolean; onOpenChange: (v: boolean) => void; title: string; action?: ReactNode; children?: ReactNode;
-    className?: string; fullWidth?: boolean; closeButton?: boolean; snapPoints?: number[]; 'aria-label'?: string }) {
+// Body portal keeps the mobile dialog outside animated and clipped navigation surfaces.
+export function Sheet({ open, onOpenChange, title, action, children, className, closeLabel }:
+  { open: boolean; onOpenChange: (v: boolean) => void; title: string; closeLabel: string;
+    action?: ReactNode; children?: ReactNode; className?: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   useEffect(() => {
     const el = dialog.current;
-    if (!el) return;
-    if (open && !el.open) el.showModal();
-    else if (!open && el.open) el.close();
+    if (!open || !el) return;
+    const trigger = document.activeElement;
+    const viewport = window.visualViewport;
+    const size = () => { if (viewport) el.style.setProperty('--jv-sheet-viewport', viewport.height + 'px'); };
+    size();
+    viewport?.addEventListener('resize', size);
+    el.showModal();
+    return () => {
+      viewport?.removeEventListener('resize', size);
+      el.close();
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
+    };
   }, [open]);
-  return <dialog ref={dialog} aria-label={label ?? title} className={'jv-liquid-sheet ' + (className ?? '')}
-    data-full={fullWidth || undefined} onCancel={(e) => { e.preventDefault(); onOpenChange(false); }}
-    onClick={(e) => { if (e.target === e.currentTarget) onOpenChange(false); }}>
-    {open && <Glass className="jv-liquid-sheet-face">
-      <header><strong>{title}</strong>{action}<Button type="button" aria-label="Close" onClick={() => onOpenChange(false)}>×</Button></header>
-      {children}
-    </Glass>}
-  </dialog>;
+
+  if (!open || typeof document === 'undefined') return null;
+  return createPortal(
+    <dialog ref={dialog} aria-labelledby={titleId} data-glass-skip="" data-jv-client-only="" className={'jv-liquid-sheet ' + (className ?? '')}
+      onCancel={(e) => { e.preventDefault(); onOpenChange(false); }}
+      onClick={(e) => { if (e.target === e.currentTarget) onOpenChange(false); }}>
+      <div className="jv-liquid-sheet-face">
+        <div className="jv-liquid-sheet-heading"><strong id={titleId}>{title}</strong>
+          {action}<button className="jv-liquid-sheet-close" type="button" aria-label={closeLabel} onClick={() => onOpenChange(false)}><X size={19} aria-hidden /></button>
+        </div>
+        {children}
+      </div>
+    </dialog>,
+    document.body,
+  );
 }

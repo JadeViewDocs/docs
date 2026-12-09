@@ -44,7 +44,13 @@ export default function JadeGlassSearch({ en, scope, docked = false, onSelect }:
     const align = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        const r = anchor.current?.getBoundingClientRect();
+        const el = anchor.current;
+        const sidebar = el?.closest('aside');
+        if (!sidebar?.getBoundingClientRect().width || sidebar.getAttribute('aria-hidden') === 'true') {
+          setBox(undefined);
+          return;
+        }
+        const r = el?.getBoundingClientRect();
         if (!r?.width) return;
         const wide = Math.min(420, window.innerWidth - 24);
         setBox({ top: r.top, left: Math.max(12, Math.min(r.left, innerWidth - wide - 12)), width: r.width,
@@ -88,7 +94,7 @@ export default function JadeGlassSearch({ en, scope, docked = false, onSelect }:
   }, [docked, query, setKeywords]);
 
   const control = (
-    <div ref={panel} className={docked ? 'jv-liquid-search jv-liquid-search-dock' : 'jv-liquid-search'} style={docked ? box : undefined}>
+    <div ref={panel} data-jv-client-only={docked ? '' : undefined} className={docked ? 'jv-liquid-search jv-liquid-search-dock' : 'jv-liquid-search'} style={docked ? box : undefined}>
       <GlassSearch
         key={generation} label={label} placeholder={label + '…'} tempo="quick" optics={optics}
         tint={.84} blur={5} layersAfter={1_000_000_000} limit={40}
