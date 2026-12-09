@@ -12,7 +12,7 @@ group:
 
 ## 快速上手：做一条能拖、按钮也能点的头部
 
-1. 创建窗口时选 [`BarOverlay`](/docs/v3api/window/titlebar-api)，或者在 v3.1.1 及以上选[圆角覆盖层](/docs/v3api/window/titlebar-api#rounded-overlay)。
+1. 创建窗口时选 [`BarOverlay`](/docs/v3api/window/titlebar-api)，或者在 v3.2.0 及以上选[圆角覆盖层](/docs/v3api/window/titlebar-api#rounded-overlay)。
 2. 在你自己的页面里放入下方的 [HTML 示例](#html-示例)。整条头部标为 `jade-region-drag`；按钮单独标为 `jade-region-no-drag`。
 3. 按住头部空白处拖动，再点一次「设置」。若使用覆盖层，按标题栏文档给两侧原生按钮留出边距。
 

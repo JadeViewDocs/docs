@@ -12,7 +12,7 @@ group:
 
 ## Quick start: Build a draggable header with a working button
 
-1. Create a window with [`BarOverlay`](/en-US/docs/v3api/window/titlebar-api), or use the [rounded overlay](/en-US/docs/v3api/window/titlebar-api#rounded-overlay) in v3.1.1 or later.
+1. Create a window with [`BarOverlay`](/en-US/docs/v3api/window/titlebar-api), or use the [rounded overlay](/en-US/docs/v3api/window/titlebar-api#rounded-overlay) in v3.2.0 or later.
 2. Add the [HTML example](#html-example) below to your page. Mark the header with `jade-region-drag` and exclude the button with `jade-region-no-drag`.
 3. Drag a blank part of the header, then click **Settings**. Reserve space for the native controls as shown in the title bar guide.
 

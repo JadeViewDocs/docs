@@ -72,7 +72,7 @@ uint32_t create_webview_window(const char* url, uint32_t parent_window_id, const
   - `title` `string` - The text shown in the window's title bar
   - `width` / `height` `int32_t` - Initial width and height in logical pixels. On Windows these measure the visible window and define the restored size of a window created maximized.
   - `resizable` `int32_t` - Whether the user can resize the window by dragging its edges with the mouse
-  - `title_bar_style` `const char*` - `default` for the system title bar, `hidden` to hide it, `BarOverlay` for standard overlaid caption buttons, or [`BarOverlay_Rounded`](/en-US/docs/v3api/window/titlebar-api#rounded-overlay) (added in `v3.1.1`) for the rounded overlay. `NULL` selects the default.
+  - `title_bar_style` `const char*` - `default` for the system title bar, `hidden` to hide it, `BarOverlay` for standard overlaid caption buttons, or [`BarOverlay_Rounded`](/en-US/docs/v3api/window/titlebar-api#rounded-overlay) (added in `v3.2.0`) for the rounded overlay. `NULL` selects the default.
   - `noframe` `int32_t` - Borderless: `1` uses the existing borderless implementation, `0` keeps the system frame; borderless takes precedence over the system title bar
   - `transparent` `int32_t` - Whether to use a transparent background (depends on the WebView and system capabilities)
   - `background_color` `string` - Initial window background color; accepts `#RRGGBB` or `#RRGGBBAA`

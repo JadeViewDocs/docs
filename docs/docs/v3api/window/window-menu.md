@@ -72,7 +72,7 @@ int32_t jade_window_set_menu(uint32_t window_id, const JadeMenuItemDesc* items,
 - **顶层项必须是子菜单（`kind = 1`）**：出现普通项或分隔线时整次调用会被拒绝。
 - **隐藏菜单栏**：传入 `item_count = 0`（或 `NULL, 0`）即可隐藏菜单栏。
 - **自动避让与全屏**：全屏时菜单栏自动隐藏，退出全屏后恢复。
-- **无装饰窗口不自动挂载**：`title_bar_style` 为 `BarOverlay`、`BarOverlay_Rounded`（v3.1.1 新增） 或 `hidden`，以及 `noframe = 1` 的窗口不会自动继承应用菜单；需要菜单栏时请对该窗口单独调用 `jade_window_set_menu`。
+- **无装饰窗口不自动挂载**：`title_bar_style` 为 `BarOverlay`、`BarOverlay_Rounded`（v3.2.0 新增） 或 `hidden`，以及 `noframe = 1` 的窗口不会自动继承应用菜单；需要菜单栏时请对该窗口单独调用 `jade_window_set_menu`。
 
 :::tip{title="与标题栏、DPI 的配合"}
 菜单栏高度（28 DIP）和文字图集会在系统 DPI 切换或跨屏移动时自动重建，无需宿主手动重算高度。

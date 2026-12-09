@@ -20,7 +20,7 @@ group:
 | --- | --- |
 | `default` | 使用默认标题栏，显示窗口标题和原生窗口按钮。 |
 | `BarOverlay` | 页面延伸至窗口顶部，由页面绘制标题栏内容，JadeView 提供覆盖在页面上的窗口按钮。 |
-| [`BarOverlay_Rounded`](#rounded-overlay) | 圆角覆盖层（`v3.1.1` 新增），适合 Windows 16/20 DIP 大圆角窗口。 |
+| [`BarOverlay_Rounded`](#rounded-overlay) | 圆角覆盖层（`v3.2.0` 新增），适合 Windows 16/20 DIP 大圆角窗口。 |
 | `hidden` | 隐藏标题栏，由页面提供拖动区域和窗口操作。 |
 
 窗口边框通过建窗选项 [`noframe`](/docs/v3api/window/window-api#窗口配置webviewwindowoptions) 设置。无边框窗口的页面自行提供拖动区和窗口按钮。[查看窗口创建配置](/docs/v3api/window/window-api#窗口配置webviewwindowoptions)
@@ -140,9 +140,9 @@ set_titlebar_style(window_id, 48, NULL, NULL, NULL, NULL, NULL);
 按钮组宽度固定 `138 DIP`，不随高度变化；调大 `height` 只会让按钮变高。页面头部高度和左侧避让宽度要跟着改，否则内容会被压低或留出多余空隙。
 :::
 
-<h3 id="rounded-overlay">圆角覆盖层 <span class="jv-version-badge">v3.1.1</span></h3>
+<h3 id="rounded-overlay">圆角覆盖层 <span class="jv-version-badge">v3.2.0</span></h3>
 
-`BarOverlay_Rounded` 是 `v3.1.1` 新增的标题栏样式。在 Windows 上，把 `title_bar_style` 设为 `"BarOverlay_Rounded"`，并保留边框（`noframe = 0`）。如果[窗口圆角](/docs/v3api/window/window-api#window-corner-radius)选的是 `3`（16 DIP）或 `4`（20 DIP），推荐用这种样式。
+`BarOverlay_Rounded` 是 `v3.2.0` 新增的标题栏样式。在 Windows 上，把 `title_bar_style` 设为 `"BarOverlay_Rounded"`，并保留边框（`noframe = 0`）。如果[窗口圆角](/docs/v3api/window/window-api#window-corner-radius)选的是 `3`（16 DIP）或 `4`（20 DIP），推荐用这种样式。
 
 ![圆角覆盖层示意图：窗口圆角、关闭按钮的同心悬停底色，以及页面定义的拖动区](/screenshot/titlebar-rounded-annotated.svg)
 
@@ -229,7 +229,7 @@ uint32_t open_rounded_window(const char *page_url) {
 int32_t set_window_frame(uint32_t window_id, const char* title_bar_style);
 ```
 
-`window_id` 是目标窗口 ID。 `title_bar_style` 可传 `"default"`、`"hidden"` 、`"BarOverlay"` 或 `"BarOverlay_Rounded"`，传 `NULL` 使用 `"default"`。返回 `1` 表示请求已受理，`0` 表示失败。[圆角覆盖层](#rounded-overlay)适用于 Windows 16/20 DIP 大圆角浮动窗口，小圆角、贴靠和最大化时使用普通布局。`"BarOverlay_Rounded"` 从 v3.1.1 起可用。窗口边框通过[创建窗口配置](/docs/v3api/window/window-api)的 `noframe` 设置。
+`window_id` 是目标窗口 ID。 `title_bar_style` 可传 `"default"`、`"hidden"` 、`"BarOverlay"` 或 `"BarOverlay_Rounded"`，传 `NULL` 使用 `"default"`。返回 `1` 表示请求已受理，`0` 表示失败。[圆角覆盖层](#rounded-overlay)适用于 Windows 16/20 DIP 大圆角浮动窗口，小圆角、贴靠和最大化时使用普通布局。`"BarOverlay_Rounded"` 从 v3.2.0 起可用。窗口边框通过[创建窗口配置](/docs/v3api/window/window-api)的 `noframe` 设置。
 
 此接口的参数发生变更，使用新版头文件重新编译宿主，动态绑定也需要同步更新。
 

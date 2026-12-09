@@ -20,7 +20,7 @@ Set [`WebViewWindowOptions.title_bar_style`](/en-US/docs/v3api/window/window-api
 | --- | --- |
 | `default` | Use the default title bar with the window title and native window buttons. |
 | `BarOverlay` | Extend the page to the top of the window. The page draws the title bar content and JadeView provides overlay buttons. |
-| [`BarOverlay_Rounded`](#rounded-overlay) | Rounded overlay (added in `v3.1.1`), suited for Windows windows with 16 or 20 DIP corners. |
+| [`BarOverlay_Rounded`](#rounded-overlay) | Rounded overlay (added in `v3.2.0`), suited for Windows windows with 16 or 20 DIP corners. |
 | `hidden` | Hide the title bar and provide the drag region and window controls in the page. |
 
 Set the window border with the [`noframe`](/en-US/docs/v3api/window/window-api#create-a-window-with-its-default-webview) creation option. A frameless window supplies its drag region and window controls in the page. See [window creation options](/en-US/docs/v3api/window/window-api).
@@ -140,9 +140,9 @@ Sizes can be written in CSS pixels directly: at 100% zoom in WebView2, one CSS p
 The button group is always `138 DIP` wide and does not change with height; increasing `height` only makes the buttons taller. Update the page header height and the left inset as well, or content will be squeezed or leave a gap.
 :::
 
-<h3 id="rounded-overlay">Rounded overlay <span class="jv-version-badge">v3.1.1</span></h3>
+<h3 id="rounded-overlay">Rounded overlay <span class="jv-version-badge">v3.2.0</span></h3>
 
-`BarOverlay_Rounded` was added in `v3.1.1`. On Windows, set `title_bar_style` to `"BarOverlay_Rounded"` and keep the window frame (`noframe = 0`). This style is recommended with [window corner presets](/en-US/docs/v3api/window/window-api#window-corner-radius) `3` (16 DIP) and `4` (20 DIP).
+`BarOverlay_Rounded` was added in `v3.2.0`. On Windows, set `title_bar_style` to `"BarOverlay_Rounded"` and keep the window frame (`noframe = 0`). This style is recommended with [window corner presets](/en-US/docs/v3api/window/window-api#window-corner-radius) `3` (16 DIP) and `4` (20 DIP).
 
 ![Rounded overlay diagram showing the window corner, the concentric close-button hover fill, and the page-defined drag region](/screenshot/titlebar-rounded-annotated.en.svg)
 
@@ -229,7 +229,7 @@ Once the window is ready, call [`set_titlebar_components`](#titlebar-components-
 int32_t set_window_frame(uint32_t window_id, const char* title_bar_style);
 ```
 
-Pass the Window ID and `"default"`, `"hidden"`, `"BarOverlay"`, or `"BarOverlay_Rounded"`. The [rounded overlay](#rounded-overlay) uses inset buttons on floating Windows windows with large (16/20 DIP) corners, and falls back to the regular layout for smaller corners or when snapped or maximized. `"BarOverlay_Rounded"` requires v3.1.1 or later. A null style selects `"default"`. The return value is `1` when accepted and `0` on failure. Set `noframe` in the [window creation options](/en-US/docs/v3api/window/window-api) to choose the window border.
+Pass the Window ID and `"default"`, `"hidden"`, `"BarOverlay"`, or `"BarOverlay_Rounded"`. The [rounded overlay](#rounded-overlay) uses inset buttons on floating Windows windows with large (16/20 DIP) corners, and falls back to the regular layout for smaller corners or when snapped or maximized. `"BarOverlay_Rounded"` requires v3.2.0 or later. A null style selects `"default"`. The return value is `1` when accepted and `0` on failure. Set `noframe` in the [window creation options](/en-US/docs/v3api/window/window-api) to choose the window border.
 
 The function signature has changed. Recompile the host with the new header and update any dynamic bindings.
 

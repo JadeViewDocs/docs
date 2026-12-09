@@ -72,7 +72,7 @@ Both return `1` when the request is queued and `0` when it is rejected; query `j
 - **Top-level entries must be submenus (`kind = 1`)**: Any other type rejects the whole call.
 - **Hide the menu bar**: Pass `item_count = 0` (or `NULL, 0`).
 - **Fullscreen handling**: The menu bar hides automatically in full screen and comes back on exit.
-- **Frameless windows**: Windows without decorations (`title_bar_style` set to `BarOverlay`, `BarOverlay_Rounded` (added in v3.1.1) or `hidden`, or `noframe = 1`) never inherit the application menu automatically; call `jade_window_set_menu` on that window if it needs a menu bar.
+- **Frameless windows**: Windows without decorations (`title_bar_style` set to `BarOverlay`, `BarOverlay_Rounded` (added in v3.2.0) or `hidden`, or `noframe = 1`) never inherit the application menu automatically; call `jade_window_set_menu` on that window if it needs a menu bar.
 
 :::tip{title="DPI and layout integration"}
 The 28 DIP bar height and font atlas rebuild automatically on system DPI changes or cross-monitor moves without manual host adjustments.

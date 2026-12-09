@@ -115,7 +115,7 @@ typedef struct WebViewWindowOptions {
 | `width` / `height` | `int32_t` | 初始宽高，单位为逻辑像素，必须为正值。Windows 按可见窗体计算，最大化创建时用作还原尺寸 |
 | `resizable` | `int32_t` | 是否允许用户拖动边缘调整大小 |
 | `noframe` | `int32_t` | `1` 使用无边框实现，`0` 保留系统边框，默认 `0`；无边框优先于系统标题栏 |
-| `title_bar_style` | `const char*` | `default` 系统标题栏、`hidden` 隐藏标题栏、`BarOverlay` 启用经典按钮覆盖层、[`BarOverlay_Rounded`](/docs/v3api/window/titlebar-api#rounded-overlay)（`v3.1.1` 新增）启用圆角覆盖层；`NULL` 等同 `default` |
+| `title_bar_style` | `const char*` | `default` 系统标题栏、`hidden` 隐藏标题栏、`BarOverlay` 启用经典按钮覆盖层、[`BarOverlay_Rounded`](/docs/v3api/window/titlebar-api#rounded-overlay)（`v3.2.0` 新增）启用圆角覆盖层；`NULL` 等同 `default` |
 | `titlebar_back` | `int32_t` | 返回按钮开关，`0/1`，默认 `1`；仅在当前页面可回退时显示，Windows 两种标题栏共用 |
 | `titlebar_refresh` | `int32_t` | 刷新按钮开关，`0/1`，默认 `1`；Windows 两种标题栏共用 |
 | `titlebar_icon` | `int32_t` | 默认标题栏窗口图标显示开关：`0/1`，默认 `1`；不影响任务栏图标 |
@@ -144,7 +144,7 @@ typedef struct WebViewWindowOptions {
 | `0` | `hidden` | 隐藏标题栏，使用可调整边框路径 |
 | `1` | `default` 或 `hidden` | 无边框路径 |
 | `0` 或 `1` | `BarOverlay` | 按 `noframe` 选择边框路径，同时启用标题栏按钮覆盖层 |
-| `0` | `BarOverlay_Rounded` | `v3.1.1` 新增：在 16/20 DIP 大圆角浮动窗口启用圆角覆盖层；不满足条件时使用普通覆盖层 |
+| `0` | `BarOverlay_Rounded` | `v3.2.0` 新增：在 16/20 DIP 大圆角浮动窗口启用圆角覆盖层；不满足条件时使用普通覆盖层 |
 
 `default` 使用系统边框和标题栏；`BarOverlay` 启用标题栏按钮覆盖层，只占按钮实际区域，不预留页面顶部高度，自定义标题内容需自行避让。左侧导航按钮在两种样式下均可显示，返回仅在有可回退历史时出现。按钮配色与高度见 `set_titlebar_style`。
 
@@ -184,7 +184,7 @@ typedef struct JadeWindowFeatures {
 
 <h4 id="window-corner-radius">设置窗口圆角</h4>
 
-创建窗口时设置 `features.corner_radius`，并保持 `options.noframe = 0`。选择 `3`（16 DIP）或 `4`（20 DIP）且需要覆盖层标题栏时，推荐用 v3.1.1 新增的[圆角覆盖层](/docs/v3api/window/titlebar-api#rounded-overlay)，让按钮外角与窗口圆角同心。
+创建窗口时设置 `features.corner_radius`，并保持 `options.noframe = 0`。选择 `3`（16 DIP）或 `4`（20 DIP）且需要覆盖层标题栏时，推荐用 v3.2.0 新增的[圆角覆盖层](/docs/v3api/window/titlebar-api#rounded-overlay)，让按钮外角与窗口圆角同心。
 
 16 DIP 与 20 DIP 的平滑轮廓与标准圆弧对比如下：
 
