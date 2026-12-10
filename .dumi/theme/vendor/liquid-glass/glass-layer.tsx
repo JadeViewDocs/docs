@@ -40,7 +40,7 @@
 
 import { isValidElement, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 
-import { drawAround, drawDom } from './dom-snapshot'
+import { drawAround, drawDom, glassSnapshotScope } from './dom-snapshot'
 import {
   BUD,
   DESIGN_HEIGHT,
@@ -558,6 +558,7 @@ export function GlassLayer({
     const engine = disabled ? null : getGlassEngine()
     if (!canvas || !host || !ctx || !engine) return
 
+    const snapshot = glassSnapshotScope(host, backdrop)
     const clear = material === 'clear'
     let w = 0
     let h = 0
@@ -981,8 +982,8 @@ export function GlassLayer({
             paint: (around, reach) => {
               const r = host.getBoundingClientRect()
               const box = { left: r.left + (r.width - w) / 2 - padX, top: r.top + (r.height - h) / 2 - padTop, width: w + 2 * padX + spare, height: h + padTop + padBottom }
-              drawAround(around, (backdrop ? host.closest(backdrop) : null) ?? document.body, box, reach, {
-                skip: (el) => el === host || el.hasAttribute('data-glass-skip') || (!!except && el.matches(except)),
+              drawAround(around, snapshot.root, box, reach, {
+                skip: (el) => el === host || snapshot.skip(el) || (!!except && el.matches(except)),
                 onStale: dirty,
               })
             },
@@ -996,7 +997,6 @@ export function GlassLayer({
                   page.fill = fill
                   back.fillStyle = fill
                   back.fillRect(-padX, -padTop, w + 2 * padX + spare, h + padTop + padBottom)
-                  const root = (backdrop ? host.closest(backdrop) : null) ?? document.body
                   const r = host.getBoundingClientRect()
                   const lx = r.left + (r.width - w) / 2
                   const ly = r.top + (r.height - h) / 2
@@ -1091,12 +1091,12 @@ export function GlassLayer({
                     pc2.clearRect(0, 0, page.canvas.width, page.canvas.height)
                     pc2.setTransform(at.a, at.b, at.c, at.d, at.e + ex, at.f + ey)
                     const found = { pinned: [] as Element[], touched: false, loose: false }
-                    drawDom(pc2, root, {
+                    drawDom(pc2, snapshot.root, {
                       origin: { left: lx, top: ly },
                       region: reach,
                       // (What is pinned to the viewport is pictured where the glass itself is, not in the room around it.)
                       pinnedIn: region,
-                      skip: (el) => el === host || el.hasAttribute('data-glass-skip') || !!view.near?.includes(el) || (!!except && el.matches(except)),
+                      skip: (el) => el === host || snapshot.skip(el) || !!view.near?.includes(el) || (!!except && el.matches(except)),
                       onStale: () => {
                         page.stale = true
                         view.dirty = true

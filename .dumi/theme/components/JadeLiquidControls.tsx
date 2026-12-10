@@ -113,11 +113,11 @@ export function Sheet({ open, onOpenChange, title, action, children, className, 
     {children}
   </>;
   return createPortal(
-    <dialog ref={dialog} aria-labelledby={titleId} data-glass-skip="" data-jv-client-only="" className={'jv-liquid-sheet ' + (className ?? '')}
+    <dialog ref={dialog} aria-labelledby={titleId} data-glass-skip="" data-glass-scope={navigationGlass ? "" : undefined} data-jv-client-only="" className={'jv-liquid-sheet ' + (className ?? '')}
       onCancel={(e) => { e.preventDefault(); onOpenChange(false); }}
       onClick={(e) => { if (e.target === e.currentTarget) onOpenChange(false); }}>
       {navigationGlass
-        ? <NavGlass className="jv-liquid-sheet-face" blur={12} tint={.55}>{face}</NavGlass>
+        ? <NavGlass className="jv-liquid-sheet-face" data-glass-scope-shell="" blur={12} tint={.55}>{face}</NavGlass>
         : <div className="jv-liquid-sheet-face">{face}</div>}
     </dialog>,
     document.body,

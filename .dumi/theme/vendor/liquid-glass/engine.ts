@@ -2272,6 +2272,8 @@ function createEngine(): GlassEngine | null {
    * shaders take them) changed, and those whose `near` changed, which must paint what lies behind again.
    */
   const cohere = (lensOf: Map<GlassView, GlassLens | null>) => {
+    // A dialog is a separate optical plane even when its buttons overlap the page.
+    const scope = new Map<Element, Element | null>()
     const pool: Melt[] = []
     const showing = new Set<GlassView>()
     for (const v of views) {
@@ -2280,7 +2282,10 @@ function createEngine(): GlassEngine | null {
       let m = lensOf.get(v)
       if (m === undefined) lensOf.set(v, (m = v.lens(false)))
       const at = measure(v, m)
-      if (at) pool.push(at)
+      if (at) {
+        pool.push(at)
+        scope.set(at.host, at.host.closest('[data-glass-scope]'))
+      }
     }
     shownButtons = showing
     const changed = new Set<GlassView>()
@@ -2289,7 +2294,7 @@ function createEngine(): GlassEngine | null {
     for (const a of pool) {
       const found: { b: Melt; gap: number; k: number; join: number }[] = []
       for (const b of pool) {
-        if (b === a || a.host.contains(b.host) || b.host.contains(a.host)) continue
+        if (b === a || scope.get(a.host) !== scope.get(b.host) || a.host.contains(b.host) || b.host.contains(a.host)) continue
         const soft = cohesionSoftness(Math.min(a.rest, b.rest))
         if (soft <= 0) continue
         const gap = Math.max(Math.abs(b.x - a.x) - a.hx - b.hx, Math.abs(b.y - a.y) - a.hy - b.hy)

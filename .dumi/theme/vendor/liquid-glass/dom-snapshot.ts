@@ -835,6 +835,17 @@ export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: D
  * Paints what surrounds a box of the viewport, `reach` px past it on every side, with the box's
  * top-left on the context's origin: what a glass rim mirrors (`GlassLens.reflection`).
  */
+export function glassSnapshotScope(host?: Element | null, backdrop?: string) {
+  // The shell may sample the page; its controls may only sample the menu plane.
+  const scope = host?.hasAttribute('data-glass-scope-shell') ? null : host?.closest('[data-glass-scope]')
+  return {
+    root: scope ?? (backdrop ? host?.closest(backdrop) : null) ?? document.body,
+    skip: (el: Element) =>
+      (el !== scope && el.hasAttribute('data-glass-skip')) ||
+      (!!scope && el.matches('[data-glass-scope-shell] > canvas')),
+  }
+}
+
 export function drawAround(
   ctx: CanvasRenderingContext2D,
   root: Element,
