@@ -9,7 +9,7 @@ import { useThemeStore } from 'dumi-theme-lobehub/dist/store/useThemeStore';
 const ORDER = ['auto', 'light', 'dark'] as const;
 const ICON: Record<string, typeof Monitor> = { auto: Monitor, light: Sun, dark: Moon };
 
-export default memo(function JadeThemeToggle({ menu = false }: { menu?: boolean }) {
+export default memo(function JadeThemeToggle({ menu = false, withinDialog = false }: { menu?: boolean; withinDialog?: boolean }) {
   const en = useLocaleBase() !== '/';
   const themeMode = useThemeStore((s: any) => s.themeMode) as 'auto' | 'light' | 'dark';
   const setColorMode = (usePrefersColor() as any)[2];
@@ -31,6 +31,7 @@ export default memo(function JadeThemeToggle({ menu = false }: { menu?: boolean 
       <Menu
         aria-label={label}
         icon={<Icon size={19} />}
+        withinDialog={withinDialog}
         onKeyDown={(event) => {
           const target = event.target as HTMLElement;
           // A reopened menu can still have focus on its trigger during the exit animation.

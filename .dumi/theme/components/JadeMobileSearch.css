@@ -1,0 +1,58 @@
+/* The desktop control grows as an absolute overlay. In the dialog, only normal-flow
+   results can contribute to its height; let this list, not the input, shrink and scroll. */
+.jv-lg-sheet-search .jv-mobile-search-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+.jv-mobile-search-flow > .jv-liquid-input {
+  flex: none;
+}
+
+.jv-mobile-search-results {
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 4px;
+  border-block-start: 1px solid var(--jv-line);
+  padding-block-start: 4px;
+}
+
+.jv-mobile-search-results ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jv-mobile-search-results a {
+  display: grid;
+  gap: 3px;
+  align-content: center;
+  min-block-size: 48px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  color: var(--jv-ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.jv-mobile-search-results a:focus-visible,
+.jv-mobile-search-results a:active {
+  outline: none;
+  background: color-mix(in srgb, var(--jv-accent) 13%, transparent);
+}
+
+.jv-mobile-search-results a strong,
+.jv-mobile-search-results a span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.jv-mobile-search-results a strong { font-size: 14px; line-height: 1.35; }
+.jv-mobile-search-results a span { color: var(--jv-muted); font-size: 12px; line-height: 1.45; }
+.jv-mobile-search-results p { margin: 0; padding: 10px; color: var(--jv-muted); font-size: 13px; }

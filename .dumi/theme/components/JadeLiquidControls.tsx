@@ -1,6 +1,6 @@
 import { X } from 'lucide-react';
 import { createPortal } from 'react-dom';
-import { useEffect, useId, useRef, useState, type ReactNode, type HTMLAttributes } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type HTMLAttributes } from 'react';
 import { GlassButton, type GlassButtonProps } from '../vendor/liquid-glass/glass-button';
 import { GlassInput, type GlassInputProps } from '../vendor/liquid-glass/glass-input';
 import { GlassTabs } from '../vendor/liquid-glass/glass-tabs';
@@ -58,27 +58,34 @@ export function Combobox({ items, onValueChange, value, id, ...props }: Picker) 
   </>;
 }
 
-export function Menu({ 'aria-label': label, icon, items, onKeyDown }:
-  { 'aria-label': string; icon: ReactNode; onKeyDown?: React.KeyboardEventHandler<HTMLButtonElement>;
+export function Menu({ 'aria-label': label, icon, items, onKeyDown, withinDialog = false }:
+  { 'aria-label': string; icon: ReactNode; withinDialog?: boolean; onKeyDown?: React.KeyboardEventHandler<HTMLButtonElement>;
     items: { label: ReactNode; icon?: ReactNode; onSelect: () => void }[] }) {
-  return <GlassMenu tempo="quick">
+  const [container, setContainer] = useState<HTMLDialogElement | null>(null);
+  const findDialog = useCallback((el: HTMLSpanElement | null) => { setContainer(el?.closest('dialog') ?? null); }, []);
+  const menu = <GlassMenu tempo="quick">
     <GlassMenuTrigger aria-label={label} className="jv-liquid-menu-trigger" onKeyDown={onKeyDown}>{icon}</GlassMenuTrigger>
-    <GlassMenuContent side="top" align="end" sideOffset={8} className="jv-liquid-theme-popup">
+    <GlassMenuContent container={container} side={withinDialog ? "bottom" : "top"} align="end" sideOffset={8} className="jv-liquid-theme-popup">
       {items.map((item, index) => <GlassMenuItem key={index} onSelect={item.onSelect}>{item.icon}{item.label}</GlassMenuItem>)}
     </GlassMenuContent>
   </GlassMenu>;
+  // A body-portaled menu would sit outside the native modal and become inert.
+  return withinDialog ? <span className="jv-mobile-theme" ref={findDialog}>{menu}</span> : menu;
 }
 
 // Body portal keeps the mobile dialog outside animated and clipped navigation surfaces.
-export function Sheet({ open, onOpenChange, title, action, children, className, closeLabel }:
+export function Sheet({ open, onOpenChange, title, action, children, className, closeLabel, heading }:
   { open: boolean; onOpenChange: (v: boolean) => void; title: string; closeLabel: string;
-    action?: ReactNode; children?: ReactNode; className?: string }) {
+    action?: ReactNode; children?: ReactNode; className?: string; heading?: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => {
     const el = dialog.current;
     if (!open || !el) return;
     const trigger = document.activeElement;
+    const { scrollX, scrollY } = window;
+    const openedAt = location.href;
+    document.body.style.setProperty('--jv-sheet-scroll-top', -scrollY + 'px');
     const viewport = window.visualViewport;
     const size = () => { if (viewport) el.style.setProperty('--jv-sheet-viewport', viewport.height + 'px'); };
     size();
@@ -87,7 +94,11 @@ export function Sheet({ open, onOpenChange, title, action, children, className, 
     return () => {
       viewport?.removeEventListener('resize', size);
       el.close();
-      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
+      document.body.style.removeProperty('--jv-sheet-scroll-top');
+      if (location.href === openedAt) {
+        window.scrollTo({ left: scrollX, top: scrollY, behavior: 'instant' });
+        if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
+      }
     };
   }, [open]);
 
@@ -97,7 +108,7 @@ export function Sheet({ open, onOpenChange, title, action, children, className, 
       onCancel={(e) => { e.preventDefault(); onOpenChange(false); }}
       onClick={(e) => { if (e.target === e.currentTarget) onOpenChange(false); }}>
       <div className="jv-liquid-sheet-face">
-        <div className="jv-liquid-sheet-heading"><strong id={titleId}>{title}</strong>
+        <div className="jv-liquid-sheet-heading"><strong id={titleId} aria-label={heading ? title : undefined}>{heading ?? title}</strong>
           {action}<button className="jv-liquid-sheet-close" type="button" aria-label={closeLabel} onClick={() => onOpenChange(false)}><X size={19} aria-hidden /></button>
         </div>
         {children}

@@ -1,12 +1,14 @@
-import { useSiteSearch, useNavigate } from 'dumi';
+import { Link, useSiteSearch, useNavigate } from 'dumi';
+import { Search } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { GlassSearch } from '../vendor/liquid-glass/glass-search';
+import { Input } from './JadeLiquidControls';
 
 const optics = { dark: { tint: .87 } };
 
-export default function JadeGlassSearch({ en, scope, docked = false, onSelect }: {
-  en: boolean; scope?: string; docked?: boolean; onSelect?: () => void;
+export default function JadeGlassSearch({ en, scope, docked = false, mobile = false, onSelect }: {
+  en: boolean; scope?: string; docked?: boolean; mobile?: boolean; onSelect?: () => void;
 }) {
   const { keywords, result, loading, setKeywords } = useSiteSearch();
   const navigate = useNavigate();
@@ -16,6 +18,7 @@ export default function JadeGlassSearch({ en, scope, docked = false, onSelect }:
   const [generation, setGeneration] = useState(0);
   const query = keywords.trim();
   const label = en ? 'Search docs' : '搜索文档';
+  const empty = loading ? (en ? 'Searching…' : '正在搜索…') : (en ? 'No results' : '没有找到匹配项');
   const rows = new Map<string, { value: string; label: string; description?: string; keywords: string[] }>();
   if (query && !loading) {
     for (const { hints } of result) {
@@ -93,12 +96,49 @@ export default function JadeGlassSearch({ en, scope, docked = false, onSelect }:
     };
   }, [docked, query, setKeywords]);
 
+  if (mobile) {
+    const items = [...rows.values()];
+    const finish = () => { setKeywords(''); onSelect?.(); };
+    return (
+      <div className="jv-lg-sheet-content jv-liquid-mobile-search jv-mobile-search-flow" role="search" aria-label={label}>
+        <Input size="lg" type="text" inputMode="search" role="searchbox" aria-label={label} placeholder={label + '…'}
+          icon={<Search size={18} aria-hidden />} value={keywords} onValueChange={setKeywords}
+          clearLabel={en ? 'Clear search' : '清空搜索'} autoComplete="off" autoCorrect="off"
+          spellCheck={false} enterKeyHint="search"
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' || e.nativeEvent.isComposing || e.keyCode === 229 || !items.length) return;
+            e.preventDefault();
+            navigate(items[0].value);
+            finish();
+          }} />
+        {query && (
+          <div className="jv-mobile-search-results" key={query} aria-busy={loading || undefined}>
+            {items.length ? (
+              <ul aria-label={en ? 'Search results' : '搜索结果'}>
+                {items.map(item => (
+                  <li key={item.value}>
+                    <Link to={item.value} onClick={e => {
+                      if (!e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && e.button === 0) finish();
+                    }}>
+                      <strong>{item.label}</strong>
+                      {item.description && <span>{item.description}</span>}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : <p role="status">{empty}</p>}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   const control = (
     <div ref={panel} data-jv-client-only={docked ? '' : undefined} className={docked ? 'jv-liquid-search jv-liquid-search-dock' : 'jv-liquid-search'} style={docked ? box : undefined}>
       <GlassSearch
         key={generation} label={label} placeholder={label + '…'} tempo="quick" optics={optics}
         tint={.84} blur={5} layersAfter={1_000_000_000} limit={40}
-        empty={loading ? (en ? 'Searching…' : '正在搜索…') : (en ? 'No results' : '没有找到匹配项')}
+        empty={empty}
         layers={[{ value: 'docs', label, icon: null, items: [...rows.values()] }]}
         onQueryChange={setKeywords}
         onAction={(item) => { navigate(item.value); onSelect?.(); }}

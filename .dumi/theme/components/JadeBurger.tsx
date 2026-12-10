@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'dumi';
 import isEqual from 'fast-deep-equal';
-import { ArrowDownToLine, ArrowUpRight, BookOpen, ChevronDown, ChevronRight, Grid2X2, MenuIcon, Newspaper, Package, Terminal } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpRight, BookOpen, ChevronDown, ChevronRight, Code2, FlaskConical, Grid2X2, ListTree, MenuIcon, Newspaper, Package, Terminal, type LucideIcon } from 'lucide-react';
 import { memo, useState, type ReactNode } from 'react';
 // @ts-ignore Theme store has no declarations for this entry point.
 import { useSiteStore } from 'dumi-theme-lobehub/dist/store';
@@ -8,17 +8,16 @@ import { localeHref, useLocaleBase, useT } from '../locales/strings';
 import { Button, Sheet } from './JadeLiquidControls';
 import ThemeToggle from './JadeThemeToggle';
 
-const docSections = ['spec', 'v3api', 'api'] as const;
-const sdks = [
-  ['web', 'web-sdk'], ['py', 'python-sdk'], ['go', 'golang-sdk'],
-  ['ey', 'easy-language-sdk'], ['vol', 'voldp-sdk'],
-] as const;
-
+const sections = [['docs', BookOpen], ['sdks', Terminal], ['products', Package]] as const;
+const docSections = [['spec', BookOpen], ['v3api', FlaskConical], ['api', Code2]] as const;
+const sdks = [['web','web-sdk','javascript.svg'], ['py','python-sdk','python.svg'], ['go','golang-sdk','go.svg'], ['ey','easy-language-sdk','易'], ['vol','voldp-sdk','火']] as const;
+type Section = typeof sections[number][0];
 type SidebarPage = { title: string; link: string; frontmatter?: { sidebar_parent?: string } };
 type SidebarGroup = { title?: string; children?: SidebarPage[] };
 
 export default memo(function JadeBurger() {
   const [open, setOpen] = useState(false);
+  const [section, setSection] = useState<Section>('docs');
   const sidebar = useSiteStore((s: any) => s.sidebar, isEqual) as SidebarGroup[] | undefined;
   const { pathname } = useLocation();
   const base = useLocaleBase();
@@ -29,29 +28,29 @@ export default memo(function JadeBurger() {
   const current = trim(pathname);
   const href = (path: string) => localeHref(base, path) ?? path;
   const matches = (path: string) => current === href(path) || current.startsWith(href(path) + '/');
+  const pathSection: Section = matches('/sdks') || matches('/download') ? 'sdks'
+    : ['/showcase','/jadepack','/jade-ec'].some(matches) ? 'products' : 'docs';
   const close = () => setOpen(false);
 
-  const row = (path: string, label: ReactNode, className?: string, icon?: ReactNode) => (
-    <Link className={['jv-mobile-nav-row', className].filter(Boolean).join(' ')} to={href(path)} onClick={close}
-      aria-current={current === trim(href(path)) ? 'page' : undefined}>
-      {icon}<span>{label}</span><ChevronRight size={15} aria-hidden />
-    </Link>
-  );
-  const accordion = (label: string, icon: ReactNode, children: ReactNode, expanded = false) => (
-    <details className="jv-mobile-nav-group" open={expanded || undefined}>
-      <summary>{icon}<span>{label}</span><ChevronDown size={16} aria-hidden /></summary>
-      <div className="jv-mobile-nav-group-body">{children}</div>
-    </details>
-  );
-  const outline = (path: string) => {
-    if (!matches(path) || !sidebar?.length) return null;
-    return (
-      <div className="jv-mobile-nav-outline">
+  const row = (path: string, label: string, icon?: ReactNode, desc?: string, className = '') => {
+    const external = path.startsWith('https://');
+    const css = 'jv-mobile-nav-row ' + className;
+    const body = <>{icon && <span className="jv-mobile-nav-icon" aria-hidden>{icon}</span>}
+      <span className="jv-mobile-nav-copy"><strong>{label}</strong>{desc && <small>{desc}</small>}</span>
+      {external ? <ArrowUpRight size={15} aria-hidden /> : <ChevronRight size={15} aria-hidden />}</>;
+    return external ? <a className={css} href={path} target="_blank" rel="noreferrer" onClick={close}>{body}</a>
+      : <Link className={css} to={href(path)} onClick={close} aria-current={current === trim(href(path)) ? 'page' : undefined}>{body}</Link>;
+  };
+  const icon = (Graphic: LucideIcon) => <Graphic size={17} />;
+  const outline = () => {
+    if (!sidebar?.length || !((section === 'docs' && (matches('/docs') || matches('/blog'))) || (section === 'sdks' && matches('/sdks')))) return null;
+    return <details className="jv-mobile-nav-outline">
+      <summary><ListTree size={17} aria-hidden /><span>{matches('/blog') ? (en ? 'Blog articles' : '博客文章') : (en ? 'Browse this section' : '当前分区目录')}</span><ChevronDown size={15} aria-hidden /></summary>
+      <div className="jv-mobile-nav-outline-body">
         {sidebar.map(({ title, children }, index) => {
           if (!children?.length) return null;
           const titles = new Set(children.map(page => page.title));
-          const pages = children.filter(page => !titles.has(page.frontmatter?.sidebar_parent ?? '') &&
-            !(path === '/blog' && trim(page.link) === href('/blog')));
+          const pages = children.filter(page => !titles.has(page.frontmatter?.sidebar_parent ?? '') && !(matches('/blog') && trim(page.link) === href('/blog')));
           const links = pages.map(page => <div key={page.link}>
             {row(page.link, page.title)}
             {children.filter(child => child.frontmatter?.sidebar_parent === page.title).map(child =>
@@ -63,39 +62,49 @@ export default memo(function JadeBurger() {
           </details> : <div key={index}>{links}</div>;
         })}
       </div>
-    );
+    </details>;
   };
 
   return <>
     <Button aria-label={en ? 'Open navigation' : '打开导航'} aria-haspopup="dialog" aria-expanded={open}
-      icon={<MenuIcon size={20} />} onClick={() => setOpen(true)} type="button" />
+      icon={<MenuIcon size={20} />} onClick={() => { setSection(pathSection); setOpen(true); }} type="button" />
     <Sheet className="jv-lg-sheet jv-lg-sheet-nav" title={title} closeLabel={en ? 'Close' : '关闭'}
-      open={open} onOpenChange={setOpen} action={<ThemeToggle />}>
-      <nav className="jv-lg-sheet-content jv-mobile-nav" aria-label={title}>
-        {accordion(t.nav.docs, <BookOpen size={19} aria-hidden />, docSections.map(key => {
-          const path = '/docs/' + key;
-          return <div key={key}>{row(path, t.navbar.docsSections[key].title, matches(path) ? 'is-section-active' : undefined)}{outline(path)}</div>;
-        }), matches('/docs'))}
-        {accordion(t.nav.sdks, <Terminal size={19} aria-hidden />, <>
-          {row('/download', t.navbar.download.title, 'is-feature', <ArrowDownToLine size={17} aria-hidden />)}
-          {row('/sdks', en ? 'SDK overview' : 'SDK 总览')}
-          {sdks.map(([key, slug]) => {
-            const path = '/sdks/' + slug;
-            return <div key={key}>{row(path, t.navbar.sdk[key].title, matches(path) ? 'is-section-active' : undefined)}{outline(path)}</div>;
-          })}
-        </>, matches('/sdks') || matches('/download'))}
-        {accordion(t.nav.products, <Package size={19} aria-hidden />, <>
-          {row('/showcase', t.nav.showcase, 'is-feature', <Grid2X2 size={17} aria-hidden />)}
-          {row('/jadepack', t.navbar.products.jadepack.title)}
-          {row('/jade-ec', t.navbar.products.jadeEc.title)}
-          <a className="jv-mobile-nav-row" href="https://apps.microsoft.com/detail/9pmt4mmz1fks" target="_blank" rel="noreferrer" onClick={close}><span>{t.navbar.products.cleanPro.title}</span><ArrowUpRight size={15} aria-hidden /></a>
-        </>, ['/showcase', '/jadepack', '/jade-ec'].some(matches))}
-        {matches('/blog') && sidebar?.length
-          ? accordion(t.nav.blog, <Newspaper size={19} aria-hidden />, <>
-            {row('/blog', en ? 'All articles' : '博客首页')}{outline('/blog')}
-          </>)
-          : row('/blog', t.nav.blog, 'is-root', <Newspaper size={19} aria-hidden />)}
-        {row('/releases', t.nav.releases, 'is-root', <Package size={19} aria-hidden />)}
+      heading={<><img alt="" src="/favicon-ca0d8df22450.png" /><span>JadeView<small>{title}</small></span></>}
+      open={open} onOpenChange={setOpen} action={<ThemeToggle menu withinDialog />}>
+      <nav className="jv-mobile-nav" aria-label={title}>
+        <div className="jv-mobile-nav-switch" role="group" aria-label={en ? 'Navigation sections' : '导航分区'}>
+          {sections.map(([key, Icon]) => <button key={key} type="button" aria-pressed={section === key} onClick={() => setSection(key)}>
+            <Icon size={15} aria-hidden />{t.nav[key]}
+          </button>)}
+        </div>
+        <div className="jv-mobile-nav-scroll" key={section}>
+          {section === 'docs' && <div className="jv-mobile-nav-cards">
+            {docSections.map(([key, Icon]) => {
+              const path = '/docs/' + key, copy = t.navbar.docsSections[key];
+              return <div key={key}>{row(path, copy.title, icon(Icon), copy.desc, 'is-card' + (matches(path) ? ' is-section-active' : ''))}</div>;
+            })}
+          </div>}
+          {section === 'sdks' && <>
+            {row('/download', t.navbar.download.title, icon(ArrowDownToLine), t.navbar.download.desc, 'is-feature')}
+            <div className="jv-mobile-nav-sdk">
+              {sdks.map(([key, slug, art]) => <div key={key}>{row('/sdks/'+slug,t.navbar.sdk[key].title, art.endsWith('.svg') ? <img alt="" src={'/sdklogo/'+art}/> : art, undefined, matches('/sdks/'+slug) ? 'is-section-active' : '')}</div>)}
+              {row('/sdks', en ? 'SDK overview' : 'SDK 总览', icon(Terminal))}
+            </div>
+          </>}
+          {section === 'products' && <>
+            {row('/showcase', t.nav.showcase, icon(Grid2X2), t.navbar.products.showcase.desc, 'is-feature')}
+            <div className="jv-mobile-nav-cards">
+              {row('/jadepack', t.navbar.products.jadepack.title, <img alt="" src="/product/jadepack.svg"/>, t.navbar.products.jadepack.desc)}
+              {row('/jade-ec', t.navbar.products.jadeEc.title, <img alt="" src="/product/jade-ec.svg"/>, t.navbar.products.jadeEc.desc)}
+              {row('https://apps.microsoft.com/detail/9pmt4mmz1fks', t.navbar.products.cleanPro.title, <img alt="" src="/product/clean-pro.png"/>, t.navbar.products.cleanPro.desc)}
+            </div>
+          </>}
+          {outline()}
+        </div>
+        <div className="jv-mobile-nav-footer">
+          {row('/blog', t.nav.blog, icon(Newspaper))}
+          {row('/releases', t.nav.releases, icon(Package))}
+        </div>
       </nav>
     </Sheet>
   </>;

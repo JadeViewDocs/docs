@@ -4,6 +4,7 @@ import { Search } from 'lucide-react';
 import { memo, useState } from 'react';
 import JadeGlassSearch from './JadeGlassSearch';
 import { useLocaleBase } from '../locales/strings';
+import './JadeMobileSearch.css';
 
 export default memo(function JadeMobileSearch() {
   const [open, setOpen] = useState(false);
@@ -16,9 +17,7 @@ export default memo(function JadeMobileSearch() {
       else setOpen(true);
     }} />
     <Sheet closeLabel={en ? 'Close' : '关闭'} className="jv-lg-sheet jv-lg-sheet-search" open={open} onOpenChange={setOpen} title={title}>
-      <div className="jv-lg-sheet-content jv-liquid-mobile-search">
-        <JadeGlassSearch en={en} onSelect={() => setOpen(false)} />
-      </div>
+      <JadeGlassSearch en={en} mobile onSelect={() => setOpen(false)} />
     </Sheet>
   </>;
 });
