@@ -1,6 +1,15 @@
 {
-  "updated_at": "2026-12-10T07:18:46.381Z",
+  "updated_at": "2026-12-10T14:57:49.704Z",
   "releases": [
+    {
+      "tag_name": "v3.2.1",
+      "name": "v3.2.1 (Build 26L01)",
+      "published_at": "2026-12-10T14:57:34Z",
+      "prerelease": false,
+      "html_url": "https://github.com/JadeViewDocs/JadeView/releases/tag/v3.2.1",
+      "gitee_url": "https://gitee.com/ilinxuan/JadeView_library/releases/tag/v3.2.1",
+      "body": "## 改进\n\n- Windows 自绘窗口的 4JC、8JC、16JC、20JC 四档圆角统一采用玉弧（JCC）。窗口外框、阴影、右键菜单和圆角标题栏覆盖层的弧线更一致。窗口使用 16JC 或 20JC 时，右键菜单跟随窗口的圆角档位。\n\n## 性能优化\n\n- Windows 带多层子菜单的菜单打开更快。\n- 重复设置相同菜单时复用现有菜单栏，避免重建和闪烁。\n- Windows 长菜单滚到顶或底后，继续同方向滚动不会为未变化的滚动位置请求重绘。\n- 同一批菜单项里的相同内嵌图片图标复用一次解码结果。\n- Windows 玉弧窗口批量合成较复杂的输入区域，保持原有命中范围。\n\n## 修复\n\n- 减少 Windows 自绘窗口圆角边缘的锯齿，底部两个圆角的描边更平滑。\n- 修复 Windows 长菜单超出屏幕工作区后，底部选项无法选择的问题。可用滚轮、滚动条或键盘访问全部选项。\n- 修复应用消息持续积压时，默认菜单栏一直无法出现的问题。\n- 修复 Windows 窗口切换普通／隐藏标题栏时，自动菜单栏没有同步显示或隐藏的问题。\n- 修复长菜单按 End 后紧接着按右方向键，刚打开的子菜单又被关闭的问题。\n- 修复 Windows 菜单长标签遮住快捷键或子菜单箭头的问题。\n- 修复普通 WebView 的旧网页图标下载较慢时，覆盖新图标的问题。\n\n## 文件校验\n\n```\n32d7eef9beb94959fc0095f1090eedc93841b48b91fa3e8baf64af4fee3329a1  JadeView_win_x86_v3.2.1.26L01.zip\n8112688ef757d3002fcc6a165ca4eeaf940d44f0fef220109bc790e809fc005b  JadeView_win_x64_v3.2.1.26L01.zip\n74ef3511dc1be6150b760b9027fdd5930ff23dd90061bd04b99efa4392964458  JadeView_win_arm64_v3.2.1.26L01.zip\nbe79defd3f6d13d1b8ac3de4f4c1109fd56249c413b1e91c73c0dad6025c98b2  JadeView_linux_x64_v3.2.1.26L01.zip\ne19d2272b122ec162d76ae91bdea74cc16265d380318adeb8eebc848ab801808  JadeView_linux_arm64_v3.2.1.26L01.zip\n```\n"
+    },
     {
       "tag_name": "v3.2.0",
       "name": "v3.2.0 (Build 26L01)",
