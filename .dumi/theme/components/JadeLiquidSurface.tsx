@@ -20,7 +20,7 @@ const navOptics: GlassOptics = {
   dark: { tintColor: '#242424', borderAlpha: .23, borderColor: '#ffffff' },
 };
 
-export function NavGlass({ lens = false, className, ...props }: ComponentPropsWithoutRef<'div'> & { lens?: boolean }) {
-  return <GlassCard {...props} data-jv-nav-glass="" blur={lens ? 1.7 : 3.4} tint={lens ? .30 : .48}
+export function NavGlass({ lens = false, className, blur, tint, ...props }: ComponentPropsWithoutRef<'div'> & { lens?: boolean; blur?: number; tint?: number }) {
+  return <GlassCard {...props} data-jv-nav-glass="" blur={blur ?? (lens ? 1.7 : 3.4)} tint={tint ?? (lens ? .30 : .48)}
     optics={navOptics} className={`jv-nav-material rounded-[inherit] ${className ?? ''}`} />;
 }

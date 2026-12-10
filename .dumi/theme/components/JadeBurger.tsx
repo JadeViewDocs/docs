@@ -7,6 +7,8 @@ import { useSiteStore } from 'dumi-theme-lobehub/dist/store';
 import { localeHref, useLocaleBase, useT } from '../locales/strings';
 import { Button, Sheet } from './JadeLiquidControls';
 import ThemeToggle from './JadeThemeToggle';
+import { NavGlass } from './JadeLiquidSurface';
+import { GlassTabs } from '../vendor/liquid-glass/glass-tabs';
 
 const sections = [['docs', BookOpen], ['sdks', Terminal], ['products', Package]] as const;
 const docSections = [['spec', BookOpen], ['v3api', FlaskConical], ['api', Code2]] as const;
@@ -41,6 +43,13 @@ export default memo(function JadeBurger() {
     return external ? <a className={css} href={path} target="_blank" rel="noreferrer" onClick={close}>{body}</a>
       : <Link className={css} to={href(path)} onClick={close} aria-current={current === trim(href(path)) ? 'page' : undefined}>{body}</Link>;
   };
+  const footerLink = (path: string, label: string, Icon: LucideIcon) => (
+    <Button asChild tint={.87} className="jv-mobile-nav-footer-button">
+      <Link to={href(path)} onClick={close} aria-current={current === trim(href(path)) ? 'page' : undefined}>
+        <span className="jv-mobile-nav-footer-label"><Icon size={17} aria-hidden /><span>{label}</span><ChevronRight size={14} aria-hidden /></span>
+      </Link>
+    </Button>
+  );
   const icon = (Graphic: LucideIcon) => <Graphic size={17} />;
   const outline = () => {
     if (!sidebar?.length || !((section === 'docs' && (matches('/docs') || matches('/blog'))) || (section === 'sdks' && matches('/sdks')))) return null;
@@ -68,15 +77,15 @@ export default memo(function JadeBurger() {
   return <>
     <Button aria-label={en ? 'Open navigation' : '打开导航'} aria-haspopup="dialog" aria-expanded={open}
       icon={<MenuIcon size={20} />} onClick={() => { setSection(pathSection); setOpen(true); }} type="button" />
-    <Sheet className="jv-lg-sheet jv-lg-sheet-nav" title={title} closeLabel={en ? 'Close' : '关闭'}
+    <Sheet navigationGlass className="jv-lg-sheet jv-lg-sheet-nav" title={title} closeLabel={en ? 'Close' : '关闭'}
       heading={<><img alt="" src="/favicon-ca0d8df22450.png" /><span>JadeView<small>{title}</small></span></>}
       open={open} onOpenChange={setOpen} action={<ThemeToggle menu withinDialog />}>
       <nav className="jv-mobile-nav" aria-label={title}>
-        <div className="jv-mobile-nav-switch" role="group" aria-label={en ? 'Navigation sections' : '导航分区'}>
-          {sections.map(([key, Icon]) => <button key={key} type="button" aria-pressed={section === key} onClick={() => setSection(key)}>
-            <Icon size={15} aria-hidden />{t.nav[key]}
-          </button>)}
-        </div>
+        <NavGlass lens blur={8} tint={.64} className="jv-mobile-nav-track">
+          <GlassTabs<Section> pressGesture={false} options={sections.map(([value, Icon]) => ({ value, label: t.nav[value], icon: <Icon size={15} aria-hidden /> }))}
+            value={section} onValueChange={setSection} aria-label={en ? 'Navigation sections' : '导航分区'}
+            className="jv-liquid-tabs jv-mobile-nav-switch" highlightClassName="jv-mobile-nav-switch-highlight" />
+        </NavGlass>
         <div className="jv-mobile-nav-scroll" key={section}>
           {section === 'docs' && <div className="jv-mobile-nav-cards">
             {docSections.map(([key, Icon]) => {
@@ -102,8 +111,8 @@ export default memo(function JadeBurger() {
           {outline()}
         </div>
         <div className="jv-mobile-nav-footer">
-          {row('/blog', t.nav.blog, icon(Newspaper))}
-          {row('/releases', t.nav.releases, icon(Package))}
+          {footerLink('/blog', t.nav.blog, Newspaper)}
+          {footerLink('/releases', t.nav.releases, Package)}
         </div>
       </nav>
     </Sheet>

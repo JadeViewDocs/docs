@@ -8,20 +8,18 @@ WORKDIR /app
 #   缺这些会直接导致 `RUN npm ci` exit code 1 且构建仍然继续往下一步骤跳（buildx 失败）。
 RUN apk add --no-cache chromium nss python3 make g++ linux-headers
 
-# 复制全部源码（含 CI 预生成的 public/releases/data.json）。
-# 先 COPY 再 npm ci：确保 postinstall 的 `dumi setup` 能读到 .dumirc / 主题 / 文档，正常生成 .dumi/tmp。
-COPY . .
+# 缓存完整的依赖层；文档、主题与 CI 生成的快照变化不应使 npm ci 重跑。
+COPY package.json package-lock.json .npmrc ./
 
-# 安装依赖（含 esbuild 等 postinstall、dumi setup）
-#   --mount=type=cache：GitHub Actions runner 的 BuildKit 会跨 workflow run 复用
-#       /root/.npm 缓存，节省 60%+ 的 tarball 下载时间，也顺带减轻 npm registry
-#       限流导致的偶发 ECONNRESET。
+# 只推迟项目自带的 dumi setup，保留依赖包的安装脚本（如 esbuild）。
+# BuildKit 缓存未命中时，npm 缓存挂载仍可在同一 builder 上复用下载。
 #   npm ci 失败时自动重试 2 次：公共 registry 常见的瞬时网络错误（ETIMEDOUT /
 #       503 / socket hang up）直接拖慢整个 CI；第二次重试前清掉可能损坏的
 #       _cacache 目录，避免"已下载一半的 tar 被当完整包校验失败"。
 #   --no-audit --no-fund：关闭 npm audit/fund 的额外 HTTP 请求与网络依赖。
 RUN --mount=type=cache,target=/root/.npm,sharing=locked \
     set -eux; \
+    npm pkg delete scripts.postinstall; \
     for i in 1 2 3; do \
       if npm ci --no-audit --no-fund --loglevel=error; then \
         echo "npm ci 成功 (第 ${i} 次尝试)"; \
@@ -33,6 +31,10 @@ RUN --mount=type=cache,target=/root/.npm,sharing=locked \
       if [ $i -eq 3 ]; then echo "npm ci 连续失败，退出构建" >&2; exit 1; fi; \
       sleep 5; \
     done
+
+# 源码 COPY 会恢复原 package.json；此时再让 Dumi 读取主题、配置与文档。
+COPY . .
+RUN npm run postinstall
 
 # 构建到 dist（.dumirc 已启用 Rust Bundler utoopack，musl 二进制随 npm ci 自动安装）。
 # 用 `npx dumi build` 跳过 package.json 的 prebuild 钩子：

@@ -6,14 +6,15 @@ import { GlassInput, type GlassInputProps } from '../vendor/liquid-glass/glass-i
 import { GlassTabs } from '../vendor/liquid-glass/glass-tabs';
 import { GlassSelect } from '../vendor/liquid-glass/glass-select';
 import { GlassMenu, GlassMenuTrigger, GlassMenuContent, GlassMenuItem } from '../vendor/liquid-glass/glass-menu';
+import { NavGlass } from './JadeLiquidSurface';
 
 export function Spinner({ className, ...props }: HTMLAttributes<HTMLSpanElement>) {
   return <span {...props} className={'jv-liquid-spinner ' + (className ?? '')} role="status" />;
 }
 
-export function Button({ variant, loading, className, disabled, children, icon, size, ...props }:
+export function Button({ variant, loading, className, disabled, children, icon, size, tint = .56, ...props }:
   GlassButtonProps & { variant?: 'filled' | 'glass'; loading?: boolean }) {
-  return <GlassButton {...props} size={size === 'lg' ? 'md' : size} tempo="quick" tint={.56} pull={false}
+  return <GlassButton {...props} size={size === 'lg' ? 'md' : size} tempo="quick" tint={tint} pull={false}
     icon={loading ? <Spinner /> : icon} disabled={disabled || loading} aria-busy={loading || undefined}
     className={['jv-liquid-button', icon && !children ? 'jv-liquid-icon-button' : '', variant === 'filled' ? 'jv-liquid-primary' : '', className].filter(Boolean).join(' ')}>
     {children}
@@ -74,9 +75,9 @@ export function Menu({ 'aria-label': label, icon, items, onKeyDown, withinDialog
 }
 
 // Body portal keeps the mobile dialog outside animated and clipped navigation surfaces.
-export function Sheet({ open, onOpenChange, title, action, children, className, closeLabel, heading }:
+export function Sheet({ open, onOpenChange, title, action, children, className, closeLabel, heading, navigationGlass = false }:
   { open: boolean; onOpenChange: (v: boolean) => void; title: string; closeLabel: string;
-    action?: ReactNode; children?: ReactNode; className?: string; heading?: ReactNode }) {
+    action?: ReactNode; children?: ReactNode; className?: string; heading?: ReactNode; navigationGlass?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => {
@@ -103,16 +104,21 @@ export function Sheet({ open, onOpenChange, title, action, children, className, 
   }, [open]);
 
   if (!open || typeof document === 'undefined') return null;
+  const face = <>
+    <div className="jv-liquid-sheet-heading"><strong id={titleId} aria-label={heading ? title : undefined}>{heading ?? title}</strong>
+      {action}{navigationGlass
+        ? <Button type="button" aria-label={closeLabel} onClick={() => onOpenChange(false)} className="jv-mobile-nav-close" icon={<X size={19} aria-hidden />} />
+        : <button type="button" aria-label={closeLabel} onClick={() => onOpenChange(false)} className="jv-liquid-sheet-close"><X size={19} aria-hidden /></button>}
+    </div>
+    {children}
+  </>;
   return createPortal(
     <dialog ref={dialog} aria-labelledby={titleId} data-glass-skip="" data-jv-client-only="" className={'jv-liquid-sheet ' + (className ?? '')}
       onCancel={(e) => { e.preventDefault(); onOpenChange(false); }}
       onClick={(e) => { if (e.target === e.currentTarget) onOpenChange(false); }}>
-      <div className="jv-liquid-sheet-face">
-        <div className="jv-liquid-sheet-heading"><strong id={titleId} aria-label={heading ? title : undefined}>{heading ?? title}</strong>
-          {action}<button className="jv-liquid-sheet-close" type="button" aria-label={closeLabel} onClick={() => onOpenChange(false)}><X size={19} aria-hidden /></button>
-        </div>
-        {children}
-      </div>
+      {navigationGlass
+        ? <NavGlass className="jv-liquid-sheet-face" blur={12} tint={.55}>{face}</NavGlass>
+        : <div className="jv-liquid-sheet-face">{face}</div>}
     </dialog>,
     document.body,
   );

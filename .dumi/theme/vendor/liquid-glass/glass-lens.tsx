@@ -157,12 +157,13 @@ function paintOptions(
 }
 
 export type GlassLensProps = {
+  pressGesture?: boolean
   /** The selected value (any change slides the lens). `null` = nothing selected. */
   value: string | number | null
   disabled?: boolean
 }
 
-export function GlassLens({ value, disabled = false }: GlassLensProps) {
+export function GlassLens({ value, disabled = false, pressGesture = true }: GlassLensProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const syncRef = useRef<((slide: boolean) => void) | null>(null)
 
@@ -570,10 +571,10 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
     const onKey = () => {
       byKey = true
     }
-    root.addEventListener('pointerdown', onDown)
+    if (pressGesture) root.addEventListener('pointerdown', onDown)
     root.addEventListener('keydown', onKey, { capture: true })
     const touchAction = root.style.touchAction
-    root.style.touchAction = 'pan-y'
+    if (pressGesture) root.style.touchAction = 'pan-y'
     const io = new IntersectionObserver(([entry]) => {
       view.visible = entry.isIntersecting
     })
@@ -602,7 +603,7 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
       delete root.dataset.glassMoving
       delete root.dataset.glassTraveling
     }
-  }, [disabled])
+  }, [disabled, pressGesture])
 
   useEffect(() => {
     syncRef.current?.(true)
