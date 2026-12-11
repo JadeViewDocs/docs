@@ -613,7 +613,7 @@ export function GlassSearch({
               </span>
             )}
           </div>
-          <div ref={body}>
+          <div ref={body} data-glass-results={shown.rows.length > 0 && (open || leaving) ? "" : undefined}>
             {(open || leaving) && <div aria-hidden className="mx-4 h-px bg-current/10" />}
             {(open || leaving) && shown.chips.length > 1 && (
               <div className="flex gap-1.5 overflow-x-auto px-3 pt-2.5 [scrollbar-width:none]">
@@ -643,9 +643,9 @@ export function GlassSearch({
             </CommandList>
             {/* Shut over: the same rows as a picture, out of the keyboard's and the reader's way. */}
             {leaving && shown.rows.length > 0 && (
-              <div aria-hidden className="max-h-[min(20rem,60vh)] overflow-hidden p-1.5">
+              <div aria-hidden data-glass-results-copy="" className="max-h-[min(20rem,60vh)] overflow-hidden p-1.5">
                 {shown.rows.map((row, i) => (
-                  <div key={row.key} data-highlighted={i === 0 ? '' : undefined} className={rowClass}>
+                  <div key={row.key} data-highlighted={i === 0 ? '' : undefined} data-glass-item="" className={rowClass}>
                     {line(row, shown.root)}
                   </div>
                 ))}

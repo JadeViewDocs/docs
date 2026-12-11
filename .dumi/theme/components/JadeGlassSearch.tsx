@@ -1,150 +1,91 @@
-import { Link, useSiteSearch, useNavigate } from 'dumi';
-import { Search } from 'lucide-react';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { createPortal } from 'react-dom';
-import { GlassSearch } from '../vendor/liquid-glass/glass-search';
-import { Input } from './JadeLiquidControls';
+import { useNavigate, useSiteSearch } from 'dumi';
+import { BookOpen, Code2, History, Package, X } from 'lucide-react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useLocaleBase } from '../locales/strings';
+import { Button } from './JadeLiquidControls';
+import { GlassSearch, type GlassSearchLayer } from '../vendor/liquid-glass/glass-search';
 
 const optics = { dark: { tint: .87 } };
+const sections = [
+  { value: 'guide', path: 'docs/spec', zh: '文档指南', en: 'Guide', icon: BookOpen },
+  { value: 'sdks', path: 'sdks', zh: 'SDKs', en: 'SDKs', icon: Package },
+  { value: 'v3', path: 'docs/v3api', zh: 'V3 API', en: 'V3 API', icon: Code2 },
+  { value: 'v2', path: 'docs/api', zh: 'V2 API', en: 'V2 API', icon: History },
+];
 
-export default function JadeGlassSearch({ en, scope, docked = false, mobile = false, onSelect }: {
-  en: boolean; scope?: string; docked?: boolean; mobile?: boolean; onSelect?: () => void;
-}) {
-  const { keywords, result, loading, setKeywords } = useSiteSearch();
+export default function JadeGlassSearch({ onClose }: { onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
   const navigate = useNavigate();
-  const anchor = useRef<HTMLDivElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
-  const [box, setBox] = useState<CSSProperties>();
-  const [generation, setGeneration] = useState(0);
+  const en = useLocaleBase() !== '/';
+  const title = en ? 'Search docs' : '搜索文档';
+  const { keywords, result, loading, setKeywords } = useSiteSearch();
   const query = keywords.trim();
-  const label = en ? 'Search docs' : '搜索文档';
-  const empty = loading ? (en ? 'Searching…' : '正在搜索…') : (en ? 'No results' : '没有找到匹配项');
-  const rows = new Map<string, { value: string; label: string; description?: string; keywords: string[] }>();
-  if (query && !loading) {
+  const layers = useMemo<GlassSearchLayer[]>(() => {
+    const groups: GlassSearchLayer[] = sections.map(({ value, zh, en: english, icon: Icon }) => ({
+      value, label: en ? english : zh, icon: <Icon />, items: [],
+    }));
+    const seen = new Set<string>();
+    if (!query || loading) return groups;
     for (const { hints } of result) {
       for (const hit of hints) {
-        const route = ('/' + hit.link.replace(/^\/+/, '')).replace(/^\/en-US(?=\/|$)/, '');
-        if ((scope && route !== scope && !route.startsWith(scope + '/')) || rows.has(hit.link)) continue;
-        rows.set(hit.link, {
+        if (seen.has(hit.link)) continue;
+        const route = hit.link.replace(/^\/+/, '').replace(/^en-US(?:\/|$)/, '').split(/[?#]/, 1)[0];
+        const group = groups[sections.findIndex(({ path }) => route === path || route.startsWith(path + '/'))];
+        if (!group) continue;
+        group.items!.push({
           value: hit.link, label: hit.highlightTitleTexts.map(({ text }) => text).join('') || hit.pageTitle,
-          description: hit.highlightTexts.map(({ text }) => text).join(''),
-          keywords: [query],
+          description: hit.highlightTexts.map(({ text }) => text).join(''), keywords: [query],
         });
-        if (rows.size >= 40) break;
+        seen.add(hit.link);
       }
-      if (rows.size >= 40) break;
     }
-  }
+    return groups;
+  }, [en, loading, query, result]);
 
-  const clear = () => {
-    setKeywords('');
-    setGeneration((n) => n + 1);
-  };
-
-  useEffect(() => {
-    if (!docked) return;
-    let frame = 0;
-    const align = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const el = anchor.current;
-        const sidebar = el?.closest('aside');
-        if (!sidebar?.getBoundingClientRect().width || sidebar.getAttribute('aria-hidden') === 'true') {
-          setBox(undefined);
-          return;
-        }
-        const r = el?.getBoundingClientRect();
-        if (!r?.width) return;
-        const wide = Math.min(420, window.innerWidth - 24);
-        setBox({ top: r.top, left: Math.max(12, Math.min(r.left, innerWidth - wide - 12)), width: r.width,
-          '--jv-search-wide': wide + 'px', '--jv-search-depth': Math.max(78, innerHeight - r.bottom - 12) + 'px' } as CSSProperties);
-      });
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    const viewport = window.visualViewport;
+    const fit = () => {
+      dialog.style.setProperty('--jv-search-viewport', (viewport?.height ?? window.innerHeight) + 'px');
+      dialog.style.setProperty('--jv-search-offset', (viewport?.offsetTop ?? 0) + 'px');
     };
-    // The portaled field must follow the sidebar's entrance transform, which does not resize its anchor.
-    const sidebar = anchor.current?.closest('.jv-doc-sidebar');
-    sidebar?.addEventListener('jv-sidebar-motion', align);
-    const observer = new ResizeObserver(align);
-    if (anchor.current) observer.observe(anchor.current);
-    align();
-    window.addEventListener('resize', align);
-    window.addEventListener('scroll', align, true);
+    fit();
+    dialog.showModal();
+    dialog.querySelector('input')?.focus({ preventScroll: true });
+    window.addEventListener('resize', fit);
+    viewport?.addEventListener('resize', fit);
+    viewport?.addEventListener('scroll', fit);
     return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-      sidebar?.removeEventListener('jv-sidebar-motion', align);
-      window.removeEventListener('resize', align);
-      window.removeEventListener('scroll', align, true);
+      dialog.close();
+      window.removeEventListener('resize', fit);
+      viewport?.removeEventListener('resize', fit);
+      viewport?.removeEventListener('scroll', fit);
     };
-  }, [docked]);
+  }, []);
 
-  useEffect(() => {
-    if (!docked) return;
-    const keys = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && panel.current) {
+  return (
+    <dialog ref={ref} aria-label={title} className="jv-search-dialog" data-glass-skip=""
+      onCancel={(event) => { event.preventDefault(); onClose(); }}
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
+      onKeyDownCapture={(event) => {
+        if (event.key !== 'Escape' || event.nativeEvent.isComposing) return;
         event.preventDefault();
-        panel.current.querySelector('input')?.focus();
-      }
-    };
-    const outside = (event: PointerEvent) => {
-      if (query && !panel.current?.contains(event.target as Node)) clear();
-    };
-    window.addEventListener('keydown', keys);
-    document.addEventListener('pointerdown', outside, true);
-    return () => {
-      window.removeEventListener('keydown', keys);
-      document.removeEventListener('pointerdown', outside, true);
-    };
-  }, [docked, query, setKeywords]);
-
-  if (mobile) {
-    const items = [...rows.values()];
-    const finish = () => { setKeywords(''); onSelect?.(); };
-    return (
-      <div className="jv-lg-sheet-content jv-liquid-mobile-search jv-mobile-search-flow" role="search" aria-label={label}>
-        <Input size="lg" type="text" inputMode="search" role="searchbox" aria-label={label} placeholder={label + '…'}
-          icon={<Search size={18} aria-hidden />} value={keywords} onValueChange={setKeywords}
-          clearLabel={en ? 'Clear search' : '清空搜索'} autoComplete="off" autoCorrect="off"
-          spellCheck={false} enterKeyHint="search"
-          onKeyDown={(e) => {
-            if (e.key !== 'Enter' || e.nativeEvent.isComposing || e.keyCode === 229 || !items.length) return;
-            e.preventDefault();
-            navigate(items[0].value);
-            finish();
-          }} />
-        {query && (
-          <div className="jv-mobile-search-results" key={query} aria-busy={loading || undefined}>
-            {items.length ? (
-              <ul aria-label={en ? 'Search results' : '搜索结果'}>
-                {items.map(item => (
-                  <li key={item.value}>
-                    <Link to={item.value} onClick={e => {
-                      if (!e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && e.button === 0) finish();
-                    }}>
-                      <strong>{item.label}</strong>
-                      {item.description && <span>{item.description}</span>}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : <p role="status">{empty}</p>}
-          </div>
-        )}
+        event.stopPropagation();
+        onClose();
+      }}>
+      <div className="jv-liquid-search">
+        <GlassSearch
+          label={title} placeholder={en ? 'Search guides, SDKs, or APIs…' : '搜索指南、SDK 或 API…'}
+          arrive tempo="quick" optics={optics} tint={.84} blur={5} limit={40} layers={layers} layersAfter={240}
+          empty={!query ? (en ? 'Type to search this category' : '输入关键词搜索此分类')
+            : loading ? (en ? 'Searching…' : '正在搜索…') : (en ? 'No results' : '没有找到匹配项')}
+          onQueryChange={setKeywords}
+          onAction={(item) => { onClose(); navigate(item.value); }}
+        />
+        <Button type="button" className="jv-search-dismiss" aria-label={en ? 'Close search' : '关闭搜索'}
+          icon={<X size={17} aria-hidden />} onClick={onClose} />
       </div>
-    );
-  }
-
-  const control = (
-    <div ref={panel} data-jv-client-only={docked ? '' : undefined} className={docked ? 'jv-liquid-search jv-liquid-search-dock' : 'jv-liquid-search'} style={docked ? box : undefined}>
-      <GlassSearch
-        key={generation} label={label} placeholder={label + '…'} tempo="quick" optics={optics}
-        tint={.84} blur={5} layersAfter={1_000_000_000} limit={40}
-        empty={empty}
-        layers={[{ value: 'docs', label, icon: null, items: [...rows.values()] }]}
-        onQueryChange={setKeywords}
-        onAction={(item) => { navigate(item.value); onSelect?.(); }}
-      />
-    </div>
+    </dialog>
   );
-  if (!docked) return control;
-  return <div className="jv-liquid-search-anchor" ref={anchor}>{box && createPortal(control, document.body)}</div>;
 }

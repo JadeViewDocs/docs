@@ -174,6 +174,7 @@ export type GlassLayerProps = {
   slack?: number | { x?: number; y?: number; fixedWidth?: boolean }
   /** Clear glass: CSS selector of elements left out of what it bends (glass that moves alongside it). */
   except?: string
+  liveBackdrop?: boolean
   /** Listen for hover/press on this ancestor instead of the host (e.g. a whole card link). */
   trigger?: string
   /** Turn the glass off and keep the host's CSS look. */
@@ -508,6 +509,7 @@ export function GlassLayer({
   blur = 0,
   backdrop,
   live = false,
+  liveBackdrop = false,
   slack = 0,
   except,
   trigger,
@@ -1250,7 +1252,7 @@ export function GlassLayer({
       attributeFilter: ['class', 'disabled', 'aria-pressed', 'aria-checked', 'aria-selected', 'aria-expanded', 'data-state', 'data-jv-glass-route'],
     })
     // JadeView changes theme on the document root, including when a panel is portaled.
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: liveBackdrop ? ['data-theme', 'data-prefers-color'] : ['data-theme'] })
     // A scroll never changes the glass: sizes and colours are not read again. When it is the page
     // that scrolls, the glass and what lies behind it go by together (`scrolled`). A box that
     // scrolls with the glass inside it is another matter: the glass has moved in the window and
@@ -1289,6 +1291,22 @@ export function GlassLayer({
       view.repaint = true
       engine.wake()
     }
+    // Only subscribed navigation glass follows animated backdrop frames. The cap keeps
+    // the DOM snapshot off the mascot's per-frame path and leaves other glass unchanged.
+    let lastLivePaint = -Infinity
+    const onLiveBackdrop = (event: Event) => {
+      if (!view.visible || host.matches('.jv-lg-nav-lens:not([data-visible])') || !(event.target instanceof HTMLCanvasElement)) return
+      const now = performance.now()
+      if (now - lastLivePaint < 32) return
+      const model = event.target.getBoundingClientRect()
+      const nav = host.getBoundingClientRect()
+      if (model.right <= nav.left || model.left >= nav.right || model.bottom <= nav.top || model.top >= nav.bottom) return
+      lastLivePaint = now
+      page.stale = true
+      view.repaint = true
+      engine.wake()
+    }
+    if (clear && liveBackdrop) document.addEventListener('jade-nav-backdrop-frame', onLiveBackdrop)
     if (clear) addEventListener('scroll', onScroll, { passive: true, capture: true })
     engine.add(view)
 
@@ -1302,6 +1320,7 @@ export function GlassLayer({
       mo.disconnect()
       removeEventListener('scroll', onScroll, { capture: true })
       clearTimeout(pendingPinnedPaint)
+      if (clear && liveBackdrop) document.removeEventListener('jade-nav-backdrop-frame', onLiveBackdrop)
       target.removeEventListener('pointerdown', onDown)
       target.removeEventListener('pointerup', onUp)
       target.removeEventListener('pointercancel', onUp)
@@ -1317,7 +1336,7 @@ export function GlassLayer({
       nodRef.current = null
       unlit()
     }
-  }, [material, backdrop, live, roomX, roomY, fixedWidth, except, trigger, disabled, swell, pull])
+  }, [material, backdrop, live, liveBackdrop, roomX, roomY, fixedWidth, except, trigger, disabled, swell, pull])
 
   return (
     <>

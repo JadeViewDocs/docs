@@ -306,7 +306,7 @@ export default function HeroLogo({ size, alt, hardware, paused }: {
       void loadAssets().then(({ THREE, template, studio }) => {
         if (disposed) return;
         renderer = new THREE.WebGLRenderer({
-          canvas, alpha: true, antialias: true, failIfMajorPerformanceCaveat: true, powerPreference: 'low-power',
+          canvas, alpha: true, antialias: true, preserveDrawingBuffer: true, failIfMajorPerformanceCaveat: true, powerPreference: 'low-power',
         });
         const basePixels = Math.floor(side * Math.min(window.devicePixelRatio || 1, 1.15, 320 / side));
         const hasDetail = renderer.extensions.has('EXT_color_buffer_float');
@@ -442,6 +442,7 @@ export default function HeroLogo({ size, alt, hardware, paused }: {
             const blink = Math.max(0, 1 - Math.abs((elapsed % 4.1) - 2.65) / .12);
             for (const eye of eyes) eye.node.scale.y = eye.y * (1 - blink * .85);
             drawScene();
+            canvas.dispatchEvent(new Event('jade-nav-backdrop-frame', { bubbles: true }));
           }
           animation = requestAnimationFrame(draw);
         };

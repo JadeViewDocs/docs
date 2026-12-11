@@ -21,7 +21,9 @@ import { useResponsive, useTheme } from 'antd-style';
 import { Helmet, useIntl, useLocation, usePrefersColor } from 'dumi';
 import isEqual from 'fast-deep-equal';
 import { motion } from 'motion/react';
-import { memo, useCallback, useEffect, useRef } from 'react';
+import { memo, useCallback, useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
+import JadeGlassSearch from '../../components/JadeGlassSearch';
 // @ts-ignore 主题内部页面/ slot / store，深层路径无类型声明
 import Changelog from 'dumi-theme-lobehub/dist/pages/Changelog';
 // @ts-ignore
@@ -44,7 +46,17 @@ import DocBreadcrumb from '../../components/DocBreadcrumb';
 import PostHeader from '../../builtins/PostHeader';
 
 export default memo(function DocumentLayout({ children }: any) {
-  const sidebarMotion = useRef<HTMLDivElement>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const openSearch = useCallback(() => flushSync(() => setSearchOpen(true)), []);
+  useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'k') return;
+      event.preventDefault();
+      openSearch();
+    };
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, [openSearch]);
   const intl = useIntl();
   const [color] = usePrefersColor();
   useEffect(() => { document.documentElement.dataset.theme = color; }, [color]);
@@ -60,8 +72,7 @@ export default memo(function DocumentLayout({ children }: any) {
     const localeBase = norm(s.locale?.base || '/');
     const isHomePage = norm(s.location.pathname) === localeBase;
     const isChangelogPage = s.location.pathname === `${localeBase === '/' ? '' : localeBase}/changelog`;
-    const isSearchPage = s.location.pathname === `${localeBase === '/' ? '' : localeBase}/search`;
-    const p = isHomePage ? 'home' : isChangelogPage ? 'changelog' : isSearchPage ? 'search' : 'docs';
+    const p = isHomePage ? 'home' : isChangelogPage ? 'changelog' : 'docs';
     return {
       loading: s.siteData.loading,
       noToc: siteSelectors.tocAnchorItem(s).length === 0,
@@ -80,6 +91,7 @@ export default memo(function DocumentLayout({ children }: any) {
 
   // 侧栏是否「适用」（文档页 + 未在 frontmatter 关闭 + 确有侧栏数据）—— 决定是否挂载 aside / 左侧占位
   const widePage = page === 'docs' && fm.wide === true;
+  const releasePage = /^\/(?:en-US\/)?releases\/?$/.test(pathname);
   const sidebarApplicable = page === 'docs' && !widePage && fm.sidebar !== false && hasSidebarData;
   // 是否展开显示（适用 且 非 mobile）；mobile 下保持挂载但宽度动画收起到 0
   const showSidebar = sidebarApplicable && !mobile;
@@ -168,9 +180,9 @@ export default memo(function DocumentLayout({ children }: any) {
       }}
     >
       <HelmetBlock />
-      <div className={page === 'home' ? 'jv-site jv-home' : page === 'docs' && !widePage ? 'jv-site jv-reading' : 'jv-site'} style={{ ['--layout-header-height' as any]: `${headerHeight}px` }}>
+      <div className={page === 'home' ? 'jv-site jv-home' : releasePage ? 'jv-site jv-releases-page' : page === 'docs' && !widePage ? 'jv-site jv-reading' : 'jv-site'} style={{ ['--layout-header-height' as any]: `${headerHeight}px` }}>
         <LayoutHeader headerHeight={headerHeight}>
-          <Header />
+          <Header onSearch={openSearch} />
         </LayoutHeader>
         <LayoutMain>
           {/* 侧栏不适用（首页/变更日志/ fm.sidebar=false）且桌面端：左侧占位，保持正文居中（宽屏独立页 widePage 不占位） */}
@@ -198,15 +210,13 @@ export default memo(function DocumentLayout({ children }: any) {
               {/* 内层固定宽度：收起动画期间内容不重排，仅被外层裁剪 */}
               <div style={{ width: asideWidth, height: '100%', overflow: 'hidden' }}>
                 <motion.div
-                  ref={sidebarMotion}
-                  onUpdate={() => sidebarMotion.current?.dispatchEvent(new Event('jv-sidebar-motion'))}
                   className="jv-doc-sidebar"
                   animate={{ opacity: 1, y: 0 }}
                   initial={{ opacity: 0, y: 14 }}
                   style={{ height: '100%' }}
                   transition={{ duration: 0.28, ease: 'easeOut' }}
                 >
-                  <Sidebar searchVisible={showSidebar} />
+                  <Sidebar onSearch={openSearch} />
                 </motion.div>
               </div>
             </motion.aside>
@@ -214,7 +224,6 @@ export default memo(function DocumentLayout({ children }: any) {
           <section style={{ position: 'relative', flex: 1, maxWidth: '100%' }}>
             {page === 'home' && <div className="jv-route-home"><Hero />{children}</div>}
             {page === 'changelog' && <Changelog>{children}</Changelog>}
-            {page === 'search' && children}
             {page === 'docs' && (widePage ? children : (
               <Docs>
                 <DocBreadcrumb />
@@ -230,6 +239,7 @@ export default memo(function DocumentLayout({ children }: any) {
           <Footer home={page === 'home'} reading={page === 'docs' && !widePage} />
         </LayoutFooter>
       </div>
+      {searchOpen && <JadeGlassSearch onClose={() => setSearchOpen(false)} />}
     </ConfigProvider>
   );
 });

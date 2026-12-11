@@ -1,26 +1,28 @@
 import { Link, useLocation } from 'dumi';
 import isEqual from 'fast-deep-equal';
-import { ArrowDownToLine, ArrowUpRight, BookOpen, ChevronDown, ChevronRight, Code2, FlaskConical, Grid2X2, ListTree, MenuIcon, Newspaper, Package, Terminal, type LucideIcon } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpRight, BookOpen, ChevronDown, ChevronRight, Code2, Github, Grid2X2, History, ListTree, MenuIcon, Package, Terminal, type LucideIcon } from 'lucide-react';
 import { memo, useState, type ReactNode } from 'react';
 // @ts-ignore Theme store has no declarations for this entry point.
-import { useSiteStore } from 'dumi-theme-lobehub/dist/store';
+import { siteSelectors, useSiteStore } from 'dumi-theme-lobehub/dist/store';
 import { localeHref, useLocaleBase, useT } from '../locales/strings';
 import { Button, Sheet } from './JadeLiquidControls';
 import ThemeToggle from './JadeThemeToggle';
+import JadeDocBadge from './JadeDocBadge';
 import { NavGlass } from './JadeLiquidSurface';
 import { GlassTabs } from '../vendor/liquid-glass/glass-tabs';
 
 const sections = [['docs', BookOpen], ['sdks', Terminal], ['products', Package]] as const;
-const docSections = [['spec', BookOpen], ['v3api', FlaskConical], ['api', Code2]] as const;
+const docSections = [['spec', BookOpen], ['v3api', Code2], ['api', History]] as const;
 const sdks = [['web','web-sdk','javascript.svg'], ['py','python-sdk','python.svg'], ['go','golang-sdk','go.svg'], ['ey','easy-language-sdk','易'], ['vol','voldp-sdk','火']] as const;
 type Section = typeof sections[number][0];
-type SidebarPage = { title: string; link: string; frontmatter?: { sidebar_parent?: string } };
+type SidebarPage = { title: string; link: string; frontmatter?: { sidebar_parent?: string; badge?: string } };
 type SidebarGroup = { title?: string; children?: SidebarPage[] };
 
-export default memo(function JadeBurger() {
+export default memo(function JadeBurger({ recentRelease }: { recentRelease?: string }) {
   const [open, setOpen] = useState(false);
   const [section, setSection] = useState<Section>('docs');
   const sidebar = useSiteStore((s: any) => s.sidebar, isEqual) as SidebarGroup[] | undefined;
+  const repoUrl = useSiteStore(siteSelectors.github);
   const { pathname } = useLocation();
   const base = useLocaleBase();
   const t = useT();
@@ -34,22 +36,26 @@ export default memo(function JadeBurger() {
     : ['/showcase','/jadepack','/jade-ec'].some(matches) ? 'products' : 'docs';
   const close = () => setOpen(false);
 
-  const row = (path: string, label: string, icon?: ReactNode, desc?: string, className = '') => {
+  const row = (path: string, label: string, icon?: ReactNode, desc?: string, className = '', badge?: string) => {
     const external = path.startsWith('https://');
     const css = 'jv-mobile-nav-row ' + className;
     const body = <>{icon && <span className="jv-mobile-nav-icon" aria-hidden>{icon}</span>}
-      <span className="jv-mobile-nav-copy"><strong>{label}</strong>{desc && <small>{desc}</small>}</span>
+      <span className="jv-mobile-nav-copy"><strong>{label}{badge && <JadeDocBadge className="jv-doc-sidebar-badge" label={badge} />}</strong>{desc && <small>{desc}</small>}</span>
       {external ? <ArrowUpRight size={15} aria-hidden /> : <ChevronRight size={15} aria-hidden />}</>;
     return external ? <a className={css} href={path} target="_blank" rel="noreferrer" onClick={close}>{body}</a>
       : <Link className={css} to={href(path)} onClick={close} aria-current={current === trim(href(path)) ? 'page' : undefined}>{body}</Link>;
   };
-  const footerLink = (path: string, label: string, Icon: LucideIcon) => (
-    <Button asChild tint={.87} className="jv-mobile-nav-footer-button">
-      <Link to={href(path)} onClick={close} aria-current={current === trim(href(path)) ? 'page' : undefined}>
-        <span className="jv-mobile-nav-footer-label"><Icon size={17} aria-hidden /><span>{label}</span><ChevronRight size={14} aria-hidden /></span>
-      </Link>
-    </Button>
-  );
+  const footerLink = (path: string, label: string, Icon: LucideIcon, badge?: string) => {
+    const external = /^https?:\/\//.test(path);
+    const Arrow = external ? ArrowUpRight : ChevronRight;
+    const body = <span className="jv-mobile-nav-footer-label"><Icon size={17} aria-hidden /><span>{label}</span><Arrow size={14} aria-hidden />
+      {badge && <span className="jv-release-new" title={badge}><JadeDocBadge label={badge} speed={0} /></span>}
+    </span>;
+    return <Button asChild tint={.87} className="jv-mobile-nav-footer-button">
+      {external ? <a href={path} target="_blank" rel="noreferrer" onClick={close}>{body}</a>
+        : <Link to={href(path)} onClick={close} aria-current={current === trim(href(path)) ? 'page' : undefined}>{body}</Link>}
+    </Button>;
+  };
   const icon = (Graphic: LucideIcon) => <Graphic size={17} />;
   const outline = () => {
     if (!sidebar?.length || !((section === 'docs' && (matches('/docs') || matches('/blog'))) || (section === 'sdks' && matches('/sdks')))) return null;
@@ -60,15 +66,20 @@ export default memo(function JadeBurger() {
           if (!children?.length) return null;
           const titles = new Set(children.map(page => page.title));
           const pages = children.filter(page => !titles.has(page.frontmatter?.sidebar_parent ?? '') && !(matches('/blog') && trim(page.link) === href('/blog')));
-          const links = pages.map(page => <div key={page.link}>
-            {row(page.link, page.title)}
-            {children.filter(child => child.frontmatter?.sidebar_parent === page.title).map(child =>
-              <div key={child.link} className="jv-mobile-nav-child">{row(child.link, child.title)}</div>
-            )}
-          </div>);
-          return title ? <details key={title} open={children.some(page => trim(page.link) === current) || undefined}>
-            <summary><span>{title}</span><ChevronDown size={14} aria-hidden /></summary>{links}
-          </details> : <div key={index}>{links}</div>;
+          const list = <ul className="jv-mobile-nav-outline-list">{pages.map(page => {
+            const subpages = children.filter(child => child.frontmatter?.sidebar_parent === page.title);
+            return <li key={page.link}>
+              {row(page.link, page.title, undefined, undefined, '', page.frontmatter?.badge)}
+              {subpages.length > 0 && <ul className="jv-mobile-nav-outline-list jv-mobile-nav-outline-children">
+                {subpages.map(child => <li key={child.link}>{row(child.link, child.title, undefined, undefined, '', child.frontmatter?.badge)}</li>)}
+              </ul>}
+            </li>;
+          })}</ul>;
+          const active = children.some(page => trim(page.link) === current);
+          return title ? <details key={title} className="jv-mobile-nav-outline-group" data-current={active || undefined} open={active || undefined}>
+            <summary><span>{title}</span><ChevronRight size={14} aria-hidden /></summary>
+            {list}
+          </details> : <div key={index}>{list}</div>;
         })}
       </div>
     </details>;
@@ -82,7 +93,7 @@ export default memo(function JadeBurger() {
       open={open} onOpenChange={setOpen} action={<ThemeToggle menu withinDialog />}>
       <nav className="jv-mobile-nav" aria-label={title}>
         <NavGlass lens blur={8} tint={.64} className="jv-mobile-nav-track">
-          <GlassTabs<Section> pressGesture={false} options={sections.map(([value, Icon]) => ({ value, label: t.nav[value], icon: <Icon size={15} aria-hidden /> }))}
+          <GlassTabs<Section> options={sections.map(([value, Icon]) => ({ value, label: t.nav[value], icon: <Icon size={15} aria-hidden /> }))}
             value={section} onValueChange={setSection} aria-label={en ? 'Navigation sections' : '导航分区'}
             className="jv-liquid-tabs jv-mobile-nav-switch" highlightClassName="jv-mobile-nav-switch-highlight" />
         </NavGlass>
@@ -111,8 +122,8 @@ export default memo(function JadeBurger() {
           {outline()}
         </div>
         <div className="jv-mobile-nav-footer">
-          {footerLink('/blog', t.nav.blog, Newspaper)}
-          {footerLink('/releases', t.nav.releases, Package)}
+          {footerLink('/releases', t.nav.releases, Package, recentRelease)}
+          {repoUrl && footerLink(repoUrl, 'GitHub', Github)}
         </div>
       </nav>
     </Sheet>

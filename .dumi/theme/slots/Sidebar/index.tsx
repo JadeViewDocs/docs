@@ -2,9 +2,9 @@ import { Glass } from '../../components/JadeLiquidSurface';
 import { createStyles } from 'antd-style';
 import { Link, useLocation } from 'dumi';
 import isEqual from 'fast-deep-equal';
-import { BookOpen, Code2, FlaskConical, Library, Package } from 'lucide-react';
+import { BookOpen, Code2, History, Library, Package, Search } from 'lucide-react';
 import { memo } from 'react';
-import JadeGlassSearch from '../../components/JadeGlassSearch';
+import JadeDocBadge from '../../components/JadeDocBadge';
 import { useT, useLocaleBase, localeHref } from '../../locales/strings';
 // @ts-ignore
 import { useSiteStore } from 'dumi-theme-lobehub/dist/store/useSiteStore';
@@ -15,10 +15,6 @@ const useStyles = createStyles(({ css, token }) => ({
     margin-block: 8px 12px;
     margin-inline-start: 8px;
     min-width: 0;
-  `,
-  search: css`
-    position: relative;
-    z-index: 1;
   `,
   sections: css`
     gap: 0;
@@ -35,33 +31,14 @@ const useStyles = createStyles(({ css, token }) => ({
   rowText: css`
     font-size: inherit;
   `,
-  badge: css`
-    display: inline-flex;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
 
-    min-width: 30px;
-    height: 18px;
-    margin-inline-start: 6px;
-    padding-inline: 6px;
-    border-radius: 999px;
-
-    font-size: 10px;
-    font-weight: 700;
-    line-height: 1;
-    color: #fff;
-    vertical-align: 1px;
-
-    background: #f97316;
-  `,
 }));
 
 // 「文档」主路由下的子分区（title 走 useT 本地化；仅在 /docs/* 页面顶部展示切换）。
 const SECTIONS: { key: 'spec' | 'api' | 'v3api'; root: string; icon: () => React.ReactNode }[] = [
   { key: 'spec', root: '/docs/spec', icon: () => <BookOpen size={16} /> },
-  { key: 'v3api', root: '/docs/v3api', icon: () => <FlaskConical size={16} /> },
-  { key: 'api', root: '/docs/api', icon: () => <Code2 size={16} /> },
+  { key: 'v3api', root: '/docs/v3api', icon: () => <Code2 size={16} /> },
+  { key: 'api', root: '/docs/api', icon: () => <History size={16} /> },
 ];
 
 // 「SDKs」主路由下的 SDK 列表（title 走 useT 本地化）。
@@ -74,7 +51,7 @@ const SDK_SECTIONS: { key: 'web' | 'py' | 'go' | 'ey' | 'vol'; root: string; bg?
   { key: 'vol', root: '/sdks/voldp-sdk', icon: () => <b style={{ color: '#e8533f', fontSize: 13 }}>火</b> },
 ];
 
-export default memo(function Sidebar({ searchVisible = true }: { searchVisible?: boolean }) {
+export default memo(function Sidebar({ onSearch }: { onSearch: () => void }) {
   const { styles } = useStyles();
   const t = useT();
   const base = useLocaleBase();
@@ -93,20 +70,19 @@ export default memo(function Sidebar({ searchVisible = true }: { searchVisible?:
   const stripLocale = (link: string) =>
     base !== '/' && link.startsWith(base) ? link.slice(base.length) || '/' : link;
 
-  const scope = rel.split('/').filter(Boolean)[0];
   const row = (child: any) => (
     <span className={styles.rowText}>
       {child.title}
-      {child.frontmatter?.badge && <span className={styles.badge}>{child.frontmatter.badge}</span>}
+      {child.frontmatter?.badge && <JadeDocBadge className="jv-doc-sidebar-badge" label={String(child.frontmatter.badge)} />}
     </span>
   );
 
   return (
     <Glass className={styles.panel + " jv-liquid-sidebar"}>
       <nav className="jv-liquid-sidebar-inner" aria-label={t.nav.docs}>
-      {searchVisible && <div className={"jv-liquid-sidebar-head " + styles.search}>
-        <JadeGlassSearch docked en={base !== '/'} scope={scope ? '/' + scope : undefined} />
-      </div>}
+      <button type="button" className="jv-liquid-sidebar-head jv-sidebar-search" aria-haspopup="dialog" onClick={onSearch}>
+        <Search size={16} aria-hidden="true" />{base === '/' ? '搜索文档' : 'Search docs'}<kbd aria-hidden="true">Ctrl K</kbd>
+      </button>
       <div className="jv-liquid-sidebar-scroll">
         {(inDocs || inSdks) && (
           <>

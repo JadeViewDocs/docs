@@ -84,7 +84,7 @@ export type GlassButtonGroupItemProps = {
    * on it the word comes in beside the icon, and goes again after; under a finger it stays a
    * moment. It is the item's `aria-label` too, unless you give one. `--glass-open: 1` on the
    * item keeps the word shown: `className="sm:[--glass-open:1]"` is a label where there is room
-   * and an icon that shows its word where there is not. Not with `asChild`.
+   * and an icon that shows its word where there is not. Works with asChild for icon links.
    */
   reveal?: string
   className?: string
@@ -212,7 +212,8 @@ export function GlassButtonGroupItem({ children, asChild = false, reveal, classN
   const [open, setOpen] = useState(false)
   const closing = useRef(0)
   useEffect(() => () => clearTimeout(closing.current), [])
-  const opening = reveal !== undefined && !asChild
+  const renderChild = asChild ? Children.only(children) as ReactElement<{ className?: string; children?: ReactNode }> : null
+  const opening = reveal !== undefined
   const turn = (el: Element, next: boolean, after = 0) => {
     clearTimeout(closing.current)
     const go = () => {
@@ -238,24 +239,24 @@ export function GlassButtonGroupItem({ children, asChild = false, reveal, classN
   const shape = opening ? `transition-[padding] ${GLASS_REVEAL}` : ''
   const face = opening ? (
     <GlassReveal word={reveal} shown={open} keep>
-      {children}
+      {renderChild ? renderChild.props.children : children}
     </GlassReveal>
   ) : (
     <GlassSwap>{children}</GlassSwap>
   )
+  const slotted = renderChild && opening ? cloneElement(renderChild, undefined, face) : renderChild
   // In a group it is an item of the toolbar: the arrow keys reach it, and it holds the tab stop
   // when it was focused last. A link stays a link. (The child's own classes are merged in.)
   if (bar) {
     return (
-      <ToolbarButton render={asChild ? (Children.only(children) as ReactElement) : undefined} type={type} className={`${classes} ${shape} ${className}`} {...reach}>
+      <ToolbarButton render={slotted ?? undefined} type={type} className={`${classes} ${shape} ${className}`} {...reach}>
         {asChild ? undefined : face}
       </ToolbarButton>
     )
   }
   // On its own, outside any group: a plain button.
-  if (asChild) {
-    const child = Children.only(children) as ReactElement<{ className?: string }>
-    return cloneElement(child, { ...rest, className: `${classes} ${child.props.className ?? ''} ${className}` } as Record<string, unknown>)
+  if (slotted) {
+    return cloneElement(slotted, { ...reach, className: `${classes} ${slotted.props.className ?? ''} ${className}` } as Record<string, unknown>)
   }
   return (
     <button type={type} className={`${classes} ${shape} ${className}`} {...reach}>

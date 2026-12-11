@@ -9,8 +9,10 @@
 import { Block, Typography } from '@lobehub/ui';
 import { Spinner } from '../../components/JadeLiquidControls';
 import { createStyles, useResponsive } from 'antd-style';
-import { useRouteMeta } from 'dumi';
-import { memo, useEffect } from 'react';
+import { useLocation, useRouteMeta } from 'dumi';
+import { memo, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import JadeDocBadge from '../../components/JadeDocBadge';
 import { Flexbox } from 'react-layout-kit';
 // @ts-ignore 主题内部组件 / 样式，深层路径无类型声明
 import ContentFooter from 'dumi-theme-lobehub/dist/slots/ContentFooter';
@@ -40,6 +42,22 @@ const useTitleStyles = createStyles(({ css }) => ({
       vertical-align: 2px;
       background: #f97316;
     }
+
+    .markdown :is(h2, h3, h4, h5, h6):has(> .jv-version-badge > .jv-inline-badge-enhancement) {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 10px;
+    }
+
+    .markdown .jv-version-badge:has(> .jv-inline-badge-enhancement) {
+      min-width: 0;
+      height: auto;
+      margin-inline-start: 0;
+      padding: 0;
+      font-size: 0;
+      background: none;
+    }
   `,
   titleWithBadge: css`
     .markdown > h1 {
@@ -49,7 +67,7 @@ const useTitleStyles = createStyles(({ css }) => ({
       gap: 10px;
     }
 
-    .markdown > h1::after {
+    .markdown > h1:not(:has(> .jv-doc-title-badge))::after {
       content: var(--jv-title-badge);
       display: inline-flex;
       flex-shrink: 0;
@@ -70,12 +88,41 @@ const useTitleStyles = createStyles(({ css }) => ({
   `,
 }));
 
+type BadgeTarget = { node: HTMLElement; label: string; title?: boolean };
+
 export default memo(function Content({ children, ...props }: any) {
   const loading = useSiteStore((s: any) => s.siteData.loading);
   const { mobile } = useResponsive();
   const { styles: titleStyles } = useTitleStyles();
   const routeMeta = useRouteMeta();
   const badge = (routeMeta?.frontmatter as any)?.badge;
+  const { pathname } = useLocation();
+  const scope = useRef<HTMLDivElement>(null);
+  const [targets, setTargets] = useState<BadgeTarget[]>([]);
+
+  useEffect(() => {
+    const el = scope.current;
+    if (!el) return;
+    const find = () => {
+      const next: BadgeTarget[] = Array.from(el.querySelectorAll<HTMLElement>('.markdown .jv-version-badge')).flatMap(node => {
+        const label = Array.from(node.childNodes).filter(child => child.nodeType === Node.TEXT_NODE)
+          .map(child => child.textContent || '').join('').trim();
+        return label ? [{ node, label }] : [];
+      });
+      const heading = badge && el.querySelector<HTMLElement>('.markdown > h1');
+      if (heading) next.unshift({ node: heading, label: String(badge), title: true });
+      setTargets(prev => prev.length === next.length && prev.every((old, i) =>
+        old.node === next[i].node && old.label === next[i].label && old.title === next[i].title) ? prev : next);
+    };
+    find();
+    // Dumi can mount the Markdown chunk after the layout has rendered.
+    const observer = new MutationObserver(records => {
+      if (records.some(record => !(record.target instanceof Element) ||
+        !record.target.closest('.jv-doc-glass-badge'))) find();
+    });
+    observer.observe(el, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [badge, pathname, loading]);
 
   useEffect(() => {
     document.body.scrollTo(0, 0);
@@ -94,9 +141,16 @@ export default memo(function Content({ children, ...props }: any) {
         variant="borderless"
       >
         {loading && <Spinner className="jv-lg-spinner" aria-label="Loading" /> }
-        <Typography headerMultiple={0.5} style={{ display: loading ? 'none' : undefined }}>
-          {children}
-        </Typography>
+        <div ref={scope}>
+          <Typography headerMultiple={0.5} style={{ display: loading ? 'none' : undefined }}>
+            {children}
+          </Typography>
+        </div>
+        {targets.map(({ node, label, title }, index) => createPortal(
+          title ? <JadeDocBadge className="jv-doc-title-badge" label={label} />
+            : <span className="jv-inline-badge-enhancement" aria-hidden="true"><JadeDocBadge label={label} /></span>,
+          node, pathname + ':' + index,
+        ))}
       </Block>
       <ContentFooter />
     </Flexbox>

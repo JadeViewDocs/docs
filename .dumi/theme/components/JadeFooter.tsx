@@ -14,7 +14,8 @@ import ThemeToggle from './JadeThemeToggle';
 const LANG_LABEL: Record<string, string> = { 'zh-CN': '简体中文', 'en-US': 'EN' };
 
 export default memo(function JadeFooter({ home = false, reading = false }: { home?: boolean; reading?: boolean }) {
-  const t = useT().footer;
+  const strings = useT();
+  const t = strings.footer;
   const base = useLocaleBase();
   const en = base !== '/';
   const locales: { id: string; base: string; name: string }[] = useSiteStore((s: any) => s.siteData?.locales) || [];
@@ -70,13 +71,16 @@ export default memo(function JadeFooter({ home = false, reading = false }: { hom
                       {it.title}{it.openExternal && <ArrowUpRight aria-hidden="true" size={12} />}
                     </a>
                   </li>
-                ))}</ul>
+                ))}{index === 1 && <>
+                  <li><Link to={localeHref(base, '/blog')!}>{strings.nav.blog}</Link></li>
+                </>}</ul>
               </div>
             ))}
           </nav>
         </div>}
         <div className="jv-foot-bottom">
           <div className="jv-foot-legal">
+            {reading && <Link to={localeHref(base, '/blog')!}>{strings.nav.blog}</Link>}
             <span>{`© 2022–${year} JadeView · ${t.rights}`}</span>
             <a href="https://beian.miit.gov.cn/" rel="noreferrer" target="_blank">蜀ICP备2022000695号-9</a>
             <span>{t.hosting.prefix}<a href="https://www.dkdun.cn/" rel="noreferrer" target="_blank">林枫云</a>{t.hosting.suffix}</span>

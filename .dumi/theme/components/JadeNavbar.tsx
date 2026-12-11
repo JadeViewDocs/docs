@@ -2,9 +2,10 @@
 //   - 普通项（首页 / 文档指南 / API）为胶囊式链接，按当前路由高亮；
 // 由 Header slot 以相对路径引用（不走 dumi/theme 别名，也不依赖 slot 覆盖注册，HMR 即生效）。
 // 路由/激活用 dumi 主包核心导出（Link / useLocation，主题自带 Navbar 也这么用），安全。
+import JadeDocBadge from './JadeDocBadge';
 import { createStyles } from 'antd-style';
 import { Link, useFullSidebarData, useLocation } from 'dumi';
-import { ArrowUpRight, BookOpen, Code2, Download, FlaskConical, PanelsTopLeft } from 'lucide-react';
+import { ArrowUpRight, BookOpen, Code2, Download, History, PanelsTopLeft } from 'lucide-react';
 import { AnimatePresence, motion, usePresence, useReducedMotion } from 'motion/react';
 import { memo, useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
@@ -78,12 +79,12 @@ const DOCS_SECTIONS = [
   {
     key: 'v3api' as const,
     link: '/docs/v3api',
-    icon: <FlaskConical size={18} />,
+    icon: <Code2 size={18} />,
   },
   {
     key: 'api' as const,
     link: '/docs/api',
-    icon: <Code2 size={18} />,
+    icon: <History size={18} />,
   },
 ];
 
@@ -158,7 +159,7 @@ const useStyles = createStyles(({ css, isDarkMode }) => {
   };
 });
 
-export default memo(function JadeNavbar() {
+export default memo(function JadeNavbar({ recentRelease }: { recentRelease?: string }) {
   const { styles, cx } = useStyles();
   const t = useT();
   const base = useLocaleBase();
@@ -413,9 +414,8 @@ export default memo(function JadeNavbar() {
       {nav.map((item: any) => {
         const key = String(item.activePath || item.link);
         const menu = menuOf(item);
-        // 「案例」已收纳进「产品」下拉卡片（PRODUCTS.showcase），PC 顶部导航不再单独占一位；
-        // 移动端汉堡菜单（JadeBurger）仍按 nav 渲染独立项，不受影响（只影响 PC）。
-        if (String(item.link) === '/showcase') return null;
+        // 案例在产品下拉里，博客单独放在页底。
+        if (['/showcase', '/blog'].includes(String(item.link))) return null;
         if (menu) {
           // 带下拉的触发器（文档 / SDKs）：悬停打开共享面板；点击仍按链接跳转。
           const itemActiveNow = menu === 'sdk' ? sdkActive : menu === 'products' ? productsActive : itemActive(item.link);
@@ -442,8 +442,11 @@ export default memo(function JadeNavbar() {
           );
         }
         return (
-          <Link key={key} onClick={closeMenu} className={cx('jv-lg-nav-target', styles.item, itemActive(item.link) && styles.active)} to={L(item.link)}>
+          <Link key={key} onClick={closeMenu} className={cx('jv-lg-nav-target', item.link === '/releases' && 'jv-release-nav-link', styles.item, itemActive(item.link) && styles.active)} to={L(item.link)}>
             {navTitle(item)}
+            {item.link === '/releases' && recentRelease && <span className="jv-release-new" title={recentRelease}>
+              <JadeDocBadge label={recentRelease} speed={0} />
+            </span>}
           </Link>
         );
       })}
