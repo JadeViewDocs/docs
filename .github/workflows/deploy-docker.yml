@@ -1,18 +1,6 @@
-# 用 Docker 部署到个人服务器（Webhook 方式）—— 移植自旧站，替换旧站部署。
-# 流程：构建机生成发行快照 → 构建并推送镜像到 Docker Hub → curl 触发服务器 webhook 拉取重启。
-# 用与旧站「相同的镜像名 + 相同的 webhook」，服务器拉取后即用新站替换旧站。
-#
-# 需要在本仓库 Settings → Secrets 配置（与旧站同名）：
-#   DOCKERHUB_USERNAME / DOCKERHUB_TOKEN / WEBHOOK_URL / WEBHOOK_TOKEN
-#   ALIYUN_ACR_USERNAME / ALIYUN_ACR_PASSWORD（仅发版时同步到 ACR 用到）
-# 替换旧站后，记得停用旧仓库的 deploy-docker 工作流，避免两边都往同一镜像/服务器推。
-#
-# 关于耗时（CI 构建耗时分析结论）：
-#   把镜像层跨境推到阿里云（cn-shanghai 个人版 ACR）曾占整条流水线 ~86%（约 36 分钟）：
-#   同一镜像推 Docker Hub 只用 ~8s（层已缓存），推 ACR 却要 2148.5s，慢在跨境上传链路。
-#   因此本工作流只推 Docker Hub；ACR 由部署服务器在部署成功后用国内链路补推
-#   （见 deploy/webhook-server.py 的 sync_to_acr），既保留 ACR 又不再拖慢构建。
-#   digest 内容寻址、跨 registry 一致，服务器推到 ACR 的与 Docker Hub 上是同一个 digest。
+# Build and publish both images to Docker Hub and ACR before triggering deployment.
+# Required secrets: DOCKERHUB_USERNAME, DOCKERHUB_TOKEN, ALIYUN_ACR_USERNAME,
+# ALIYUN_ACR_PASSWORD, WEBHOOK_URL, and WEBHOOK_TOKEN.
 name: 构建并部署到服务器（Docker）
 
 on:
@@ -27,11 +15,7 @@ on:
 env:
   IMAGE_NAME: yiminger/jadeview_docs
   MCP_IMAGE_NAME: yiminger/jadeview_docs_mcp
-  # 阿里云 ACR（个人版）——国内服务器从它拉镜像最快。需在仓库 Secrets 配置
-  # ALIYUN_ACR_USERNAME / ALIYUN_ACR_PASSWORD（ACR 控制台「访问凭证」的固定密码）。
-  # 注意：本工作流不推 ACR。ACR 由部署服务器在部署后补推（见 deploy/webhook-server.py）。
   ACR_REGISTRY: crpi-pn3h0f31scvitb63.cn-shanghai.personal.cr.aliyuncs.com
-  # 命名空间 jadeviewdocs，仓库名 main
   ACR_IMAGE: crpi-pn3h0f31scvitb63.cn-shanghai.personal.cr.aliyuncs.com/jadeviewdocs/main
 
 concurrency:
@@ -92,9 +76,14 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      # 构建并推送站点镜像（仅 Docker Hub）。日常构建只推这里，因此不再有
-      # 「跨境上传到阿里云 ACR」的 30+ 分钟阻塞，整条流水线约 6 分钟完成构建+部署。
-      - name: 构建并推送站点镜像（Docker Hub）
+      - name: 登录阿里云 ACR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.ACR_REGISTRY }}
+          username: ${{ secrets.ALIYUN_ACR_USERNAME }}
+          password: ${{ secrets.ALIYUN_ACR_PASSWORD }}
+
+      - name: 发布站点镜像到 ACR 和 Docker Hub
         id: build_site
         uses: docker/build-push-action@v6
         # 关键点：构建失败绝不能静默继续。默认就会 fail，但显式声明 + 用 outputs 存
@@ -110,10 +99,11 @@ jobs:
           cache-from: type=gha,scope=docs-site
           cache-to:   type=gha,scope=docs-site,mode=max
           tags: |
+            ${{ env.ACR_IMAGE }}:${{ github.sha }}
             ${{ env.IMAGE_NAME }}:latest
             ${{ env.IMAGE_NAME }}:${{ github.sha }}
 
-      - name: 构建并推送 MCP 镜像（Docker Hub）
+      - name: 发布 MCP 镜像到 ACR 和 Docker Hub
         id: build_mcp
         uses: docker/build-push-action@v6
         with:
@@ -124,16 +114,21 @@ jobs:
           cache-from: type=gha,scope=docs-mcp
           cache-to: type=gha,scope=docs-mcp,mode=max
           tags: |
+            ${{ env.ACR_IMAGE }}:mcp-${{ github.sha }}
             ${{ env.MCP_IMAGE_NAME }}:latest
             ${{ env.MCP_IMAGE_NAME }}:${{ github.sha }}
 
-      # —— 关键：触发服务器部署 ——
-      # 执行条件（AND）：
-      #   1. success()            —— 站点与 MCP 都成功构建并推送
-      #   2. 两个 digest 均非空   —— 服务端拉取对应提交的镜像
-      #   ⚠️ 不能在这里判断 secrets：GitHub Actions 的 `if:` 表达式不允许引用
-      #      secrets 上下文（报 Unrecognized named-value: 'secrets'，整个 workflow
-      #      解析失败、静默不跑）。凭证是否配置改在 run 里检查。
+      # The server looks up both Docker Hub digests in this ACR repository first.
+      - name: 验证 ACR 中的两个部署镜像
+        env:
+          SITE_DIGEST: ${{ steps.build_site.outputs.digest }}
+          MCP_DIGEST: ${{ steps.build_mcp.outputs.digest }}
+        run: |
+          for digest in "$SITE_DIGEST" "$MCP_DIGEST"; do
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+            docker buildx imagetools inspect "${ACR_IMAGE}@${digest}" >/dev/null
+          done
+
       - name: 触发服务器 webhook 拉取部署
         if: >-
           success() &&
@@ -153,15 +148,10 @@ jobs:
             exit 0
           fi
 
-          # 拿到实际推送到 Docker Hub 的 digest（@sha256:…），比 latest tag 更可靠：
-          # latest 可能因为竞态被另一个并发 run 覆盖，服务器 pull 拉到旧内容；
-          # digest 指向本次构建的唯一 layer，不会错位。digest 内容寻址、跨 registry
-          # 一致，因此发版时异步同步到 ACR 的也是同一 digest，无需等待。
+          # Keep Docker Hub references for the existing server fallback and MCP
+          # repository validation. Both exact digests were verified in ACR above.
           DIGEST="${{ steps.build_site.outputs.digest }}"
-          echo "本次构建 digest: ${DIGEST}"
 
-          # 主拉取源用 Docker Hub（日常构建只推 Docker Hub，最快）；发版时 ACR 由
-          # push-acr job 异步补齐，服务器后续若从 ACR 拉取则复用同一 digest。
           curl -X POST "${WEBHOOK_URL}" \
             -H "Content-Type: application/json" \
             -H "X-Webhook-Token: ${WEBHOOK_TOKEN}" \
@@ -184,11 +174,3 @@ jobs:
             --retry-max-time 120 \
             --fail --show-error \
             --silent | tail -20
-
-  # 阿里云 ACR 不再由本工作流推送。
-  # 原因：从海外 runner 跨境上传镜像层到 cn-shanghai 个人版 ACR 实测耗时 2148.5s
-  # （约 36 分钟），占整条流水线 ~86%，是构建瓶颈；而同一镜像推 Docker Hub 只用 ~8s
-  # （层已缓存）。ACR 改由部署服务器在部署成功后用国内链路补推——
-  # 见 deploy/webhook-server.py 的 sync_to_acr()：站点先上线，再同步 ACR，
-  # 同步失败也不影响已上线的站点。digest 内容寻址、跨 registry 一致，
-  # 服务器推到 ACR 的与 Docker Hub 上是同一个 digest。
