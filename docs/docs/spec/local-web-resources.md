@@ -278,8 +278,8 @@ JAPK 内同样使用 `jade.invoke` / `jade.on` 通信，无需额外配置。
 ## 注意事项
 
 1. **不是 HTTP 服务器**：`JADE://{app_signature}` 不监听端口，外部浏览器无法访问
-2. **`jade.invoke` 需要 CORS 白名单**：如果页面不是通过协议服务加载的，需在 `WebViewSettings.cors_allowed_origins` 中设置允许的来源
+2. **IPC 来源白名单**：需要允许外部页面调用前端原生接口时，在 `WebViewSettings.ipc_allowed_origins` 中填写该页面的完整来源
 3. **`app_signature` 决定域名**：协议 URL 的域名取自 `JadeView_init` 的 `app_signature` 参数（小写），而非 `app_name`
 4. **页面路径映射**：`./web/css/style.css` 对应资源路径 `/css/style.css`
 
-> 详细 API：[本地协议服务 API](/docs/v3api/resources/local-server-api) | [前端通信 API](/docs/v3api/frontend/javascript-api)
+> 详细 API：[本地协议服务 API](/docs/v3api/resources/local-server-api) | [Web SDK](/sdks/web-sdk/quickstart)

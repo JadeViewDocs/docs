@@ -220,4 +220,4 @@ int main() {
 3. Keep a single Control-channel message within 64KB (`IPC_INLINE_MAX_BYTES`); larger payloads should be sent in chunks over the Bulk channel (256KB per chunk by default)
 4. The renderer process API is only available on pages loaded via the JadeView protocol (`set_protocol_service_path` or JAPK)
 
-> Detailed API reference: [Frontend Communication API](/en-US/docs/v3api/frontend/javascript-api) | [IPC Communication API](/en-US/docs/v3api/messaging/ipc-api) | [Event Types](/en-US/docs/v3api/messaging/event-types)
+> Detailed API reference: [Web SDK](/en-US/sdks/web-sdk/quickstart) | [IPC Communication API](/en-US/docs/v3api/messaging/ipc-api) | [Event Types](/en-US/docs/v3api/messaging/event-types)

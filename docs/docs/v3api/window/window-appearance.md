@@ -81,7 +81,26 @@ int32_t set_window_background_color(uint32_t window_id, const char* background_c
 
 `background_color_hex` 接受 `#RRGGBB` 或 `#RRGGBBAA`，例如 `"#20262F"` 或 `"#20262FFF"`。和标题栏配色不同，此接口不接受 `rgb()` / `rgba()`。网页自身的实色背景仍会盖住窗口底色。
 
+<h2 id="window-border-color">窗口边框颜色 <span class="jv-version-badge">v3.3</span></h2>
+
+```c
+int32_t set_window_border_color(uint32_t window_id, const char* border_color_hex);
+```
+
+仅支持 Windows 上由 JadeView 自绘边框的窗口。颜色格式与窗口背景色相同：`#RRGGBB` 为不透明 RGB 色，`#RRGGBBAA` 为 RGBA 色，最后两位 `AA` 表示不透明度。低于 `0x1A`（约 10%）时按 `0x1A` 处理。传 `NULL` 或空字符串恢复默认边框。
+
+返回 `1` 表示请求已入队，`0` 表示请求被拒绝。不改变边框宽度，不给无边框窗口新增边框。系统高对比度配色优先，系统关闭透明效果时使用不透明描边。
+
+```c
+set_window_border_color(window_id, "#4C8DFFA0");
+set_window_border_color(window_id, NULL);
+```
+
+在 Playground 的「窗口圆角」示例中，可以选择边框颜色和不透明度，也可以恢复默认边框。
+
 ## 创建时指定外观
+
+Windows 上，从 3.3 起，有标题栏的窗口会分别渲染标题栏材质和客户区背景。未指定材质时，支持 Mica 的系统仍在标题栏使用默认 Mica。仅开启透明时，客户区保持透明；显式指定材质且开启透明时，材质才延伸到客户区。
 
 通过 `WebViewWindowOptions.theme` 和 `WebViewWindowOptions.background_material` 指定初始主题和背景材质，取值见上文。[创建窗口](/docs/v3api/window/window-api)
 

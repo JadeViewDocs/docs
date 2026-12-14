@@ -1,294 +1,62 @@
 ---
-order: 1
+order: 0
 ---
 
-# Quick Start
+# Quick start
 
-This guide will help you quickly understand how to use the JadeView Web SDK to communicate with the JadeView WebView.
+The Web SDK supports JadeView 3.3 and later. Vue, React, and plain JavaScript use the same ES module, with TypeScript declarations included.
 
-## Environment Requirements
+[GitHub repository](https://github.com/JadeViewDocs/web_Sdk) · [Latest release](https://github.com/JadeViewDocs/web_Sdk/releases/latest) · [MIT License](https://github.com/JadeViewDocs/web_Sdk/blob/main/LICENSE)
 
-- TypeScript 4.0+
-- Modern browser (with ES6+ syntax support)
-- JadeView WebView
+For menus, use Web SDK 1.1.0 or later. The [verified 1.1.0 npm tarball](https://github.com/JadeViewDocs/web_Sdk/releases/download/v1.1.0/jadeview-1.1.0.tgz) can also be installed directly with `npm install <tarball URL>`. See the [Menu API](/en-US/sdks/web-sdk/menu).
 
-## Installation
+## Vue and React
 
-Install the JadeView Web SDK via npm:
+Install the SDK in your frontend project. To install an unpublished build, run `npm pack` in the SDK package directory and install the local `.tgz`.
 
-```bash
-npm install --save-dev jadeview-ipc-types
+```sh
+npm install jadeview
 ```
 
-Or use yarn:
+Import the functions in a component or JavaScript module. Register the example's `get-status` command in the host with `register_ipc_handler`.
 
-```bash
-yarn add --dev jadeview-ipc-types
+```js
+import { jade } from "jadeview";
+
+const status = await jade.invoke("get-status");
+console.log(status);
+
+const unsubscribe = jade.on("status-changed", console.log);
+// Call unsubscribe in a React effect cleanup or Vue's onUnmounted hook.
 ```
 
-## Basic Usage
+## Plain HTML
 
-The JadeView Web SDK provides APIs for IPC communication with the JadeView WebView, mainly including the following features:
+Import the ES module from jsDelivr in a `<script type="module">`. The `@latest` URL follows npm’s latest release. For production, replace `@latest` with the exact version you tested.
 
-### Calling Backend APIs
+```html
+<button id="query">Get status</button>
+<output id="result"></output>
+<script type="module">
+  import { jade } from "https://cdn.jsdelivr.net/npm/jadeview@latest/index.js";
 
-Use the `window.jade?.invoke` method to call a backend API and obtain the result:
-
-```javascript
-// Call the backend API
-async function sendMessage() {
-  try {
-    const messageData = {
-      timestamp: Date.now(),
-      data: 'Test message',
-    };
-    const result = await window.jade?.invoke('message', messageData);
-    console.log('Backend return result:', result);
-  } catch (error) {
-    console.error('Call failed:', error);
-  }
-}
-
-// Set the window backdrop
-async function setBackdrop(backdropType) {
-  try {
-    await window.jade?.invoke('setBackdrop', backdropType);
-    console.log('Backdrop set successfully:', backdropType);
-  } catch (error) {
-    console.error('Set backdrop failed:', error);
-  }
-}
-```
-
-### Subscribing to Events
-
-Use the `window.jade?.on` method to subscribe to backend events:
-
-```javascript
-// Subscribe to the theme change event
-const unsubscribeTheme = window.jade?.on('setTheme', (payload) => {
-  console.log('Theme change event:', payload);
-  // Handle theme change logic
-});
-
-// Subscribe to the window state change event
-const unsubscribeWindowState = window.jade?.on('window-state-changed', (payload) => {
-  console.log('Window state changed:', payload);
-  // Handle window state change logic
-});
-
-// Unsubscribe
-// unsubscribeTheme();
-// unsubscribeWindowState();
-```
-
-### Using the Dialog API
-
-The JadeView Web SDK provides a native dialog API for displaying file selection, file saving, message boxes, and more:
-
-```javascript
-// Open file dialog
-async function openFile() {
-  try {
-    const result = await window.jade?.dialog.showOpenDialog({
-      title: 'Select File',
-      properties: ['openFile', 'multiSelections'],
-      filters: [
-        { name: 'Text Files', extensions: ['txt', 'md'] },
-        { name: 'All Files', extensions: ['*'] }
-      ]
-    });
-
-    if (!result?.canceled) {
-      console.log('Selected files:', result.filePaths);
-    }
-  } catch (error) {
-    console.error('Open file dialog failed:', error);
-  }
-}
-
-// Save file dialog
-async function saveFile() {
-  try {
-    const result = await window.jade?.dialog.showSaveDialog({
-      title: 'Save File',
-      defaultPath: 'document.txt',
-      filters: [
-        { name: 'Text File', extensions: ['txt'] },
-        { name: 'All Files', extensions: ['*'] }
-      ]
-    });
-
-    if (!result?.canceled) {
-      console.log('Save path:', result.filePath);
-    }
-  } catch (error) {
-    console.error('Save file dialog failed:', error);
-  }
-}
-
-// Show message box
-async function showConfirm() {
-  try {
-    const result = await window.jade?.dialog.showMessageBox({
-      title: 'Confirm Action',
-      message: 'Are you sure you want to delete this file?',
-      detail: 'This action cannot be undone',
-      buttons: ['Delete', 'Cancel'],
-      defaultId: 1,
-      cancelId: 1,
-      type: 'warning'
-    });
-
-    if (result?.response === 0) {
-      console.log('User confirmed deletion');
-    } else {
-      console.log('User canceled deletion');
-    }
-  } catch (error) {
-    console.error('Show message box failed:', error);
-  }
-}
-
-// Show error box
-async function showError() {
-  try {
-    await window.jade?.dialog.showErrorBox('Error', 'Operation failed, please try again');
-    console.log('Error box closed');
-  } catch (error) {
-    console.error('Show error box failed:', error);
-  }
-}
-```
-
-## Importing Types
-
-You can also import specific types:
-
-```typescript
-import type { JadeView } from 'jadeview-ipc-types';
-
-// Use the imported type
-const handleInvoke = async () => {
-  const jadeInstance = window.jade as JadeView;
-  if (jadeInstance) {
-    const result = await jadeInstance.invoke('testCommand', { key: 'value' });
-    console.log('Invoke result:', result);
-  }
-};
-```
-
-### Importing Dialog-Related Types
-
-```typescript
-import type {
-  JadeView,
-  DialogAPI,
-  OpenDialogOptions,
-  SaveDialogOptions,
-  MessageBoxOptions,
-  FileFilter,
-  DialogProperty,
-  MessageBoxType
-} from 'jadeview-ipc-types';
-
-// Use the imported types
-const handleInvoke = async () => {
-  const jadeInstance = window.jade as JadeView;
-  if (jadeInstance) {
-    const result = await jadeInstance.invoke('testCommand', { key: 'value' });
-    console.log('Invoke result:', result);
-  }
-};
-
-// Define dialog options to get type safety
-const openDialogOptions: OpenDialogOptions = {
-  title: 'Select Image',
-  properties: ['openFile', 'multiSelections'],
-  filters: [
-    { name: 'Images', extensions: ['jpg', 'png', 'gif'] },
-    { name: 'All Files', extensions: ['*'] }
-  ]
-};
-```
-
-## Notes
-
-1. **Using optional chaining**: The `window.jade` object may be undefined in some environments, so it is recommended to access its methods using optional chaining `?.`
-2. **Asynchronous initialization**: Ensure the JadeView IPC system is initialized before use
-3. **Type safety**: Use TypeScript to get full type safety and IntelliSense support
-4. **Callback management**: Properly manage subscribed callbacks to avoid memory leaks
-
-## Complete Example
-
-The following is a complete example demonstrating how to use the JadeView Web SDK for communication:
-
-```typescript
-import type { JadeView } from 'jadeview-ipc-types';
-
-// App initialization
-function initApp() {
-  // Check whether the jade object is available
-  if (!window.jade) {
-    console.error('JadeView IPC system not available');
-    return;
-  }
-
-  // Subscribe to the app ready event
-  const unsubscribeAppReady = window.jade.on('app-ready', (payload) => {
-    console.log('App ready:', payload);
-    
-    // Send the initialization complete message
-    window.jade?.invoke('app-init', { status: 'ready' })
-      .then(result => {
-        console.log('Init result:', result);
-      })
-      .catch(error => {
-        console.error('Init failed:', error);
-      });
+  document.querySelector("#query").addEventListener("click", async () => {
+    const status = await jade.invoke("get-status");
+    document.querySelector("#result").textContent = JSON.stringify(status);
   });
-
-  // Subscribe to the theme change message
-  const unsubscribeTheme = window.jade.on('setTheme', (payload) => {
-    console.log('Theme changed:', payload);
-    // Handle theme change
-    document.body.className = payload.theme;
-  });
-
-  // Subscribe to the window state change message
-  const unsubscribeWindowState = window.jade.on('window-state-changed', (payload) => {
-    console.log('Window state changed:', payload);
-    // Handle window state change
-  });
-
-  // Cleanup function
-  return () => {
-    // Unsubscribe
-    unsubscribeAppReady?.();
-    unsubscribeTheme?.();
-    unsubscribeWindowState?.();
-  };
-}
-
-// Start the app
-const cleanup = initApp();
-
-// Clean up when the app unloads
-window.addEventListener('beforeunload', () => {
-  cleanup?.();
-});
+</script>
 ```
 
-## Next Steps
+In mainland China, you can use the [npmmirror](https://npmmirror.com/) URL after it syncs: `https://registry.npmmirror.com/jadeview/latest/files/index.js`. For offline use, copy `index.js`, `menu.js`, and `menu-icons.js` into the same `vendor` directory and import `./vendor/index.js`.
 
-- See the [API Reference](./reference/methods.mdx) for detailed API documentation
-- Explore more advanced usage and best practices
-- Join the community discussion to share your experience and suggestions
+Open the built page in JadeView, or load the Vite development URL from JadeView. Use `jade.isAvailable()` to check the runtime and `jade.supports("dialog")` to check dialog availability. See the [IPC Calls](/en-US/sdks/web-sdk/methods), [Host Push Messages](/en-US/sdks/web-sdk/events), and [Native Dialogs](/en-US/sdks/web-sdk/dialogs) for other methods.
 
-## Reference Implementation
+JadeView 3.2 and earlier use the legacy global API. Existing TypeScript projects targeting those versions can continue using `jadeview-ipc-types`.
 
-You can check out the official DemoWeb implementation to learn how to use the JadeView Web SDK in a real project:
+Built-in JadeView events are subscribed to on their own objects: [`JadeWindow.onStateChanged()`](/en-US/sdks/web-sdk/window#onstatechanged) or [`WebContentsView.onNavigationChanged()`](/en-US/sdks/web-sdk/webview#onnavigationchanged).
 
-- **DemoWeb implementation**: [https://github.com/JadeViewDocs/JadeView/tree/main/DemoWeb](https://github.com/JadeViewDocs/JadeView/tree/main/DemoWeb)
+Import `jade` from the new SDK to keep the `jade.invoke()` and `jade.on()` call syntax. The SDK does not install `window.jade`; scripts that rely on the old global must import it instead.
 
-Now that you have successfully installed and used the JadeView Web SDK, start building your JadeView WebView application!
+## Complete example
+
+[JadeView Playground](https://github.com/tuyangJs/jadeview-playground) is a runnable React example with a Python host. It demonstrates window controls, IPC between the frontend and host, and local debugging. See the repository README for setup instructions.

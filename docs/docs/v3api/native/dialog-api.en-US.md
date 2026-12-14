@@ -413,4 +413,4 @@ Windows uses the system `ShellAbout` dialog; Linux uses a GTK About dialog. File
 
 ## Calling from Web Pages
 
-Pages use **`jade.dialog.*`**, which returns a Promise; see [Dialog Frontend API](/en-US/docs/v3api/frontend/dialog-frontend-api).
+Starting with JadeView 3.3, import `dialog` from `jadeview`. See [Web SDK dialogs](/en-US/sdks/web-sdk/dialogs). JadeView 3.2 and earlier use the legacy `window.jade.dialog` interface.

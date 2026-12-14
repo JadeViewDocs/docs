@@ -49,7 +49,7 @@ How to subscribe is **not** covered here: use [`jade_on`](/en-US/docs/v3api/mess
 
 The first `jade_on` callback parameter is the **real event source ID**: App sources are `0`, window events use the Window ID, and WebView events use the WebView ID. For `app-ready`, check `ok:true` in the body rather than the source ID.
 
-**The return value of `IpcCallback`** has different meanings in "interception" events versus **`register_ipc_handler`**, so be sure to read the **quick reference** below first. The [IPC API](/en-US/docs/v3api/messaging/ipc-api) provides supplementary notes that complement `jade.invoke`.
+**The return value of `IpcCallback`** has different meanings in "interception" events versus **`register_ipc_handler`**, so be sure to read the **quick reference** below first. The [IPC API](/en-US/docs/v3api/messaging/ipc-api) provides supplementary notes that complement `invoke`.
 
 :::info{title="Callback thread"}
 - **Notification events** (`window-*`, `notification-*`, `theme-changed`, etc.) are dispatched asynchronously; heavier processing is fine.
@@ -79,7 +79,7 @@ For **`drag-drop`** (synchronous interception applies to the `enter` / `drop` su
 - Return **`NULL`**: allow (`enter`) / fall through to default logic (`drop`).
 - Return **non-`NULL`**: reject the drag-in (`enter`) / indicate the main process has consumed it (`drop`). See [`drag-drop` · Synchronous Interception](#synchronous-interception-23).
 
-### Call handler scenario: the exception (`register_ipc_handler` / `jade.invoke`)
+### Call handler scenario: the exception (`register_ipc_handler` / `invoke`)
 
 **`(const char*)1`** and `NULL` are placeholders that the library maps to a default success JSON; do not `jade_text_free` them. For a custom response body, allocate with `jade_text_create` and let the library release it. See [IPC Communication API](/en-US/docs/v3api/messaging/ipc-api).
 
@@ -352,15 +352,6 @@ The `drag-drop` callback supports **synchronous interception** for `enter` and `
 
 ---
 
-### `postmessage-received`
-
-The page sends a message via `postMessage`. **Only fired when the origin passes the whitelist** (see [Core API · WebViewSettings](/en-US/docs/v3api#webview-settings)).
-
-- **`event_data`**: `{"origin": "origin", "message": "string"}`
-- **Source ID**: id of the target window
-
----
-
 ## Theme and Others
 
 ### `theme-changed`
@@ -552,7 +543,7 @@ The named-event string constants defined in `include/JadeView.h`. They work with
 | | | `JADEVIEW_EVENT_NOTIFICATION_DISMISSED` | `notification-dismissed` |
 | `JADEVIEW_EVENT_CRASH` | `crash` | `JADEVIEW_EVENT_NOTIFICATION_FAILED` | `notification-failed` |
 | `JADEVIEW_EVENT_DRAG_DROP` | `drag-drop` | `JADEVIEW_EVENT_NOTIFICATION_SHOWN` | `notification-shown` |
-| `JADEVIEW_EVENT_GLOBAL_HOTKEY` | `global-hotkey` | `JADEVIEW_EVENT_POSTMESSAGE_RECEIVED` | `postmessage-received` |
+| `JADEVIEW_EVENT_GLOBAL_HOTKEY` | `global-hotkey` |  |  |
 | `JADEVIEW_EVENT_JAPK_LOAD_FAILED` | `japk-load-failed` | `JADEVIEW_EVENT_SECOND_INSTANCE` | `second-instance` |
 | `JADEVIEW_EVENT_MENU_COMMAND` | `menu-command` | `JADEVIEW_EVENT_THEME_CHANGED` | `theme-changed` |
 | `JADEVIEW_EVENT_TRAY_EVENT` | `tray-event` | `JADEVIEW_EVENT_UPDATE_WINDOW_ICON` | `update-window-icon` |

@@ -35,7 +35,7 @@ group:
 
 ## 快速上手：从宿主内置字节打开首页
 
-1. 用 JadePack 生成平台签名包，确保应用名称、应用标识和实际宿主进程文件名与签名包一致。包内放一个根目录 `index.html`，例如显示「内存包已打开」。
+1. 用 JadePack 生成平台签名包，确保应用名称和应用标识与签名包一致。包内放一个根目录 `index.html`，例如显示「内存包已打开」。JadeView 3.3 支持宿主可执行文件改名。
 2. 宿主初始化成功并收到 `app-ready` 的 `ok: true` 后，将已有的包字节和长度传给 `JadeView_load_from_bytes`。只有返回 `0` 才继续。
 3. 用 `set_protocol_service_path("", ...)` 注册刚载入的内存包。使用该函数返回的 URL 创建窗口，不手动拼接地址。
 
@@ -222,7 +222,7 @@ def register_signed_memory_package(dll, filename):
     return url.value
 ```
 
-把返回的 UTF-8 字节传给窗口绑定。若直接在 Python 中运行，签名策略必须匹配实际的 Python 进程可执行文件，而不是 `.py` 脚本名。
+把返回的 UTF-8 字节传给窗口绑定。
 
 ---
 

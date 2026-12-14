@@ -49,7 +49,7 @@ int install_load_log(void) {
 
 命名事件回调的第一个参数是**事件真实来源 ID**：App 来源恒为 `0`，Window 事件用 Window ID，WebView 事件用 WebView ID；`app-ready` 是否成功须解析正文的 `ok:true`，不能用来源 ID 判断。
 
-**`IpcCallback` 的返回值**在「拦截类」事件与 **`register_ipc_handler`** 中含义不同，务必先看下文 **速查表**。[IPC 通信 API](/docs/v3api/messaging/ipc-api) 中有与 `jade.invoke` 配套的补充说明。
+**`IpcCallback` 的返回值**在「拦截类」事件与 **`register_ipc_handler`** 中含义不同，务必先看下文 **速查表**。[IPC 通信 API](/docs/v3api/messaging/ipc-api) 中有与 `invoke` 配套的补充说明。
 
 :::info{title="回调线程"}
 - **通知类事件**（`window-*`、`notification-*`、`theme-changed` 等）异步派发，可做较重的处理。
@@ -79,7 +79,7 @@ int install_load_log(void) {
 - 返回 **`NULL`**：放行（`enter`）/ 走默认逻辑（`drop`）。
 - 返回 **非 `NULL`**：拒绝拖入（`enter`）/ 表示主进程已消费（`drop`）。详见 [`drag-drop` · 同步拦截](#同步拦截23)。
 
-### 调用处理器场景：例外（`register_ipc_handler` / `jade.invoke`）
+### 调用处理器场景：例外（`register_ipc_handler` / `invoke`）
 
 `(const char*)1` 与 `NULL` 是占位符，库会映射为默认成功 JSON，不要对其调用 `jade_text_free`。自定义应答正文须用 `jade_text_create` 分配、由库释放。详见 [IPC 通信 API](/docs/v3api/messaging/ipc-api)。
 
@@ -352,15 +352,6 @@ jade_on("drag-drop", my_callback);
 
 ---
 
-### `postmessage-received`
-
-页面通过 `postMessage` 发送消息。**仅当来源在 `postmessage_allowed_origins` 允许范围内**时才会触发（见 [页面配置](/docs/v3api/page/webview-api#视图配置webviewsettings)）。
-
-- **`event_data`**：`{"origin": "来源", "message": "字符串"}`
-- **来源 ID**：目标 WebView ID
-
----
-
 ## 主题与其它
 
 ### `theme-changed`
@@ -552,7 +543,7 @@ jade_on("crash", my_callback);
 | | | `JADEVIEW_EVENT_NOTIFICATION_DISMISSED` | `notification-dismissed` |
 | `JADEVIEW_EVENT_CRASH` | `crash` | `JADEVIEW_EVENT_NOTIFICATION_FAILED` | `notification-failed` |
 | `JADEVIEW_EVENT_DRAG_DROP` | `drag-drop` | `JADEVIEW_EVENT_NOTIFICATION_SHOWN` | `notification-shown` |
-| `JADEVIEW_EVENT_GLOBAL_HOTKEY` | `global-hotkey` | `JADEVIEW_EVENT_POSTMESSAGE_RECEIVED` | `postmessage-received` |
+| `JADEVIEW_EVENT_GLOBAL_HOTKEY` | `global-hotkey` |  |  |
 | `JADEVIEW_EVENT_JAPK_LOAD_FAILED` | `japk-load-failed` | `JADEVIEW_EVENT_SECOND_INSTANCE` | `second-instance` |
 | | | `JADEVIEW_EVENT_THEME_CHANGED` | `theme-changed` |
 | `JADEVIEW_EVENT_TRAY_EVENT` | `tray-event` | `JADEVIEW_EVENT_WINDOW_ALL_CLOSED` | `window-all-closed` |

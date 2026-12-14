@@ -81,7 +81,26 @@ int32_t set_window_background_color(uint32_t window_id, const char* background_c
 
 `background_color_hex` accepts `#RRGGBB` or `#RRGGBBAA`, for example `"#20262F"` or `"#20262FFF"`. Unlike title bar color settings, this API does not accept `rgb()` or `rgba()`. A solid page background still covers the window color.
 
+<h2 id="window-border-color">Window Border Color <span class="jv-version-badge">v3.3</span></h2>
+
+```c
+int32_t set_window_border_color(uint32_t window_id, const char* border_color_hex);
+```
+
+Windows only, for windows whose borders are drawn by JadeView. Like the background color API, this accepts `#RRGGBB` for an opaque RGB color or `#RRGGBBAA` for an RGBA color. The last two digits (`AA`) specify opacity. Alpha values below `0x1A` (about 10% opacity) are raised to `0x1A`. Pass `NULL` or an empty string to restore the default.
+
+Returns `1` if the request was queued or `0` if rejected. This does not change border width or add a border to a frameless window. System high-contrast colors take precedence, and the border is opaque when system transparency is disabled.
+
+```c
+set_window_border_color(window_id, "#4C8DFFA0");
+set_window_border_color(window_id, NULL);
+```
+
+In the Playground’s Window Corners example, you can set the border color and opacity or restore the default border.
+
 ## Set the Appearance at Creation
+
+On Windows in 3.3, a window with a title bar renders its title bar material separately from the client background. With no explicit material the title bar uses the default Mica on supported systems. With transparency alone, the client area remains transparent. An explicitly selected material extends into the client area only when transparency is also enabled.
 
 Set `WebViewWindowOptions.theme` and `WebViewWindowOptions.background_material` to the initial theme and background material using the values above. [Creating windows](/en-US/docs/v3api/window/window-api)
 

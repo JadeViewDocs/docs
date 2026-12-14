@@ -63,7 +63,6 @@ ASAR Web 资源及其 SHA-256 哈希
 - 使用任意私钥制作的自签名包；
 - 修改过签名信息、密文或 Web 资源的包；
 - App ID 或应用名称与宿主初始化参数不一致的包；
-- 由错误的主程序 EXE 加载的包；
 - 旧签名协议、未签名包以及结构存在歧义的 JAPK。
 
 :::info{title="离线验证"}
@@ -75,7 +74,7 @@ JadeView 的运行时验证是离线密码学验证。证书到期或吊销后�
 开始前需要准备：
 
 1. 一个已经完成生产构建的 Web 项目；
-2. 最终宿主 EXE 的文件名；
+2. 申请证书时登记的主程序文件名；
 3. 一个 JadeTweak v3 应用证书；
 4. [JadePack](https://store.jade.run/downloads/jadepack/latest)；
 5. [JadeView 2.4.0-beta.3](https://github.com/tuyangJs/JadeView/releases/tag/v2.4.0-beta.3) 或更高版本中的 DLL、LIB 和 `JadeView.h`。
@@ -111,18 +110,17 @@ export default defineConfig({
 |---|---|---|
 | App ID | `com.example.product` | 传给 `JadeView_init` 的 `app_signature`，同时用作 `JADE://` 域名 |
 | 应用名称 | `Example Product` | 传给 `JadeView_init` 的 `app_name` |
-| 主程序文件名 | `ExampleApp.exe` | 与当前运行进程的文件名比较 |
+| 主程序文件名 | `ExampleApp.exe` | 作为证书与签名清单的一致性校验字段 |
 
-:::warning{title="应用名称和 EXE 名彼此独立"}
-`app_name` 不需要与 `main_exe` 相同。例如应用名称可以是 `Example Product`，主程序可以是 `ExampleApp.exe`。但它们必须分别与证书中的对应字段一致。
+:::info{title="JadeView 3.3 支持 EXE 改名"}
+宿主可执行文件可在发布后重命名，内存加载和磁盘加载均支持。签名清单中的 `main_exe` 仍使用证书登记值。较旧版本可能要求实际 EXE 文件名与该值一致。
 :::
 
 还需要注意：
 
 - `app_signature` 在 JadeView API 中表示 **App ID**，不是 Base64 包签名。
 - App ID 和应用名称按原值精确比较。
-- Windows 下主程序文件名比较不区分大小写，但必须是单个文件名，不能填写路径。
-- 调试阶段也会检查当前进程名。证书绑定 `ExampleApp.exe` 时，使用 `ExampleApp_debug.exe` 加载会失败。
+- 证书登记的 `main_exe` 填写单个 `.exe` 文件名。
 - 应用已经签发证书后，身份字段会锁定。发布前应确认命名无误。
 
 ## 第 2 步：申请 v3 证书
@@ -327,7 +325,7 @@ int main(void) {
 }
 ```
 
-将这个宿主编译为证书中登记的 `ExampleApp.exe`。运行时，JadeView 会自动读取当前进程文件名并完成第三项身份校验。
+编译并运行宿主。JadeView 3.3 会将初始化时提供的 App ID 和应用名称与签名包核对。
 
 :::info{title="如何找到 app.japk"}
 示例使用当前工作目录中的 `app.japk`，便于展示核心流程。生产程序应根据 EXE 所在目录构造绝对路径，不能假定用户从应用目录启动程序。
@@ -396,7 +394,7 @@ if (signature_info) {
 | `-6` | 应用身份不匹配 | App ID 和应用名称是否分别匹配 |
 | `-7` | 解密失败 | 包密文、签名或派生数据是否损坏 |
 | `-11` | 安全策略拒绝 | 是否仍在注入自定义运行时公钥 |
-| `-13` | 主程序不匹配 | 当前 EXE 文件名是否等于证书 `main_exe` |
+| `-13` | 旧版运行时报告的主程序文件名不匹配 | 使用 JadeView 3.3 或更高版本加载改名后的宿主 |
 | `-14` | 内容完整性失败 | 解密后的 ASAR 是否遭到修改 |
 | `-15` | 平台证书无效 | 是否为有效的 JadeTweak v3 证书证明 |
 
@@ -414,9 +412,7 @@ if (signature_info) {
 
 ### 开发版本可以加载，发行版本失败
 
-优先比较实际进程文件名。常见情况是调试产物叫 `ExampleApp.exe`，发行脚本又把它重命名成其他名称，导致与证书 `main_exe` 不一致。
-
-如果需要更换主程序文件名，应重新申请对应身份的证书并重新签包，不能修改 JAPK 内的签名清单。
+核对发行版实际加载的 JadeView 版本、`JadeView_init` 的 App ID 和应用名称，以及发行产物中嵌入或附带的 JAPK。JadeView 3.3 支持重命名宿主后继续使用同一个已签名的包。
 
 ## 发布检查清单
 
@@ -426,7 +422,6 @@ if (signature_info) {
 - [ ] JadeView 版本不低于 `2.4.0-beta.3`；
 - [ ] JadePack 版本不低于 `2.3.0`；
 - [ ] `JadeView_init` 的 App ID 和应用名称与证书一致；
-- [ ] 最终 EXE 文件名与证书 `main_exe` 一致；
 - [ ] `app.japk` 未在签名完成后被处理或改写；
 - [ ] 宿主代码中没有 `JadeView_set_public_key` 残留调用（该 API 已移除）；
 - [ ] x86、x64 或 ARM64 的 JadeView DLL 与宿主架构一致；

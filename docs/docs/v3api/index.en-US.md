@@ -212,8 +212,7 @@ Other API groups: local protocol service in [Local Protocol Service](/en-US/docs
 | `user_agent` | A custom User-Agent. |
 | `preload_js` | A piece of JS to inject before the page loads. |
 | `allow_fullscreen` | Whether the fullscreen API in the web page is allowed. |
-| `postmessage_allowed_origins` | The whitelist for **whether the page's `postMessage` is forwarded to the main process**; the value is **a comma- or semicolon-separated UTF-8 string** (usually close to the page's `origin`, such as `https://example.com`). When matching, the library passes if: `event.origin` is **equal to** that string, or one of the comma- or semicolon-separated allowed origins matches exactly, or an entry is `*`. If the pointer is **`NULL`/unset**: under the current implementation, **no source is allowed through** (i.e., `postmessage-received` is not received). **Built-in static pages loaded via `set_protocol_service_path`** will **skip the whitelist** in the implementation and can always receive. |
-| `cors_allowed_origins` | The CORS cross-origin allowlist; multiple domains are **comma-separated**, used to permit the page's cross-origin requests to those origins. |
+| `ipc_allowed_origins` | Allowed caller origins for JadeView IPC and associated resources. Separate origins with commas or semicolons. This does not override the browser's same-origin policy. |
 | `password_autofill` | Whether to enable account/password autofill. `0` = disabled, `1` = enabled.  |
 | `form_autofill` | Whether to enable general form autofill (name/address/phone, etc.). `0` = disabled, `1` = enabled.  |
 | `incognito` | Whether to run in incognito/private browsing mode. `0` = normal mode, `1` = incognito mode. Page rendering becomes slower when enabled.  |

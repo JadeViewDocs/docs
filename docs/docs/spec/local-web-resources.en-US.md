@@ -277,8 +277,8 @@ Communication inside a JAPK also uses `jade.invoke` / `jade.on`, with no additio
 ## Notes
 
 1. **Not an HTTP server**: `JADE://{app_signature}` does not listen on any port and cannot be accessed by external browsers
-2. **`jade.invoke` requires a CORS allowlist**: if the page is not loaded through the protocol service, set the allowed origins in `WebViewSettings.cors_allowed_origins`
+2. **IPC origin allowlist**: To let an external page call built-in frontend APIs, add its exact origin to `WebViewSettings.ipc_allowed_origins`
 3. **`app_signature` determines the domain**: the protocol URL domain is taken from the `app_signature` parameter of `JadeView_init` (lowercased), not from `app_name`
 4. **Page path mapping**: `./web/css/style.css` maps to `/css/style.css`
 
-> Detailed API: [Local Protocol Service API](/en-US/docs/v3api/resources/local-server-api) | [Frontend Communication API](/en-US/docs/v3api/frontend/javascript-api)
+> Detailed API: [Local Protocol Service API](/en-US/docs/v3api/resources/local-server-api) | [Web SDK](/en-US/sdks/web-sdk/quickstart)

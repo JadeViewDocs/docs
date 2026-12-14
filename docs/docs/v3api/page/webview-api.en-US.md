@@ -86,8 +86,7 @@ typedef struct WebViewSettings {
   const char *user_agent;
   const char *preload_js;
   int32_t allow_fullscreen;
-  const char *postmessage_allowed_origins;
-  const char *cors_allowed_origins;
+  const char *ipc_allowed_origins;
   int32_t password_autofill;
   int32_t form_autofill;
   int32_t incognito;
@@ -109,8 +108,7 @@ typedef struct WebViewSettings {
 | `user_agent` | `const char*` | Custom User-Agent; `NULL` uses the default UA |
 | `preload_js` | `const char*` | JavaScript **source string** to inject (not a file path, and it does not provide Electron preload's isolated world); `NULL` disables preloading |
 | `allow_fullscreen` | `int32_t` | Whether the page Fullscreen API is allowed |
-| `postmessage_allowed_origins` | `const char*` | Origins allowed to send `postMessage` to the main process, separated by commas or semicolons; `*` allows all. It constrains page messages, not the browser same-origin policy as a whole |
-| `cors_allowed_origins` | `const char*` | Origins allowed to access custom protocols cross-origin, separated by commas or semicolons; `*` allows all. It constrains custom-protocol cross-origin access, not the browser same-origin policy as a whole. On Windows, when unset or blank the custom-protocol IPC path allows any Origin by default (including remote pages), so set it explicitly to restrict access; on Linux local HTTPS ignores this field and uses per-View credentials with same-origin checks |
+| `ipc_allowed_origins` | `const char*` | Allowed caller origins for JadeView IPC and related protocol resources, separated by commas or semicolons. Renamed from `cors_allowed_origins` in 3.3 without changing layout or behavior. Built-in frontend APIs accept the local app origin or an explicitly listed external origin; `*` alone does not authorize external callers. General IPC and CORS routes keep their own checks; Linux local HTTPS resources have separate credential and same-origin checks. This does not change the browser's same-origin policy |
 | `password_autofill` | `int32_t` | Account / password autofill (`0` disabled, `1` enabled); how much the system engine supports varies |
 | `form_autofill` | `int32_t` | Generic form autofill (`0` disabled, `1` enabled); how much the system engine supports varies |
 | `incognito` | `int32_t` | Private / incognito browsing (`0` normal, `1` incognito) |

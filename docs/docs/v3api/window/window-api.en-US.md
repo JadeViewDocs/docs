@@ -106,8 +106,7 @@ uint32_t create_webview_window(const char* url, uint32_t parent_window_id, const
   - `user_agent` `string` - Custom User-Agent
   - `preload_js` `string` - A snippet of JS to inject before the page loads
   - `allow_fullscreen` `int32_t` - Whether the fullscreen API is allowed within the web page
-  - `postmessage_allowed_origins` `string` - A whitelist that determines **whether the page's** **`postMessage`** **calls are forwarded to the main process**, given as **a comma- or semicolon-separated UTF-8 string** (usually close to the page's `origin`, e.g. `https://example.com`). When matching, the library passes if `event.origin` **equals** the string, or if one of the comma- or semicolon-separated allowed origins matches exactly, or an entry is `*`. If the pointer is **`NULL`/unset**: under the current implementation, **no origin is allowed through** (i.e. you won't receive `postmessage-received`). **Built-in static pages loaded via** **`set_protocol_service_path`** **skip the whitelist** in the implementation and are always able to receive
-  - `cors_allowed_origins` `string` - CORS origin whitelist, a comma- or semicolon-separated list of domains (e.g. `"http://198.18.0.1:8001, http://localhost:3000"`).
+  - `ipc_allowed_origins` `string` - IPC caller origin allowlist, a comma- or semicolon-separated list of origins (e.g. `"http://198.18.0.1:8001, http://localhost:3000"`).
     - Exact origin matching is used; `*` allows all origins. On Windows, when unset (`NULL`) or empty, the custom-protocol IPC path allows any Origin, including remote pages; set the whitelist explicitly to restrict it. Linux local HTTPS ignores this field and enforces the per-view origin and random credentials instead.
       :::warning
       The following structures are supported

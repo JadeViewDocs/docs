@@ -35,7 +35,7 @@ JadePack is a monthly subscription product. After downloading and installing, fo
 
 1. Build the front end into a directory such as `dist/`. Check that the entry file is `dist/index.html`. For a first test, its body can simply contain `<h1>JadePack OK</h1>`.
 2. In JadePack, open **Build Center → Asset Packaging**. Set the source directory to `dist/` and the output file to `app.japk` outside `dist/`. For the first test, choose **No certificate (obfuscation only)**, then click **Obfuscated Packaging**.
-3. After packaging, register the resulting file from your host using the [disk package example](/en-US/docs/v3api/resources/japk#loading-a-japk-package). For a signed production package, select an eligible remote signing certificate and use the matching application ID, name, and host executable.
+3. After packaging, register the resulting file from your host using the [disk package example](/en-US/docs/v3api/resources/japk#loading-a-japk-package). For a signed production package, select an eligible remote signing certificate and initialize JadeView with the application ID and name from that certificate.
 
 **Expected result:** The output directory contains `app.japk` and the host window displays “JadePack OK.” The test output is obfuscated and cannot be loaded through the signed-only memory API.
 

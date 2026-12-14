@@ -413,4 +413,4 @@ Windows 使用系统 `ShellAbout` 对话框，Linux 使用 GTK 关于对话框�
 
 ## 网页里调用
 
-页面用 **`jade.dialog.*`**，返回 Promise，见 [对话框前端 API](/docs/v3api/frontend/dialog-frontend-api)。
+JadeView 3.3 起，从 `jadeview` 导入 `dialog`，见 [Web SDK 对话框](/sdks/web-sdk/dialogs)。JadeView 3.2 及更早版本使用旧版 `window.jade.dialog`。

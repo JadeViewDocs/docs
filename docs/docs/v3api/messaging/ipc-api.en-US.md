@@ -34,6 +34,8 @@ int32_t publish_demo_status(uint32_t webview_id) {
 ```
 
 ```javascript
+import { jade } from "jadeview";
+
 const stopStatusListener = jade.on("status-changed", ({ state }) => {
   console.log("push:", state);
 });
@@ -45,7 +47,7 @@ jade.invoke("get-status", {}, { timeout: 5000 })
 // When this screen is disposed: stopStatusListener();
 ```
 
-**Expected:** The promise prints `reply: ready`. After the page has subscribed, call `publish_demo_status(webview_id)` from a host action; the page separately prints `push: done`. The push is not another reply to the promise. Pass the **WebView ID** returned by `get_default_webview(window_id)` if you are targeting the default view. [Try the HTML button example](/en-US/docs/v3api/frontend/javascript-api).
+**Expected:** The promise prints `reply: ready`. After the page has subscribed, call `publish_demo_status(webview_id)` from a host action; the page separately prints `push: done`. The push is not another reply to the promise. Pass the **WebView ID** returned by `get_default_webview(window_id)` if you are targeting the default view. [Try the SDK quick start](/en-US/sdks/web-sdk/quickstart).
 
 **What this page covers**: use **`register_ipc_handler`** to answer **`jade.invoke('command', payload)`** coming from the page, and **`send_ipc_message`** to push messages to the renderer process.
 
@@ -96,4 +98,4 @@ Here the **`IpcCallback` return value represents the reply to the renderer proce
 - Returning **`NULL`**, **`(const char *)1`**, or another **special address** recognized by the implementation: the library returns the **default success JSON** to the renderer process and will **not** call **`jade_text_free`** on that pointer.
 - Returning **another pointer**: it is treated as the **UTF-8 reply body**, and the library calls **`jade_text_free`** after reading it; allocate it with **`jade_text_create`** (see [Tools API](/en-US/docs/v3api/system/tools-api)).
 
-The renderer process should use **`jade.invoke(command, payload, { timeout })`**. For details, see [Frontend Communication API](/en-US/docs/v3api/frontend/javascript-api).
+The renderer process should use **`jade.invoke(command, payload, { timeout })`**. For details, see [Web SDK API reference](/en-US/sdks/web-sdk/methods#invoke).

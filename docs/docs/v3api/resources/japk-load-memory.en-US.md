@@ -35,7 +35,7 @@ To build a platform-signed JAPK package, use the [JadePack](/en-US/docs/v3api/re
 
 ## Quick start: Open a page from bundled bytes
 
-1. Build a platform-signed package in JadePack. The application name, application ID, and actual host process filename must match the signed package. Include a root `index.html`, for example one that displays “Memory package opened.”
+1. Build a platform-signed package in JadePack. Use the application name and ID from the signed package. Include a root `index.html`, for example one that displays “Memory package opened.” JadeView 3.3 supports renaming the host executable.
 2. After successful initialization and an `app-ready` body with `ok: true`, call `JadeView_load_from_bytes` with the package bytes and their length. Continue only if it returns `0`.
 3. Use `set_protocol_service_path("", ...)` to register the package you just loaded. Create the window with the returned URL instead of assembling the URL yourself.
 
@@ -222,7 +222,7 @@ def register_signed_memory_package(dll, filename):
     return url.value
 ```
 
-Pass the returned bytes to your window binding. If you run the example directly in Python, the signing policy must match the actual Python process executable, not the .py script name.
+Pass the returned bytes to your window binding.
 
 ---
 

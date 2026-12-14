@@ -34,6 +34,8 @@ int32_t publish_demo_status(uint32_t webview_id) {
 ```
 
 ```javascript
+import { jade } from "jadeview";
+
 const stopStatusListener = jade.on("status-changed", ({ state }) => {
   console.log("push:", state);
 });
@@ -45,7 +47,7 @@ jade.invoke("get-status", {}, { timeout: 5000 })
 // When this screen is disposed: stopStatusListener();
 ```
 
-**看到什么：** 请求完成后控制台显示 `reply: ready`。页面订阅完成后，从宿主操作里调用 `publish_demo_status(webview_id)`，页面会另外打印 `push: done`。主动推送不是第二次请求返回。推送给默认视图时，用 `get_default_webview(window_id)` 查 **WebView ID**，不要直接传窗口 ID。[也可用完整的网页按钮示例](/docs/v3api/frontend/javascript-api)。
+**看到什么：** 请求完成后控制台显示 `reply: ready`。页面订阅完成后，从宿主操作里调用 `publish_demo_status(webview_id)`，页面会另外打印 `push: done`。主动推送不是第二次请求返回。推送给默认视图时，用 `get_default_webview(window_id)` 查 **WebView ID**，不要直接传窗口 ID。[也可参考 Web SDK 快速开始](/sdks/web-sdk/quickstart)。
 
 **用途概括**：主进程用 **`register_ipc_handler`** 响应网页里的 **`jade.invoke('命令', 数据)`**；用 **`send_ipc_message`** 主动给渲染进程推消息。
 
@@ -96,4 +98,4 @@ int32_t register_ipc_handler(const char* channel, IpcCallback ipc_cb);
 - 返回 **`NULL`**、**`(const char *)1`** 或实现认定的其它**特殊地址**：库向渲染进程返回**默认成功 JSON**，**不会**对该指针调用 **`jade_text_free`**。
 - 返回**其它指针**：视为 **UTF-8 应答正文**，读完后由库 **`jade_text_free`**；请用 **`jade_text_create`** 分配（见 [工具 API](/docs/v3api/system/tools-api)）。
 
-渲染进程请使用 **`jade.invoke(command, payload, { timeout })`**。详见 [前端通信 API](/docs/v3api/frontend/javascript-api)。
+渲染进程请使用 **`jade.invoke(command, payload, { timeout })`**。详见 [Web SDK API 参考](/sdks/web-sdk/methods#invoke)。

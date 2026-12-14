@@ -61,7 +61,6 @@ This process rejects:
 - Packages self-signed with an arbitrary key;
 - Packages with modified metadata, ciphertext, or Web resources;
 - Packages whose App ID or app name differs from the host initialization values;
-- Packages loaded by the wrong host executable;
 - Legacy signature protocols, unsigned packages, and ambiguous JAPK layouts.
 
 :::info{title="Offline verification"}
@@ -73,7 +72,7 @@ Runtime verification is an offline cryptographic operation. Expiring or revoking
 Prepare the following:
 
 1. A production build of your Web application;
-2. The final filename of the host executable;
+2. The executable basename recorded in the certificate application;
 3. A JadeTweak v3 application certificate;
 4. [JadePack](https://store.jade.run/downloads/jadepack/latest);
 5. The DLL, import library, and `JadeView.h` from [JadeView 2.4.0-beta.3](https://github.com/tuyangJs/JadeView/releases/tag/v2.4.0-beta.3) or later.
@@ -109,18 +108,17 @@ Define all three identity fields before requesting a certificate.
 |---|---|---|
 | App ID | `com.example.product` | Passed as `app_signature` to `JadeView_init` and used as the `JADE://` domain |
 | App name | `Example Product` | Passed as `app_name` to `JadeView_init` |
-| Main executable | `ExampleApp.exe` | Compared with the filename of the current process |
+| Main executable | `ExampleApp.exe` | Checked for consistency between the certificate and the signed manifest |
 
-:::warning{title="The app name and EXE name are independent"}
-`app_name` does not need to equal `main_exe`. For example, the app name can be `Example Product` while the executable is `ExampleApp.exe`. Each value must independently match its corresponding certificate field.
+:::info{title="JadeView 3.3 supports renaming the executable"}
+Hosts can be renamed after distribution for both in-memory and disk loading. The signed manifest still records `main_exe` from the certificate. Older runtimes may require the actual executable filename to match that value.
 :::
 
 Important details:
 
 - `app_signature` in the JadeView API means the **App ID**, not a Base64 package signature.
 - The App ID and app name are compared exactly.
-- On Windows, the main executable comparison is case-insensitive, but the certificate value must be one basename rather than a path.
-- Debug builds are checked too. A certificate bound to `ExampleApp.exe` will reject `ExampleApp_debug.exe`.
+- Enter a single `.exe` basename in the certificate's `main_exe` field.
 - Application identity fields are locked after a certificate has been issued. Confirm the names before release.
 
 ## Step 2: Request a v3 certificate
@@ -325,7 +323,7 @@ int main(void) {
 }
 ```
 
-Compile the host as the filename registered in the certificate, `ExampleApp.exe` in this example. JadeView resolves the current process filename automatically and performs the third identity check.
+Build and run the host. JadeView 3.3 checks the App ID and app name provided at initialization against the signed package.
 
 :::info{title="Resolving app.japk"}
 The example reads `app.japk` from the current working directory to keep the code focused. A production host should resolve an absolute path relative to its executable and must not assume that the process starts in the installation directory.
@@ -394,7 +392,7 @@ The JSON contains the App ID, app name, main executable, certificate ID, certifi
 | `-6` | Application identity mismatch | Compare the App ID and app name independently |
 | `-7` | Decryption failed | Check for damaged ciphertext or signing data |
 | `-11` | Security policy denied | Remove custom runtime public-key injection |
-| `-13` | Main process mismatch | Compare the current EXE filename with `main_exe` |
+| `-13` | Executable filename mismatch reported by an older runtime | Use JadeView 3.3 or later with the renamed host |
 | `-14` | Content integrity failure | The decrypted ASAR does not match its signed hash |
 | `-15` | Invalid platform certificate | Use a valid JadeTweak v3 certificate attestation |
 
@@ -412,9 +410,7 @@ If verification succeeds but the page is blank, the problem is normally in the W
 
 ### Debug works but release fails
 
-Compare the real process filenames first. A common cause is building `ExampleApp.exe` for development and renaming it in the release pipeline, so it no longer matches the certificate `main_exe`.
-
-To change the main executable name, request a certificate for the intended identity and sign the package again. Do not edit the signed manifest inside the JAPK.
+Check the JadeView version loaded by the release build, the App ID and app name passed to `JadeView_init`, and the JAPK embedded in or shipped with the release. JadeView 3.3 can load the same signed package after the host is renamed.
 
 ## Release checklist
 
@@ -422,7 +418,6 @@ To change the main executable name, request a certificate for the intended ident
 - [ ] Use JadeView `2.4.0-beta.3` or later;
 - [ ] Use JadePack `2.3.0` or later;
 - [ ] Match the `JadeView_init` App ID and app name to the certificate;
-- [ ] Match the final EXE filename to certificate `main_exe`;
 - [ ] Do not post-process or rewrite `app.japk` after signing;
 - [ ] No leftover `JadeView_set_public_key` calls in host code (the API has been removed);
 - [ ] Match the x86, x64, or ARM64 JadeView DLL to the host architecture;

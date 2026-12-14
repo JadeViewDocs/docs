@@ -61,8 +61,7 @@ typedef struct WebViewSettings {
   const char *user_agent;
   const char *preload_js;
   int32_t allow_fullscreen;
-  const char *postmessage_allowed_origins;
-  const char *cors_allowed_origins;
+  const char *ipc_allowed_origins;
   int32_t password_autofill;
   int32_t form_autofill;
   int32_t incognito;
@@ -84,8 +83,7 @@ typedef struct WebViewSettings {
 | `user_agent` | `const char*` | 自定义 User-Agent，`NULL` 使用默认 UA |
 | `preload_js` | `const char*` | 注入的 JavaScript **代码字符串**（不是文件路径，也不提供 Electron preload 的隔离环境），`NULL` 表示不预载 |
 | `allow_fullscreen` | `int32_t` | 是否允许页面全屏 API |
-| `postmessage_allowed_origins` | `const char*` | 允许向主进程发送 `postMessage` 的来源，逗号或分号分隔，`*` 表示所有来源；约束页面消息，不是浏览器同源策略总开关 |
-| `cors_allowed_origins` | `const char*` | 允许跨源访问自定义协议的来源，逗号或分号分隔，`*` 表示所有来源；约束自定义协议跨源访问，不是浏览器同源策略总开关。Windows 未配置或为空白时，自定义协议 IPC 路径默认放行任意 Origin（包括远程页面），需要限制时必须显式设置；Linux 本地 HTTPS 不读取该字段，按每 View 凭据与同源校验 |
+| `ipc_allowed_origins` | `const char*` | 允许调用 JadeView IPC 或访问相关协议资源的来源，逗号或分号分隔。3.3 由 `cors_allowed_origins` 更名，字段布局和行为不变。前端原生接口仅接受应用本地来源或明确列出的外部来源（仅填 `*` 不会授权外站）。通用 IPC 和 CORS 路径仍遵循各自的校验规则；Linux 本地 HTTPS 资源另有凭据和同源检查。本字段不改变浏览器的同源策略 |
 | `password_autofill` | `int32_t` | 账号 / 密码自动填充（`0` 禁用、`1` 启用），系统引擎支持范围不同 |
 | `form_autofill` | `int32_t` | 通用表单自动填充（`0` 禁用、`1` 启用），系统引擎支持范围不同 |
 | `incognito` | `int32_t` | 无痕 / 隐私浏览模式（`0` 正常、`1` 无痕） |

@@ -220,4 +220,4 @@ int main() {
 3. Control 通道单条消息建议控制在 64KB 以内（`IPC_INLINE_MAX_BYTES`）；更大的数据应走 Bulk 通道分片传输（默认每片 256KB）
 4. 渲染进程 API 仅在通过 JadeView 协议加载的页面中可用（`set_protocol_service_path` 或 JAPK）
 
-> 详细 API 参考：[前端通信 API](/docs/v3api/frontend/javascript-api) | [IPC 通信 API](/docs/v3api/messaging/ipc-api) | [事件类型](/docs/v3api/messaging/event-types)
+> 详细 API 参考：[Web SDK](/sdks/web-sdk/quickstart) | [IPC 通信 API](/docs/v3api/messaging/ipc-api) | [事件类型](/docs/v3api/messaging/event-types)
