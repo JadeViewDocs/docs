@@ -14,6 +14,8 @@ JadeView 专为 Web界面而生：轻量、安全、接口简单。让程序流�
 
 从[圆角标准](/docs/spec/corner-standard)了解 JadeView 的玉弧（JCC）档位、菜单继承和标题栏布局。
 
+JadeView 使用的第三方代码、软件依赖及其许可，见[第三方许可证与署名](/docs/spec/third-party-licenses)。
+
 ## 主要功能
 
 - **跨平台支持**：支持 Windows 与 Linux 平台

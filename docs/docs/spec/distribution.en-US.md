@@ -10,6 +10,8 @@ group:
 
 How do you package, protect, and distribute a program built with JadeView to end users? This article starts from the overall workflow and introduces three core capabilities: the JAPK resource package, in-memory loading, and the NSIS installer.
 
+Before packaging, consult the [third-party licenses and attributions](/en-US/docs/spec/third-party-licenses) and include the applicable licenses and notices with the distribution.
+
 ---
 
 ## Release Workflow Overview
