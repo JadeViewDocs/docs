@@ -40,7 +40,9 @@ export default memo(function JadeBurger({ recentRelease }: { recentRelease?: str
     const external = path.startsWith('https://');
     const css = 'jv-mobile-nav-row ' + className;
     const body = <>{icon && <span className="jv-mobile-nav-icon" aria-hidden>{icon}</span>}
-      <span className="jv-mobile-nav-copy"><strong>{label}{badge && <JadeDocBadge className="jv-doc-sidebar-badge" label={badge} />}</strong>{desc && <small>{desc}</small>}</span>
+      <span className="jv-mobile-nav-copy"><strong className={badge ? "jv-mobile-nav-title-with-badge" : undefined}>
+        {badge ? <><span title={label}>{label}</span><JadeDocBadge className="jv-doc-sidebar-badge" label={badge} /></> : label}
+      </strong>{desc && <small>{desc}</small>}</span>
       {external ? <ArrowUpRight size={15} aria-hidden /> : <ChevronRight size={15} aria-hidden />}</>;
     return external ? <a className={css} href={path} target="_blank" rel="noreferrer" onClick={close}>{body}</a>
       : <Link className={css} to={href(path)} onClick={close} aria-current={current === trim(href(path)) ? 'page' : undefined}>{body}</Link>;
@@ -107,7 +109,7 @@ export default memo(function JadeBurger({ recentRelease }: { recentRelease?: str
           {section === 'sdks' && <>
             {row('/download', t.navbar.download.title, icon(ArrowDownToLine), t.navbar.download.desc, 'is-feature')}
             <div className="jv-mobile-nav-sdk">
-              {sdks.map(([key, slug, art]) => <div key={key}>{row('/sdks/'+slug,t.navbar.sdk[key].title, art.endsWith('.svg') ? <img alt="" src={'/sdklogo/'+art}/> : art, undefined, matches('/sdks/'+slug) ? 'is-section-active' : '')}</div>)}
+              {sdks.map(([key, slug, art]) => <div key={key}>{row('/sdks/'+slug+(key==='web'?'/quickstart':''),t.navbar.sdk[key].title, art.endsWith('.svg') ? <img alt="" src={'/sdklogo/'+art}/> : art, undefined, matches('/sdks/'+slug) ? 'is-section-active' : '')}</div>)}
               {row('/sdks', en ? 'SDK overview' : 'SDK 总览', icon(Terminal))}
             </div>
           </>}

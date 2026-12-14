@@ -91,6 +91,8 @@ export default memo(function DocumentLayout({ children }: any) {
 
   // 侧栏是否「适用」（文档页 + 未在 frontmatter 关闭 + 确有侧栏数据）—— 决定是否挂载 aside / 左侧占位
   const widePage = page === 'docs' && fm.wide === true;
+  const sdkDownloadPage = /^\/(?:en-US\/)?download\/?$/.test(pathname);
+  const showcasePage = /^\/(?:en-US\/)?showcase\/?$/.test(pathname);
   const releasePage = /^\/(?:en-US\/)?releases\/?$/.test(pathname);
   const sidebarApplicable = page === 'docs' && !widePage && fm.sidebar !== false && hasSidebarData;
   // 是否展开显示（适用 且 非 mobile）；mobile 下保持挂载但宽度动画收起到 0
@@ -180,7 +182,7 @@ export default memo(function DocumentLayout({ children }: any) {
       }}
     >
       <HelmetBlock />
-      <div className={page === 'home' ? 'jv-site jv-home' : releasePage ? 'jv-site jv-releases-page' : page === 'docs' && !widePage ? 'jv-site jv-reading' : 'jv-site'} style={{ ['--layout-header-height' as any]: `${headerHeight}px` }}>
+      <div className={page === 'home' ? 'jv-site jv-home' : releasePage ? 'jv-site jv-releases-page' : showcasePage ? 'jv-site jv-showcase-page' : sdkDownloadPage ? 'jv-site jv-sdk-download-page' : page === 'docs' && !widePage ? 'jv-site jv-reading' : 'jv-site'} style={{ ['--layout-header-height' as any]: `${headerHeight}px` }}>
         <LayoutHeader headerHeight={headerHeight}>
           <Header onSearch={openSearch} />
         </LayoutHeader>

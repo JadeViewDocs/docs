@@ -212,6 +212,8 @@ export type GlassView = {
    * itself has not, as on scroll: the layers are painted again, sizes and colours are not re-read.
    */
   repaint?: boolean
+  /** A live scene or scroll changed what lies around this glass, not just behind it. */
+  mirrorDirty?: boolean
   visible: boolean
   /** Advance springs; return true while anything still moves. */
   step: (dt: number, reducedMotion: boolean) => boolean
@@ -1764,7 +1766,7 @@ function createEngine(): GlassEngine | null {
   const around = layer()
   if (!around.ctx) return null
   /** `busy`: a picture is due (or was taken) while something on the page moved or was lit: it is taken once all is still. */
-  type Mirrored = { pic: Picture; w: number; h: number; at: number; left: number; top: number; reach: number; due: boolean; timer: number; busy: boolean }
+  type Mirrored = { pic: Picture; w: number; h: number; at: number; left: number; top: number; reach: number; due: boolean; urgent?: boolean; timer: number; busy: boolean }
   /** The pictures of the surroundings taken on this frame. */
   const pictured: Mirrored[] = []
   const mirrored = new Map<GlassView, Mirrored>()
@@ -2284,7 +2286,8 @@ function createEngine(): GlassEngine | null {
       const at = measure(v, m)
       if (at) {
         pool.push(at)
-        scope.set(at.host, at.host.closest('[data-glass-scope]'))
+        // An optical cohesion group need not restrict what its glass samples.
+        scope.set(at.host, at.host.closest('[data-jv-nav-cohesion], [data-glass-scope]'))
       }
     }
     shownButtons = showing
@@ -2295,9 +2298,12 @@ function createEngine(): GlassEngine | null {
       const found: { b: Melt; gap: number; k: number; join: number }[] = []
       for (const b of pool) {
         if (b === a || scope.get(a.host) !== scope.get(b.host) || a.host.contains(b.host) || b.host.contains(a.host)) continue
-        const soft = cohesionSoftness(Math.min(a.rest, b.rest))
-        if (soft <= 0) continue
+        const baseSoftness = cohesionSoftness(Math.min(a.rest, b.rest))
+        if (baseSoftness <= 0) continue
         const gap = Math.max(Math.abs(b.x - a.x) - a.hx - b.hx, Math.abs(b.y - a.y) - a.hy - b.hy)
+        // Desktop nav keeps an 8px resting gap, so only widen its neck on approach.
+        const soft = scope.get(a.host)?.hasAttribute('data-jv-nav-cohesion')
+          ? baseSoftness * (2 - smooth(4, 8, gap)) : baseSoftness
         // The bridge eases in as they near each other: none at `soft` apart, all of it at half that.
         const k = soft * (1 - smooth(0.5, 1, gap / soft))
         // Joined from the moment the bridge forms (half of `soft` apart), fully once it has some body
@@ -2518,11 +2524,20 @@ function createEngine(): GlassEngine | null {
       const aw = Math.max(2, Math.ceil((m.width + 2 * reach) * AROUND_SCALE))
       const ah = Math.max(2, Math.ceil((m.height + 2 * reach) * AROUND_SCALE))
       const now = performance.now()
+      if (v.mirrorDirty) {
+        v.mirrorDirty = false
+        a.due = a.urgent = true
+      }
+      const interval = a.urgent ? 64 : AROUND_EVERY
+      if (a.due && a.timer && a.urgent) {
+        clearTimeout(a.timer)
+        a.timer = 0
+      }
       if (refresh || (f.live && repaint) || a.w !== aw || a.h !== ah || a.reach !== reach) a.due = true
-      if (a.due && a.w && busy && !f.live && now - a.at < AROUND_WAIT) {
+      if (a.due && a.w && busy && !f.live && !a.urgent && now - a.at < AROUND_WAIT) {
         // It waits for all to be still (see AROUND_WAIT): the picture it has is kept meanwhile.
         a.busy = true
-      } else if (a.due && a.w && now - a.at < AROUND_EVERY) {
+      } else if (a.due && a.w && now - a.at < interval) {
         if (!a.timer)
           a.timer = window.setTimeout(
             () => {
@@ -2531,10 +2546,10 @@ function createEngine(): GlassEngine | null {
               v.repaint = true
               wake()
             },
-            AROUND_EVERY - (now - a.at),
+            interval - (now - a.at),
           )
       } else if (a.due) {
-        a.due = false
+        a.due = a.urgent = false
         if (around.canvas.width !== aw || around.canvas.height !== ah) {
           around.canvas.width = aw
           around.canvas.height = ah

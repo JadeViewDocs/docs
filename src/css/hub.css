@@ -1,0 +1,32 @@
+/* Let full-width hero pages supply the background behind the fixed navigation. */
+.jv-site:is(.jv-releases-page,.jv-showcase-page,.jv-sdk-download-page) {
+  --jv-hub-card:color-mix(in srgb,var(--jv-paper) 95%,var(--jv-accent));
+  display:flex; flex-direction:column; min-height:100dvh; background:var(--jv-paper);
+}
+.jv-site:is(.jv-releases-page,.jv-showcase-page,.jv-sdk-download-page) > main {
+  flex-grow:1;
+  margin-top:calc(-1 * var(--layout-header-height, 80px) - env(safe-area-inset-top, 0px));
+}
+.jv-site:is(.jv-releases-page,.jv-showcase-page,.jv-sdk-download-page) > header { background:transparent !important; }
+.jv-site:is(.jv-releases-page,.jv-showcase-page,.jv-sdk-download-page) > footer { flex:none; }
+.jv-site:is(.jv-releases-page,.jv-showcase-page,.jv-sdk-download-page) .jv-foot { background:var(--jv-hub-card); }
+:is(.jv-rel-inner,.jv-showcase-inner,.jv-sdk-inner) { box-sizing:border-box; width:min(100%,1200px); margin-inline:auto; padding-inline:clamp(18px,5vw,76px); }
+:is(.jv-rel-hero,.jv-showcase-hero,.jv-sdk-hero) { position:relative; isolation:isolate; overflow:clip; border-block-end:1px solid var(--jv-line); }
+:is(.jv-rel-hero,.jv-showcase-hero,.jv-sdk-hero)::before {
+  content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+  background:radial-gradient(ellipse at 86% 4%,color-mix(in srgb,var(--jv-accent) 19%,transparent),transparent 66%),
+    linear-gradient(145deg,var(--jv-hub-card),var(--jv-paper) 70%);
+}
+:is(.jv-rel-hero,.jv-showcase-hero,.jv-sdk-hero)::after {
+  content:""; position:absolute; z-index:-1; pointer-events:none; inset:0 0 0 44%;
+  background-image:radial-gradient(color-mix(in srgb,var(--jv-accent) 48%,transparent) .75px, transparent .85px);
+  background-size:8px 8px;
+  mask-image:linear-gradient(108deg,transparent 12%,#000 100%);
+  opacity:.5;
+}
+:is(.jv-rel-hero,.jv-showcase-hero,.jv-sdk-hero) :is(.jv-rel-inner,.jv-showcase-inner,.jv-sdk-inner) { padding-block:calc(var(--layout-header-height, 80px) + env(safe-area-inset-top, 0px) + clamp(30px,5vw,72px)) clamp(38px,6vw,72px); }
+:is(.jv-rel-hero,.jv-showcase-hero,.jv-sdk-hero) h1 {
+  margin:10px 0 12px; color:var(--jv-ink); font-size:clamp(38px,7vw,86px);
+  font-weight:760; line-height:1.04; letter-spacing:-.05em; overflow-wrap:anywhere;
+}
+:is(.jv-rel-intro,.jv-showcase-intro,.jv-sdk-intro) { margin:0; max-width:55ch; color:var(--jv-muted); font-size:clamp(14px,2vw,17px); line-height:1.7; }

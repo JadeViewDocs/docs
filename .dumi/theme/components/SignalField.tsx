@@ -1,7 +1,7 @@
-import { Pause, Play } from 'lucide-react';
+import { animate, motion, useMotionValue, useTransform } from 'motion/react';
 import { GlassButton } from '../vendor/liquid-glass/glass-button';
 import { useResponsive } from 'antd-style';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { createContext, lazy, Suspense, useContext, useEffect, useRef, useState } from 'react';
 import { createSignalGpu } from './signalGpu';
 
 const HeroLogo = lazy(() => import('./HeroLogo'));
@@ -78,6 +78,40 @@ function drawSignal(ctx: CanvasRenderingContext2D, width: number, height: number
     ctx.fillText(API_MARKS[(i + Math.floor(time / 5)) % API_MARKS.length], tx, ty);
   }
   ctx.globalAlpha = 1;
+}
+
+// Keep the icon mounted through GlassSwap; only its own Motion values should change.
+const PlaybackPaused = createContext(false);
+
+function PlaybackIcon() {
+  const paused = useContext(PlaybackPaused);
+  const progress = useMotionValue(paused ? 1 : 0);
+  // Two four-point shapes share a seam at the play end, so the bars actually form the triangle.
+  const left = useTransform(progress, [0, 1], [
+    'M 6 4 L 10 4 L 10 20 L 6 20 Z',
+    'M 7 4 L 13.5 7.5 L 13.5 16.5 L 7 20 Z',
+  ]);
+  const right = useTransform(progress, [0, 1], [
+    'M 14 4 L 18 4 L 18 20 L 14 20 Z',
+    'M 13 7.2 L 20 12 L 20 12 L 13 16.8 Z',
+  ]);
+  const filter = useTransform(progress, [0, .5, 1], ['blur(0px)', 'blur(1.15px)', 'blur(0px)']);
+  const scale = useTransform(progress, [0, .5, 1], [1, .94, 1]);
+
+  useEffect(() => {
+    const target = paused ? 1 : 0;
+    if (progress.get() === target) return;
+    const playback = animate(progress, target, { duration: .24, ease: [.22, .65, .3, 1] });
+    return () => playback.stop();
+  }, [paused, progress]);
+
+  return (
+    <motion.svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"
+      style={{ filter, scale }} fill="currentColor" stroke="currentColor" strokeWidth=".9" strokeLinejoin="round">
+      <motion.path d={left} />
+      <motion.path d={right} />
+    </motion.svg>
+  );
 }
 
 export default function SignalField({ en }: { en: boolean }) {
@@ -215,10 +249,13 @@ export default function SignalField({ en }: { en: boolean }) {
       </div>
       <div className="jv-signal-caption">
         <span aria-hidden="true">FIG. 01 <b>/</b> SIGNAL FIELD</span>
-        {gpuMode && !reduced && <GlassButton type="button" size="md" material="clear" tint={.52} tempo="quick" pull={false}
-          className="jv-signal-toggle" title={label} aria-label={label}
-          icon={paused ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
-          onClick={() => setPaused(value => !value)} />}
+        {gpuMode && !reduced && (
+          <PlaybackPaused.Provider value={paused}>
+            <GlassButton type="button" size="md" material="clear" tint={.52} tempo="quick" pull={false}
+              className="jv-signal-toggle" title={label} aria-label={label} icon={<PlaybackIcon />}
+              onClick={() => setPaused(value => !value)} />
+          </PlaybackPaused.Provider>
+        )}
       </div>
     </div>
   );

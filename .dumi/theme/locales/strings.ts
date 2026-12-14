@@ -119,6 +119,10 @@ int main() {
     filterLabel: "发行类型",
     platforms: "发行平台",
     viewNotes: "发行说明",
+    webSdkLatest: "最新发行",
+    copyInstall: "复制安装命令",
+    installCopied: "安装命令已复制",
+    installCopyFailed: "无法复制，请手动选中命令。",
     recent: "近期发行",
     versionPolicy: "版本号说明",
     year: "年份",
@@ -150,6 +154,10 @@ int main() {
     title: 'SDK 下载中心',
     subtitle: '选择对应平台的 SDK 模块进行下载，每个 SDK 均包含完整的 API 封装与示例代码。',
     about: 'SDK 介绍',
+    details: '详情',
+    close: '关闭 SDK 详情',
+    version: 'SDK 版本',
+    loading: '正在获取 SDK',
     changelog: '更新日志',
     authorPrefix: '作者 ',
     compatPrefix: '兼容 JadeView ',
@@ -169,7 +177,7 @@ int main() {
       {
         title: 'SDK',
         items: [
-          { title: 'Web SDK', url: '/sdks/web-sdk', openExternal: false },
+          { title: 'Web SDK', url: '/sdks/web-sdk/quickstart', openExternal: false },
           { title: 'Python SDK', url: '/sdks/python-sdk', openExternal: false },
           { title: '易语言 SDK', url: '/sdks/easy-language-sdk', openExternal: false },
           { title: '火山 SDK', url: '/sdks/voldp-sdk', openExternal: false },
@@ -196,9 +204,18 @@ int main() {
   },
   // 案例页（Showcase builtin）；案例为真实项目，名称保留、描述/徽标本地化。
   showcase: {
-    subtitle: '卓越的高性能应用，汇聚现代原生美学。',
+    title: '案例',
+    subtitle: '从开源示例到桌面工具，看看开发者如何用 JadeView 构建应用。',
+    appsTitle: '应用与工具',
     cta: '获取应用',
     cases: [
+      {
+        name: 'JadeView Playground',
+        desc: '基于 React 前端与 Python 宿主的开源示例项目，演示窗口控制、前后端 IPC 和本地调试。',
+        link: 'https://github.com/tuyangJs/jadeview-playground',
+        badge: '开源示例',
+        cta: '查看源码',
+      },
       {
         name: 'Electron asar GUI 工具',
         desc: '一款简洁易用的 Electron asar 文件打包 / 解包工具，图形界面操作，开箱即用。',
@@ -474,6 +491,10 @@ int main() {
     filterLabel: "Release type",
     platforms: "Release platforms",
     viewNotes: "Release notes",
+    webSdkLatest: "Latest release",
+    copyInstall: "Copy install command",
+    installCopied: "Install command copied",
+    installCopyFailed: "Could not copy. Select the command to copy it manually.",
     recent: "Recent releases",
     versionPolicy: "Versioning policy",
     year: "Year",
@@ -504,6 +525,10 @@ int main() {
     title: 'SDK Download Center',
     subtitle: 'Pick the SDK module for your platform. Each SDK ships with complete API wrappers and example code.',
     about: 'About',
+    details: 'Details',
+    close: 'Close SDK details',
+    version: 'SDK version',
+    loading: 'Loading SDKs',
     changelog: 'Changelog',
     authorPrefix: 'By ',
     compatPrefix: 'Compatible with JadeView ',
@@ -522,7 +547,7 @@ int main() {
       {
         title: 'SDK',
         items: [
-          { title: 'Web SDK', url: '/sdks/web-sdk', openExternal: false },
+          { title: 'Web SDK', url: '/sdks/web-sdk/quickstart', openExternal: false },
           { title: 'Python SDK', url: '/sdks/python-sdk', openExternal: false },
           { title: 'E-Language SDK', url: '/sdks/easy-language-sdk', openExternal: false },
           { title: 'VolDP SDK', url: '/sdks/voldp-sdk', openExternal: false },
@@ -548,9 +573,18 @@ int main() {
     ],
   },
   showcase: {
-    subtitle: 'Exceptional high-performance apps with modern, native aesthetics.',
+    title: 'Showcase',
+    subtitle: 'Explore open-source examples and desktop tools built with JadeView.',
+    appsTitle: 'Apps and tools',
     cta: 'Get the app',
     cases: [
+      {
+        name: 'JadeView Playground',
+        desc: 'An open-source example with a React frontend and a Python host, demonstrating window controls, IPC, and local debugging.',
+        link: 'https://github.com/tuyangJs/jadeview-playground',
+        badge: 'Open-source example',
+        cta: 'View source',
+      },
       {
         name: 'Electron asar GUI Tool',
         desc: 'A clean, easy-to-use tool for packing and unpacking Electron asar files — graphical and ready to use out of the box.',

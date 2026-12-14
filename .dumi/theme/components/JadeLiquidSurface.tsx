@@ -13,6 +13,8 @@ export const Glass = forwardRef<HTMLDivElement, Props>(({ variant = 'regular', i
 ));
 Glass.displayName = 'JadeLiquidSurface';
 
+export const DESKTOP_NAV_GLASS_TINT = .48;
+
 const navOptics: GlassOptics = {
   bendMode: 'bezel', refraction: 3.6, bendDepth: .52, dispersion: .23, rimShine: .29,
   borderColor: '#2e2e2e', borderAlpha: .14,

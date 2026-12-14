@@ -43,8 +43,8 @@ const SECTIONS: { key: 'spec' | 'api' | 'v3api'; root: string; icon: () => React
 
 // 「SDKs」主路由下的 SDK 列表（title 走 useT 本地化）。
 // 图标与 JadeNavbar 下拉同源：有品牌 logo 的用彩色 SVG（public/sdklogo/），易语言/火山用品牌色字徽；
-const SDK_SECTIONS: { key: 'web' | 'py' | 'go' | 'ey' | 'vol'; root: string; bg?: string; icon: () => React.ReactNode }[] = [
-  { key: 'web', root: '/sdks/web-sdk', icon: () => <img alt="" height={15} src="/sdklogo/javascript.svg" width={15} /> },
+const SDK_SECTIONS: { key: 'web' | 'py' | 'go' | 'ey' | 'vol'; root: string; entry?: string; bg?: string; icon: () => React.ReactNode }[] = [
+  { key: 'web', root: '/sdks/web-sdk', entry: '/sdks/web-sdk/quickstart', icon: () => <img alt="" height={15} src="/sdklogo/javascript.svg" width={15} /> },
   { key: 'py', root: '/sdks/python-sdk', icon: () => <img alt="" height={15} src="/sdklogo/python.svg" width={15} /> },
   { key: 'go', root: '/sdks/golang-sdk', bg: '#007D9C', icon: () => <img alt="" height={15} src="/sdklogo/go.svg" width={15} /> },
   { key: 'ey', root: '/sdks/easy-language-sdk', icon: () => <b style={{ color: '#F97316', fontSize: 13 }}>易</b> },
@@ -94,7 +94,7 @@ export default memo(function Sidebar({ onSearch }: { onSearch: () => void }) {
                     const title = inDocs ? t.navbar.docsSections[s.key].title : t.navbar.sdk[s.key].title;
                     return (
                       <li key={s.root}>
-                        <Link to={localeHref(base, s.root)} aria-current={rel === s.root || rel.startsWith(s.root + '/') ? 'page' : undefined}>
+                        <Link to={localeHref(base, s.entry ?? s.root)} aria-current={rel === s.root || rel.startsWith(s.root + '/') ? 'page' : undefined}>
                           {inDocs ? s.icon() : <span className={styles.sdkIcon} style={{ background: s.bg }}>{s.icon()}</span>}
                           <span>{title}</span>
                         </Link>
@@ -116,7 +116,8 @@ export default memo(function Sidebar({ onSearch }: { onSearch: () => void }) {
           const titles = new Set(children.map((child: any) => child.title));
           const Group = item.title ? 'details' : 'section';
           return (
-            <Group key={item.title || index} open={item.title ? true : undefined}>
+            <Group key={item.title || index} open={item.title ? true : undefined}
+              className={rel.startsWith("/sdks/web-sdk/") && item.title === "JADE" ? "jv-web-sdk-jade-group" : undefined}>
               {item.title && <summary className="jv-liquid-sidebar-label">{item.title}</summary>}
                 <ul>
                   {children.map((child: any) => {

@@ -1,12 +1,13 @@
 // JadeView release hub. A site snapshot is shown while the two official sources refresh.
 import { useLocation, useNavigate } from 'dumi';
-import { ArrowLeft, ArrowLeftRight, ArrowUpRight, ChevronLeft, ChevronRight, Github } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, ArrowUpRight, Check, ChevronLeft, ChevronRight, Copy, Github } from 'lucide-react';
 import { lazy, memo, Suspense, useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
 import { Button, SegmentedControl, Select, Spinner } from '../components/JadeLiquidControls';
 import { GlassButtonGroup, GlassButtonGroupItem } from '../vendor/liquid-glass/glass-button-group';
 import { Glass } from '../components/JadeLiquidSurface';
 import { publishStableRelease, readReleaseSnapshot, type ReleaseRecord as Release } from '../components/release-catalog';
 import { useT } from '../locales/strings';
+import '../../../src/css/hub.css';
 import '../../../src/css/releases.css';
 
 // Markdown（@lobehub/ui）内部静态依赖 katex/shiki，builtins 又是静态注册的，
@@ -21,6 +22,8 @@ const ATOMGIT_RELEASES_URL = 'https://atomgit.com/ituyang/JadeView/releases';
 const ATOMGIT_API_URL = 'https://api.atomgit.com/api/v5/repos/ituyang/JadeView/releases?per_page=100';
 const GITHUB_API_URL = 'https://api.github.com/repos/JadeViewDocs/JadeView/releases?per_page=100';
 const GITHUB_TAG_BASE = 'https://github.com/JadeViewDocs/JadeView/releases/tag';
+const WEB_SDK_RELEASE_URL = 'https://github.com/JadeViewDocs/web_Sdk/releases/latest';
+const WEB_SDK_API_URL = 'https://registry.npmjs.org/jadeview';
 // 上游限流都很紧（AtomGit 2 次/秒、GitHub 未登录 60 次/小时）：两个来源共用一套闸门——
 //   任意两次请求至少间隔 2 秒，各自响应缓存 10 秒，命中缓存不发请求。
 const ATOMGIT_CACHE_KEY = 'jadeview:releases:atomgit';
@@ -47,6 +50,26 @@ type GithubRelease = {
 };
 
 type CacheEntry = { at: number; releases: Release[] };
+type WebSdkRelease = { tag: string; publishedAt?: string };
+let sdkLatest: { at: number; request: Promise<WebSdkRelease | null> } | undefined;
+
+function fetchLatestWebSdk() {
+  if (sdkLatest && Date.now() - sdkLatest.at < 300_000) return sdkLatest.request;
+  const signal = typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(6500) : undefined;
+  const request = fetch(WEB_SDK_API_URL, { headers: { Accept: "application/json" }, signal })
+    .then(async res => {
+      if (!res.ok) return null;
+      // Follow the npm tag, not GitHub releases or the numerically highest version.
+      const metadata = await res.json();
+      const version = metadata?.['dist-tags']?.latest;
+      if (typeof version !== 'string' || !/^\d+\.\d+\.\d+(?:-[\w.-]+)?(?:\+[\w.-]+)?$/.test(version)) return null;
+      const publishedAt = metadata?.time?.[version];
+      return { tag: 'v' + version, publishedAt: typeof publishedAt === 'string' ? publishedAt : undefined };
+    })
+    .catch(() => null);
+  sdkLatest = { at: Date.now(), request };
+  return request;
+}
 
 type DateWords = {
   justNow: string;
@@ -215,8 +238,65 @@ const ghPage = (r: Release) => GITHUB_TAG_BASE + '/' + encodeURIComponent(r.tag_
 const atomPage = (r: Release) => ATOMGIT_RELEASES_URL + '/' + encodeURIComponent(r.tag_name);
 const dateKnown = (r: Release) => Number.isFinite(Date.parse(r.published_at));
 
+function ReleaseDate({ value, t, exact = false }: { value: string; t: DateWords; exact?: boolean }) {
+  const full = new Date(value).toLocaleDateString(t.dateLocale, { dateStyle: 'medium' });
+  return <time dateTime={value} title={full}>{exact ? full : formatDate(value, t)}</time>;
+}
+
 function ReleaseBadge({ pre, children }: { pre?: boolean; children: ReactNode }) {
   return <span className="jv-rel-badge" data-pre={pre || undefined}><i aria-hidden />{children}</span>;
+}
+
+function LatestWebSdkRelease() {
+  const t = useT().releases;
+  const [release, setRelease] = useState<WebSdkRelease | null>(null);
+  const { tag, publishedAt } = release ?? {};
+  const [copyState, setCopyState] = useState<'idle' | 'failed' | number>('idle');
+  const copied = typeof copyState === 'number';
+  useEffect(() => {
+    if (typeof copyState !== 'number') return;
+    const timer = window.setTimeout(() => setCopyState('idle'), Math.max(0, copyState - performance.now()));
+    return () => window.clearTimeout(timer);
+  }, [copyState]);
+  const packageSpec = 'jadeview@' + (tag?.replace(/^v/, '') ?? 'latest');
+  const install = 'npm install ' + packageSpec;
+  const copyInstall = async () => {
+    try {
+      await navigator.clipboard.writeText(install);
+      setCopyState(performance.now() + 5000);
+    } catch {
+      setCopyState('failed');
+    }
+  };
+  useEffect(() => {
+    let live = true;
+    void fetchLatestWebSdk().then(version => { if (live) setRelease(version); });
+    return () => { live = false; };
+  }, []);
+
+  return (
+    <section className="jv-rel-sdk" aria-labelledby="jv-rel-sdk-title">
+      <div className="jv-rel-sdk-title">
+        <h2 id="jv-rel-sdk-title">Web SDK</h2>
+        {tag && <ReleaseBadge>{tag}</ReleaseBadge>}
+        {publishedAt && Number.isFinite(Date.parse(publishedAt)) && <ReleaseDate value={publishedAt} t={t} />}
+        <div className="jv-rel-sdk-install">
+          <code><b>npm</b>{' install '}<span>{packageSpec}</span></code>
+          <button type="button" onClick={copyInstall} title={t.copyInstall} aria-label={t.copyInstall}>
+            {copied ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />}
+          </button>
+          <span className="sr-only" role="status">
+            {copied ? t.installCopied : copyState === 'failed' ? t.installCopyFailed : ''}
+          </span>
+        </div>
+      </div>
+      <Button asChild size="sm">
+        <a href={WEB_SDK_RELEASE_URL} target="_blank" rel="noreferrer">
+          {t.webSdkLatest}<ArrowUpRight size={15} aria-hidden />
+        </a>
+      </Button>
+    </section>
+  );
 }
 
 function Notes({ body, empty, loading }: { body?: string; empty: string; loading: string }) {
@@ -322,8 +402,7 @@ export default memo(function ReleaseNotes() {
   const typeBadge = (r: Release) => <ReleaseBadge pre={r.prerelease}>{r.prerelease ? t.prerelease : t.stable}</ReleaseBadge>;
   const dateText = (r: Release, exact = false) => {
     if (!dateKnown(r)) return null;
-    const full = new Date(r.published_at).toLocaleDateString(t.dateLocale, { dateStyle: 'medium' });
-    return <time dateTime={r.published_at} title={full}>{exact ? full : formatDate(r.published_at, t)}</time>;
+    return <ReleaseDate value={r.published_at} t={t} exact={exact} />;
   };
   const note = (r: Release) => <Notes body={r.body} empty={t.noDetail} loading={t.loading} />;
   const detailLink = (r: Release, children: ReactNode, cls?: string) => (
@@ -428,10 +507,10 @@ export default memo(function ReleaseNotes() {
                       onClick={() => { update({ v: latest.tag_name }, false); window.scrollTo(0, 0); }}>{t.viewNotes}</Button>
                   </div>
                 </div>}
+                <LatestWebSdkRelease />
                 <section className="jv-rel-section"><h2>{t.recent}</h2>
                   <ul className="jv-rel-list">{stable.slice(1, 6).map(row)}{preview && row(preview)}</ul>
                   {!stable.slice(1, 6).length && !preview && <p className="jv-rel-muted">{t.empty}</p>}
-                  <button className="jv-rel-text-link" type="button" onClick={() => setTab('all')}>{t.tabAll} <ArrowUpRight size={16} aria-hidden /></button>
                 </section>
                 <details className="jv-rel-policy">
                   <summary>{t.versionPolicy}</summary>
@@ -520,6 +599,7 @@ export default memo(function ReleaseNotes() {
               </section>}
             </>}
           </>}
+        {!detailTag && tab === "releases" && !loading && !releases.length && <LatestWebSdkRelease />}
       </div>
     </section>
   );

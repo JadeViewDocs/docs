@@ -7,12 +7,13 @@ import { createStyles } from 'antd-style';
 import { Link, useFullSidebarData, useLocation } from 'dumi';
 import { ArrowUpRight, BookOpen, Code2, Download, History, PanelsTopLeft } from 'lucide-react';
 import { AnimatePresence, motion, usePresence, useReducedMotion } from 'motion/react';
-import { memo, useEffect, useId, useRef, useState, type RefObject } from 'react';
+import { memo, useEffect, useId, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 // @ts-ignore 主题 store，深层路径无类型声明
 import { useSiteStore } from 'dumi-theme-lobehub/dist/store/useSiteStore';
 import { useT, useLocaleBase, localeHref } from '../locales/strings';
-import { NavGlass } from './JadeLiquidSurface';
+import { DESKTOP_NAV_GLASS_TINT } from './JadeLiquidSurface';
+import { GlassLayer } from '../vendor/liquid-glass/glass-layer';
 import { GlassPopupAnchor, GlassPopupSurface, useGlassPopup, type GlassPopup } from '../vendor/liquid-glass/glass-popup';
 
 type MenuKey = 'docs' | 'sdk' | 'products';
@@ -59,7 +60,7 @@ const SDK_ICON: Record<string, { type: 'img'; src: string } | { type: 'char'; ch
 // 结构（key/链接）固定；标题与描述走 useT()（见 ../locales/strings）。
 // 扁平列表（不分类）：所有 SDK 平铺一列，无分组标题。
 const SDK_ITEMS: { key: SdkKey; link: string }[] = [
-  { key: 'web', link: '/sdks/web-sdk' },
+  { key: 'web', link: '/sdks/web-sdk/quickstart' },
   { key: 'py', link: '/sdks/python-sdk' },
   { key: 'go', link: '/sdks/golang-sdk' },
   { key: 'ey', link: '/sdks/easy-language-sdk' },
@@ -460,6 +461,7 @@ export default memo(function JadeNavbar({ recentRelease }: { recentRelease?: str
                 key="jade-nav-dropdown"
                 animate={{ left: coords.left, top: coords.top, opacity: 1, pointerEvents: 'auto' }}
                 className={styles.ddPositioner}
+                style={{ '--jv-nav-capsule-fill': DESKTOP_NAV_GLASS_TINT } as CSSProperties}
                 initial={{ left: coords.left, top: coords.top, opacity: 1 }}
                 id={panelId}
                 exit={{ opacity: openingAnchor ? 1 : 0, pointerEvents: 'none', transition: { duration: openingAnchor ? 0 : 0.14 } }}
@@ -479,13 +481,14 @@ export default memo(function JadeNavbar({ recentRelease }: { recentRelease?: str
                   opacity: { duration: 0.14, ease: 'easeOut' },
                 }}
               >
-                <div key={openingId.current} className="jv-lg-nav-panel" ref={panelRef} data-glass-skip=""
+                <div key={openingId.current} className="jv-lg-nav-panel jv-lg-nav-chrome" ref={panelRef} data-glass-skip="" data-glass-host={!openingAnchor ? '' : undefined}
                   data-glass-popup={openingAnchor ? '' : undefined} data-open={openingAnchor ? '' : undefined}
                   data-side={openingAnchor ? 'bottom' : undefined} data-jv-nav-reveal={openingAnchor ? '' : undefined}
+                  data-jv-nav-menu={active}
                 >
                   {openingAnchor
                     ? <NavOpeningGlass reveal={reveal} panel={panelRef} />
-                    : <NavGlass className="jv-lg-nav-panel-face" aria-hidden="true" />}
+                    : <GlassLayer material="clear" tint={DESKTOP_NAV_GLASS_TINT} swell={false} liveBackdrop />}
                   <motion.div layout="size" className="jv-lg-nav-panel-content" data-glass-list={openingAnchor ? '' : undefined}
                     transition={{ layout: { type: 'spring', duration: 0.52, bounce: 0.42 } }}
                   >

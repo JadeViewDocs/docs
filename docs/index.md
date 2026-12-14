@@ -7,8 +7,8 @@ hero:
     - text: 从 v3 开始
       link: /docs/v3api
       type: primary
-    - text: 下载 SDK
-      link: /download
+    - text: 开源示例
+      link: /showcase#playground
     - text: GitHub
       link: https://github.com/JadeViewDocs/JadeView
       github: true

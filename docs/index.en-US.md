@@ -7,8 +7,8 @@ hero:
     - text: Get started with v3
       link: /en-US/docs/v3api
       type: primary
-    - text: Download SDKs
-      link: /en-US/download
+    - text: Open-source example
+      link: /en-US/showcase#playground
     - text: GitHub
       link: https://github.com/JadeViewDocs/JadeView
       github: true

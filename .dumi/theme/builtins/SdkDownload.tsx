@@ -4,14 +4,12 @@
 //   （预检 204、Allow-Credentials: true）；raw 支持 Range 并原样返回二进制，所以列表与文件都能由浏览器直连。
 //   注意必须用 api.atomgit.com 域名，atomgit.com/api/v5 不带任何 Access-Control-* 头，跨域会被拦。
 // 布局：每个 SDK 一整行 —— 左侧字徽 + 标题/名称/平台架构作者，右侧版本下拉 + 下载按钮，下方更新日志/介绍可展开。
-import { Button, Select, Spinner } from '../components/JadeLiquidControls';
-import { Glass } from '../components/JadeLiquidSurface';
-import { theme as antdTheme } from 'antd';
-import { SegmentedControl } from '../components/JadeLiquidControls';
-import { createStyles } from 'antd-style';
-import { Download } from 'lucide-react';
+import { Button, SegmentedControl, Select, Spinner } from '../components/JadeLiquidControls';
+import { ArrowUpRight, Download, X } from 'lucide-react';
 import { lazy, memo, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useT } from '../locales/strings';
+import '../../../src/css/hub.css';
+import '../../../src/css/sdk-download.css';
 
 // Markdown（@lobehub/ui）内部静态依赖 katex/shiki，builtins 又是静态注册的，
 // 会拖进所有页面的首屏 chunk。lazy 化后只在展开 SDK 介绍时加载。
@@ -32,9 +30,6 @@ const TIMEOUT_MS = 8000;
 // 下载不能只卡「总时长」：慢网下 15MB 可能要几分钟，但断流后挂死更糟。
 // 改成停滞超时 —— 只要还有字节到达就续命，连续 STALL 无进展才中断并回退直链。
 const DOWNLOAD_STALL_MS = 90_000;
-const BRAND = '#F97316';
-// 字徽配色（按序轮换；与 SDK 下拉里 易/火 徽章同系）
-const PALETTE = ['#F97316', '#e8533f', '#FBBF24', '#00b8a3', '#f59e0b'];
 
 function fetchWithTimeout(url: string, timeout = TIMEOUT_MS) {
   const controller = new AbortController();
@@ -130,250 +125,15 @@ async function fetchSdkBlob(
   }
 }
 
-const useStyles = createStyles(({ css, token, responsive }) => ({
-  root: css`
-    width: 100%;
-  `,
-  header: css`
-    margin-bottom: 28px;
-  `,
-  title: css`
-    margin: 0 0 8px;
-    font-size: 34px;
-    font-weight: 700;
-    line-height: 1.2;
-    color: ${token.colorText};
-
-    ${responsive.mobile} {
-      font-size: 26px;
-    }
-  `,
-  subtitle: css`
-    margin: 0;
-    font-size: 16px;
-    color: ${token.colorTextSecondary};
-  `,
-  list: css`
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  `,
-  row: css`
-    padding: 18px 20px;
-    border: 1px solid ${token.colorBorderSecondary};
-    border-radius: ${token.borderRadiusLG}px;
-
-    background: ${token.colorBgContainer};
-
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
-
-    &:hover {
-      border-color: ${token.colorBorder};
-      box-shadow: ${token.boxShadowTertiary};
-    }
-  `,
-  main: css`
-    display: flex;
-    gap: 16px;
-    align-items: center;
-
-    ${responsive.mobile} {
-      flex-wrap: wrap;
-    }
-  `,
-  icon: css`
-    flex-shrink: 0;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    width: 46px;
-    height: 46px;
-    border-radius: 12px;
-
-    font-size: 20px;
-    font-weight: 700;
-    line-height: 1;
-    color: #fff;
-  `,
-  info: css`
-    overflow: hidden;
-    flex: 1;
-    min-width: 0;
-  `,
-  titleLine: css`
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  `,
-  name: css`
-    margin: 0;
-    font-size: 16px;
-    font-weight: 600;
-    color: ${token.colorText};
-  `,
-  pkg: css`
-    font-family: ${token.fontFamilyCode};
-    font-size: 12px;
-    color: ${token.colorTextTertiary};
-  `,
-  verBadge: css`
-    flex-shrink: 0;
-
-    padding: 2px 9px;
-    border-radius: 9999px;
-
-    font-family: ${token.fontFamilyCode};
-    font-size: 11px;
-    font-weight: 600;
-    color: ${token.colorText};
-
-    background: ${token.colorFillSecondary};
-  `,
-  meta: css`
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 10px;
-    align-items: center;
-
-    margin-top: 8px;
-
-    font-size: 13px;
-    color: ${token.colorTextSecondary};
-  `,
-  metaText: css`
-    color: ${token.colorTextSecondary};
-  `,
-  actions: css`
-    display: flex;
-    flex-shrink: 0;
-    gap: 10px;
-    align-items: center;
-    --jv-sdk-control-height: 40px;
-
-    ${responsive.mobile} {
-      flex-basis: 100%;
-      margin-top: 4px;
-    }
-  `,
-  select: css`
-    min-width: 96px;
-
-    > button {
-      box-sizing: border-box;
-      height: var(--jv-sdk-control-height);
-      gap: 6px;
-      padding-inline: 14px;
-    }
-  `,
-  downloadBtn: css`
-    cursor: pointer;
-
-    display: inline-flex;
-    gap: 8px;
-    align-items: center;
-    justify-content: center;
-
-    box-sizing: border-box;
-    height: var(--jv-sdk-control-height);
-    padding-inline: 18px;
-    border: none;
-    border-radius: 9999px;
-
-    font-size: 14px;
-    font-weight: 500;
-    color: #fff;
-    white-space: nowrap;
-
-    background: ${BRAND};
-
-    transition: background 0.2s ease, opacity 0.2s ease;
-
-    &:hover {
-      background: #EA680C;
-    }
-
-    &:disabled {
-      cursor: default;
-      opacity: 0.6;
-    }
-
-    ${responsive.mobile} {
-      flex: 1;
-    }
-  `,
-  noFile: css`
-    display: inline-flex;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-
-    height: 36px;
-    padding-inline: 16px;
-    border-radius: 9999px;
-
-    font-size: 13px;
-    color: ${token.colorTextTertiary};
-
-    background: ${token.colorFillQuaternary};
-  `,
-  segWrap: css`
-    margin-top: 14px;
-    padding-top: 14px;
-    border-top: 1px solid ${token.colorBorderSecondary};
-  `,
-  expand: css`
-    margin-top: 12px;
-    padding: 14px 16px;
-    border-radius: ${token.borderRadius}px;
-    background: ${token.colorFillQuaternary};
-  `,
-  clItem: css`
-    & + & {
-      margin-top: 12px;
-      padding-top: 12px;
-      border-top: 1px dashed ${token.colorBorderSecondary};
-    }
-  `,
-  clHead: css`
-    display: flex;
-    gap: 8px;
-    align-items: baseline;
-    margin-bottom: 4px;
-  `,
-  clVer: css`
-    font-family: ${token.fontFamilyCode};
-    font-size: 13px;
-    font-weight: 600;
-    color: ${token.colorText};
-  `,
-  clDate: css`
-    font-size: 12px;
-    color: ${token.colorTextTertiary};
-  `,
-  clBody: css`
-    font-size: 13px;
-    line-height: 1.7;
-    color: ${token.colorTextSecondary};
-    white-space: pre-wrap;
-  `,
-  empty: css`
-    padding: 80px 0;
-    font-size: 16px;
-    color: ${token.colorTextTertiary};
-    text-align: center;
-  `,
-}));
-
-const SdkRow = memo(function SdkRow({ sdk, index }: { sdk: Sdk; index: number }) {
-  const { styles } = useStyles();
+const SdkRow = memo(function SdkRow({ sdk }: { sdk: Sdk }) {
   const t = useT().sdkDownload;
   const info = sdk.info!;
   const [selectedVersion, setSelectedVersion] = useState(info.version);
   const [downloading, setDownloading] = useState(false);
   const [progress, setProgress] = useState<{ loaded: number; total: number } | null>(null);
   const lastTick = useRef(0);
+  const details = useRef<HTMLDialogElement>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   // 「更新日志 / SDK 介绍」用 Segmented 切换显示
   const segOptions = useMemo(
@@ -381,7 +141,7 @@ const SdkRow = memo(function SdkRow({ sdk, index }: { sdk: Sdk; index: number })
         ...(sdk.readme ? [{ label: t.about, value: 'readme' }] : []),
       ...((info.changelog || []).length ? [{ label: t.changelog, value: 'changelog' }] : []),
     ],
-    [info.changelog, sdk.readme],
+    [info.changelog, sdk.readme, t.about, t.changelog],
   );
   const [seg, setSeg] = useState<string | undefined>(segOptions[0]?.value);
 
@@ -448,98 +208,90 @@ const SdkRow = memo(function SdkRow({ sdk, index }: { sdk: Sdk; index: number })
   })();
 
   const badgeChar = (info.title || info.name || '?').trim().charAt(0).toUpperCase();
-  const badgeColor = PALETTE[index % PALETTE.length];
 
   return (
-    <div className={styles.row}>
-      <div className={styles.main}>
-        <span className={styles.icon} style={{ background: badgeColor }}>
-          {badgeChar}
-        </span>
-
-        <div className={styles.info}>
-          <div className={styles.titleLine}>
-            <h3 className={styles.name}>{info.title}</h3>
-            <span className={styles.verBadge}>v{info.version}</span>
+    <article className="jv-sdk-card">
+      <div className="jv-sdk-card-head">
+        <span className="jv-sdk-icon" aria-hidden="true">{badgeChar}</span>
+        <div>
+          <div className="jv-sdk-title-line">
+            <h2>{info.title}</h2>
+            {!canDownload && <span className="jv-sdk-version">v{info.version}</span>}
           </div>
-          <span className={styles.pkg}>{info.name}</span>
-          <div className={styles.meta}>
-            {(info.platform || []).map((p) => (
-              <Glass className="jv-lg-tags" key={p}>
-                {p}
-              </Glass>
-            ))}
-            {(info.chipArch || []).map((a) => (
-              <Glass className="jv-lg-tags" key={a}>
-                {a}
-              </Glass>
-            ))}
-            {info.author && <span className={styles.metaText}>{t.authorPrefix}{info.author}</span>}
-            {info.compatibleVersion && (
-              <span className={styles.metaText}>{t.compatPrefix}{info.compatibleVersion}</span>
-            )}
-          </div>
-        </div>
-
-        <div className={styles.actions}>
-          {canDownload ? (
-            <>
-              <Select aria-label="SDK version"
-                className={styles.select}
-                onValueChange={setSelectedVersion}
-                items={versions.map((v) => ({ label: `v${v}`, value: v }))}
-                value={selectedVersion}
-              />
-              <Button variant="filled" loading={downloading} className={styles.downloadBtn} onClick={handleDownload} type="button">
-                <Download size={16} />
-                {downloading
-                  ? progressLabel
-                    ? `${t.fetching} ${progressLabel}`
-                    : t.fetching
-                  : t.download}
-              </Button>
-            </>
-          ) : (
-            <span className={styles.noFile}>{t.noFile}</span>
-          )}
+          <span className="jv-sdk-package">{info.name}</span>
         </div>
       </div>
 
+      <div className="jv-sdk-meta">
+        {[...new Set([...(info.platform || []), ...(info.chipArch || [])])].map((item) => (
+          <span className="jv-sdk-badge" key={item}>{item}</span>
+        ))}
+        {info.author && <span>{t.authorPrefix}{info.author}</span>}
+        {info.compatibleVersion && <span>{t.compatPrefix}{info.compatibleVersion}</span>}
+      </div>
+
+      <div className="jv-sdk-actions">
+        {canDownload ? (
+          <>
+            <Select aria-label={t.version} className="jv-sdk-select" onValueChange={setSelectedVersion}
+              items={versions.map((v) => ({ label: `v${v}`, value: v }))} value={selectedVersion} />
+            <Button loading={downloading} className="jv-sdk-download" onClick={handleDownload}
+              type="button" icon={<Download size={16} aria-hidden />}>
+              {downloading ? (progressLabel ? `${t.fetching} ${progressLabel}` : t.fetching) : t.download}
+            </Button>
+          </>
+        ) : <span className="jv-sdk-meta">{t.noFile}</span>}
+        {segOptions.length > 0 && (
+          <button type="button" className="jv-sdk-details-link" aria-haspopup="dialog"
+            onClick={() => { details.current?.showModal(); setDetailsOpen(true); }}>
+            {t.details}<ArrowUpRight size={14} aria-hidden />
+          </button>
+        )}
+      </div>
+
       {segOptions.length > 0 && (
-        <div className={styles.segWrap}>
-          <SegmentedControl onValueChange={(v) => setSeg(v as string)} items={segOptions}  value={seg} />
-
-          {seg === 'changelog' && (
-            <div className={styles.expand}>
-              {(info.changelog || []).map((c, i) => (
-                <div className={styles.clItem} key={i}>
-                  <div className={styles.clHead}>
-                    <span className={styles.clVer}>v{c.version}</span>
-                    {c.updateTime && <span className={styles.clDate}>{c.updateTime}</span>}
+        <dialog ref={details} className="jv-sdk-dialog" aria-label={info.title} data-glass-skip=""
+          onClose={() => setDetailsOpen(false)}
+          onClick={(event) => { if (event.target === event.currentTarget) details.current?.close(); }}>
+          <div className="jv-sdk-dialog-inner">
+            <div className="jv-sdk-dialog-head">
+              <h2>{info.title}</h2>
+              <Button type="button" aria-label={t.close} icon={<X size={17} aria-hidden />}
+                onClick={() => details.current?.close()} />
+            </div>
+            {detailsOpen && (
+              <div className="jv-sdk-dialog-body">
+                {segOptions.length > 1 && (
+                  <SegmentedControl onValueChange={(v) => setSeg(v as string)} items={segOptions} value={seg} />
+                )}
+                {seg === 'changelog' && (
+                  <div className="jv-sdk-detail-panel">
+                    {(info.changelog || []).map((c, i) => (
+                      <div className="jv-sdk-log" key={i}>
+                        <div className="jv-sdk-log-head">
+                          <strong>v{c.version}</strong>{c.updateTime && <span>{c.updateTime}</span>}
+                        </div>
+                        {c.content && <p>{c.content}</p>}
+                      </div>
+                    ))}
                   </div>
-                  {c.content && <div className={styles.clBody}>{c.content}</div>}
-                </div>
-              ))}
-            </div>
-          )}
-
-          {seg === 'readme' && sdk.readme && (
-            <div className={styles.expand}>
-              <Suspense>
-                <Markdown fontSize={13}>{sdk.readme}</Markdown>
-              </Suspense>
-            </div>
-          )}
-        </div>
+                )}
+                {seg === 'readme' && sdk.readme && (
+                  <div className="jv-sdk-detail-panel">
+                    <Suspense><Markdown fontSize={14}>{sdk.readme}</Markdown></Suspense>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </dialog>
       )}
-    </div>
+    </article>
   );
 });
 
 export default memo(function SdkDownload() {
-  const { styles } = useStyles();
   const t = useT().sdkDownload;
-  antdTheme.useToken();
   const [sdks, setSdks] = useState<Sdk[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -645,31 +397,24 @@ export default memo(function SdkDownload() {
   const activeSdks = sdks.filter((s) => s.info);
 
   return (
-    <div className={styles.root}>
-      <div className={styles.header}>
-        <h1 className={styles.title}>{t.title}</h1>
-        <p className={styles.subtitle}>
-          {t.subtitle}
-        </p>
-      </div>
+    <section className="jv-sdk-hub" aria-labelledby="jv-sdk-hub-title">
+      <header className="jv-sdk-hero">
+        <div className="jv-sdk-inner">
+          <p className="jv-home-kicker">JADEVIEW / SDK DOWNLOADS</p>
+          <h1 id="jv-sdk-hub-title">{t.title}</h1>
+          <p className="jv-sdk-intro">{t.subtitle}</p>
+        </div>
+      </header>
 
-      {loading ? (
-        <div className={styles.list}>
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div className={styles.row} key={i}>
-              <Spinner className="jv-lg-spinner" aria-label="Loading" />
-            </div>
-          ))}
-        </div>
-      ) : activeSdks.length > 0 ? (
-        <div className={styles.list}>
-          {activeSdks.map((sdk, i) => (
-            <SdkRow index={i} key={sdk.dirName} sdk={sdk} />
-          ))}
-        </div>
-      ) : (
-        <div className={styles.empty}>{t.empty}</div>
-      )}
-    </div>
+      <div className="jv-sdk-inner jv-sdk-main">
+        {loading ? (
+          <div className="jv-sdk-card"><Spinner className="jv-lg-spinner" aria-label={t.loading} /></div>
+        ) : activeSdks.length > 0 ? (
+          <div className="jv-sdk-grid">
+            {activeSdks.map((sdk) => <SdkRow key={sdk.dirName} sdk={sdk} />)}
+          </div>
+        ) : <p className="jv-sdk-empty">{t.empty}</p>}
+      </div>
+    </section>
   );
 });

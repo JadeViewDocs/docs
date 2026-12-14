@@ -44,6 +44,7 @@ import { drawAround, drawDom, glassSnapshotScope } from './dom-snapshot'
 import {
   BUD,
   DESIGN_HEIGHT,
+  MIRROR,
   PULL,
   SPRINGS,
   TEMPO_CSS,
@@ -500,6 +501,58 @@ export function GlassStyles() {
       {GLASS_CSS}
     </style>
   )
+}
+
+type BackdropBounds = Pick<DOMRectReadOnly, 'left' | 'top' | 'right' | 'bottom' | 'height'>
+// All the capsules see the same model frame; read its layout box only once.
+const navSceneBounds = new WeakMap<Event, DOMRect>()
+
+export function watchNavBackdrop(
+  view: GlassView,
+  bounds: () => BackdropBounds | null,
+  invalidateTexture: () => void,
+  wake: () => void,
+  fast?: (now: number) => boolean,
+  mirrorHeight?: () => number,
+) {
+  let lastTexture = -Infinity
+  let lastMirror = -Infinity
+  let wasBehind = false
+  let wasNear = false
+  const onFrame = (event: Event) => {
+    if (!view.visible || !(event.target instanceof HTMLCanvasElement)) return
+    const area = bounds()
+    if (!area) return
+    let scene = navSceneBounds.get(event)
+    if (!scene) {
+      scene = event.target.getBoundingClientRect()
+      navSceneBounds.set(event, scene)
+    }
+    const reach = clamp((mirrorHeight?.() || area.height) * MIRROR.reach, MIRROR.reachMin, MIRROR.reachMax)
+    const overlap = (pad: number) =>
+      scene.right > area.left - pad && scene.left < area.right + pad
+      && scene.bottom > area.top - pad && scene.top < area.bottom + pad
+    const behind = overlap(0)
+    const near = overlap(reach)
+    const now = performance.now()
+    const textureDue = behind !== wasBehind || (behind && (now - lastTexture >= 32 || fast?.(now)))
+    const mirrorDue = near !== wasNear || (near && now - lastMirror >= 64)
+    wasBehind = behind
+    wasNear = near
+    if (!textureDue && !mirrorDue) return
+    if (textureDue) {
+      lastTexture = now
+      invalidateTexture()
+    }
+    if (mirrorDue) {
+      lastMirror = now
+      view.mirrorDirty = true
+    }
+    view.repaint = true
+    wake()
+  }
+  document.addEventListener('jade-nav-backdrop-frame', onFrame)
+  return () => document.removeEventListener('jade-nav-backdrop-frame', onFrame)
 }
 
 export function GlassLayer({
@@ -1240,12 +1293,23 @@ export function GlassLayer({
       dirty()
     })
     io.observe(host)
-    const ro = new ResizeObserver(dirty)
+    const invalidateBackdrop = () => {
+      page.stale = true
+      view.mirrorDirty = view.repaint = true
+    }
+    const onMeasure = () => {
+      if (liveBackdrop) invalidateBackdrop()
+      dirty()
+    }
+    const ro = new ResizeObserver(onMeasure)
     ro.observe(host)
     // The host's owner resized it by hand and says so (see the top of this file).
-    host.addEventListener('glass-measure', dirty)
-    // Content changes (label, selected state) re-check the droplet and colours.
-    const mo = new MutationObserver(dirty)
+    host.addEventListener('glass-measure', onMeasure)
+    // Content changes re-check the droplet and colours; a new page also changes its backdrop.
+    const mo = new MutationObserver((records) => {
+      if (liveBackdrop && records.some((r) => r.attributeName === 'data-jv-glass-route' || r.target === document.documentElement)) invalidateBackdrop()
+      dirty()
+    })
     mo.observe(host, {
       childList: true,
       attributes: true,
@@ -1262,19 +1326,18 @@ export function GlassLayer({
     // elsewhere on the page is nothing to the glass: it draws nothing.
     let lastPinnedPaint = 0
     let pendingPinnedPaint = 0
-    const pinnedNav = host.hasAttribute('data-jv-nav-glass')
+    const pinnedNav = liveBackdrop
     const refreshPinned = () => {
       pendingPinnedPaint = 0
       lastPinnedPaint = performance.now()
-      page.stale = true
-      view.repaint = true
+      invalidateBackdrop()
       engine.wake()
     }
     const onScroll = (e: Event) => {
       const box = e.target instanceof Element ? e.target : null
       // A fixed nav stays put while the visible DOM underneath it changes.
       if (pinnedNav && !box) {
-        const wait = 80 - (performance.now() - lastPinnedPaint)
+        const wait = 32 - (performance.now() - lastPinnedPaint)
         if (!pendingPinnedPaint) {
           if (wait <= 0) refreshPinned()
           else pendingPinnedPaint = window.setTimeout(refreshPinned, wait)
@@ -1291,22 +1354,10 @@ export function GlassLayer({
       view.repaint = true
       engine.wake()
     }
-    // Only subscribed navigation glass follows animated backdrop frames. The cap keeps
-    // the DOM snapshot off the mascot's per-frame path and leaves other glass unchanged.
-    let lastLivePaint = -Infinity
-    const onLiveBackdrop = (event: Event) => {
-      if (!view.visible || host.matches('.jv-lg-nav-lens:not([data-visible])') || !(event.target instanceof HTMLCanvasElement)) return
-      const now = performance.now()
-      if (now - lastLivePaint < 32) return
-      const model = event.target.getBoundingClientRect()
-      const nav = host.getBoundingClientRect()
-      if (model.right <= nav.left || model.left >= nav.right || model.bottom <= nav.top || model.top >= nav.bottom) return
-      lastLivePaint = now
-      page.stale = true
-      view.repaint = true
-      engine.wake()
-    }
-    if (clear && liveBackdrop) document.addEventListener('jade-nav-backdrop-frame', onLiveBackdrop)
+    const stopBackdrop = clear && liveBackdrop
+      ? watchNavBackdrop(view, () => host.matches('.jv-lg-nav-lens:not([data-visible])') ? null : host.getBoundingClientRect(),
+        () => { page.stale = true }, engine.wake)
+      : undefined
     if (clear) addEventListener('scroll', onScroll, { passive: true, capture: true })
     engine.add(view)
 
@@ -1316,11 +1367,11 @@ export function GlassLayer({
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       io.disconnect()
       ro.disconnect()
-      host.removeEventListener('glass-measure', dirty)
+      host.removeEventListener('glass-measure', onMeasure)
       mo.disconnect()
       removeEventListener('scroll', onScroll, { capture: true })
       clearTimeout(pendingPinnedPaint)
-      if (clear && liveBackdrop) document.removeEventListener('jade-nav-backdrop-frame', onLiveBackdrop)
+      stopBackdrop?.()
       target.removeEventListener('pointerdown', onDown)
       target.removeEventListener('pointerup', onUp)
       target.removeEventListener('pointercancel', onUp)

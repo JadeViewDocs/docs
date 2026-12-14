@@ -61,7 +61,7 @@ import { Children, createContext, useEffect, useMemo, useRef, type CSSProperties
 
 import { drawAround, drawDom, glassSnapshotScope } from './dom-snapshot'
 import { GLOW, GLOW_SMALL, GOOEY, HANDED_ON, MENU, MORPH, MORPH_GLOW, MORPH_GLOW_SMALL, QUICK, SPRINGS, TEMPO_CSS, clamp, getGlassEngine, lerp, mixRgb, rgbCss, smooth, stepSpring, surfaceColorOf, tempoOf, type GlassEngine, type GlassTempo, type GlassLens, type GlassView, type Rgb, type Spring } from './engine'
-import { GlassStyles, whenSettled, type GlassOptics } from './glass-layer'
+import { GlassStyles, watchNavBackdrop, whenSettled, type GlassOptics } from './glass-layer'
 
 const DESIGN_HEIGHT = 120
 /** The control is GlassButton's glass: its tint, no frost, its light and shadow. */
@@ -624,7 +624,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
         neck: { x: navX, w: Math.max(navWidth * lerp(0.2, 0.6, clamp(b)), small * a.height * lerp(TUNE.smallNeck, TUNE.smallNeckWide, clamp(b))) },
         fade: { amount: clamp(TUNE.smallEdgeFade) * small, reach: TUNE.smallEdgeReach },
         // One surface from start to finish: the card's glass, melted into the control's at the neck.
-        material: surfaceGlass(),
+        material: host.hasAttribute('data-jv-nav-neck-x') ? undefined : surfaceGlass(),
       }
     }
     // `opening: 'morph'`: the same two glasses, the surface coming out over the control itself. It
@@ -853,7 +853,9 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
   /** `card`: 0 draws the control's glass (the surface melted into it wears its own), 1 the surface alone. */
   const lensFor = (box: Box, s: NonNullable<ReturnType<typeof shape>>, page: Page, repaint: () => void, card = 0): Omit<GlassLens, 'left' | 'top'> => {
     // A swollen control's bevel and shadow swell with it, on both canvases alike.
-    const unit = (s.a.height * s.sc) / DESIGN_HEIGHT
+    const navGlass = host?.hasAttribute('data-jv-nav-neck-x')
+    const press = navGlass ? clamp(swPress.x) : s.t
+    const unit = (s.a.height * (navGlass ? 1 : s.sc)) / DESIGN_HEIGHT
     return {
       width: box.W,
       height: box.H,
@@ -865,21 +867,21 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       radius: 999,
       bodyX: 0,
       blob: s.blob,
-      bevel: DESIGN_HEIGHT * 0.42,
+      bevel: navGlass ? lerp(DESIGN_HEIGHT * 0.42, 62, press) : DESIGN_HEIGHT * 0.42,
       // The engine scales the shadow with `strength`, so both leave together as the card arrives.
-      shadow: 0.12 * lerp(0.55, 1, s.t),
-      shadowSoftness: 34 * lerp(0.6, 1, s.t),
-      shadowOffset: 22 * lerp(0.5, 1, s.t),
-      strength: 1 - card,
+      shadow: 0.12 * lerp(0.55, 1, press),
+      shadowSoftness: 34 * lerp(0.6, 1, press),
+      shadowOffset: 22 * lerp(0.5, 1, press),
+      strength: navGlass ? 1 : 1 - card,
       // (Only the surface is frosted, so its rim's frost can be set for the whole lens.)
-      tune: { bendCurve: lerp(1.6, CARD.bendCurve, card), bendDepth: lerp(1, CARD.bendDepth, card), saturation: lerp(1, CARD.saturation, card), frostEdge: CARD.frostEdge, fresnel: 1 - card },
-      color: card > 0 ? mixRgb(tint, cardTint, card) : tint,
-      border: card > 0 ? (lightTone ? [0, 0, 0] : [1, 1, 1]) : undefined,
-      borderAlpha: card > 0 ? card * (lightTone ? LINE.alpha : LINE.darkAlpha) : undefined,
-      borderWidth: card > 0 ? LINE.width : undefined,
+      tune: navGlass ? undefined : { bendCurve: lerp(1.6, CARD.bendCurve, card), bendDepth: lerp(1, CARD.bendDepth, card), saturation: lerp(1, CARD.saturation, card), frostEdge: CARD.frostEdge, fresnel: 1 - card },
+      color: !navGlass && card > 0 ? mixRgb(tint, cardTint, card) : tint,
+      border: !navGlass && card > 0 ? (lightTone ? [0, 0, 0] : [1, 1, 1]) : undefined,
+      borderAlpha: !navGlass && card > 0 ? card * (lightTone ? LINE.alpha : LINE.darkAlpha) : undefined,
+      borderWidth: !navGlass && card > 0 ? LINE.width : undefined,
       surface,
       edgeClear: 0.2,
-      cursorLight: card < 0.5,
+      cursorLight: navGlass || card < 0.5,
       // The light may spill past the surface's edge, never past the control's.
       glow: s.lit && (s.blob && !s.parted && s.lit.blob ? { ...s.lit, halo: { around: 'blob' as const, amount: s.out * s.lit.spill } } : s.lit),
       refraction: {
@@ -967,14 +969,14 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
           // opening uploads the page once and not on every frame.
           return again || recoloured
         },
-        refract: 44,
+        refract: navGlass ? lerp(44, 37, press) : 44,
         magnify: 0,
-        dispersion: lerp(0.12, 0, card),
+        dispersion: navGlass ? 0.12 : lerp(0.12, 0, card),
         blurCenter: 0.35,
         blurEdge: 2.2,
-        frost: lerp(cover, cardCover, card),
-        blur: CARD.blur * card,
-        blurMix: CARD.frostMix,
+        frost: navGlass ? cover : lerp(cover, cardCover, card),
+        blur: navGlass ? 0 : CARD.blur * card,
+        blurMix: navGlass ? undefined : CARD.frostMix,
       },
       screenX: s.body.cx,
       screenY: s.body.cy,
@@ -989,6 +991,20 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       drawAround(around, snapshot.root, { left: box.L, top: box.T, width: box.W, height: box.H }, reach, {
         skip: (el) => el === host || el === content || snapshot.skip(el),
         onStale: dirty,
+      })
+      // Refraction skips the entire toolbar to avoid drawing glass into itself.
+      // Add only the actual painted mascot to the rim's surroundings.
+      const logo = host?.hasAttribute('data-jv-nav-neck-x')
+        ? host.closest('[data-jv-nav-cohesion]')?.querySelector('[data-jv-nav-logo]')
+        : null
+      if (logo) drawDom(around, logo, {
+        origin: { left: box.L, top: box.T },
+        region: { left: box.L - reach, top: box.T - reach, right: box.L + box.W + reach, bottom: box.T + box.H + reach },
+        onStale: () => {
+          if (triggerView) triggerView.mirrorDirty = true
+          if (panelView) panelView.mirrorDirty = true
+          dirty()
+        },
       })
     },
   })
@@ -1014,9 +1030,13 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     if (!host || !engine) return
     const s = engine.resolveColor(surfaceColorOf(host.parentElement))
     surface = [s[0], s[1], s[2]]
-    let light = 0.2126 * s[0] + 0.7152 * s[1] + 0.0722 * s[2] > 0.5
-    tint = light ? [1, 1, 1] : [0, 0, 0]
-    cover = TINT
+    // The nav anchor replaces a themed glass card. The page underneath may still be painting.
+    const navTint = host.hasAttribute('data-jv-nav-neck-x') ? getComputedStyle(host).getPropertyValue('--jv-nav-glass-tint').trim() : ''
+    const toneColor = navTint ? engine.resolveColor(navTint) : s
+    let light = 0.2126 * toneColor[0] + 0.7152 * toneColor[1] + 0.0722 * toneColor[2] > 0.5
+    tint = navTint ? [toneColor[0], toneColor[1], toneColor[2]] : light ? [1, 1, 1] : [0, 0, 0]
+    const capsuleFill = navTint && parseFloat(getComputedStyle(host).getPropertyValue('--jv-nav-capsule-fill'))
+    cover = typeof capsuleFill === 'number' && Number.isFinite(capsuleFill) ? capsuleFill : TINT
     cardCover = light ? CARD.tint : CARD.darkTint
     cardTint = light ? [1, 1, 1] : CARD.dark
     if ('glassFill' in host.dataset) {
@@ -1271,6 +1291,8 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       visible: false,
       // The light around a choice is the engine's on a growing surface; the others bring their own (see `light`).
       choices: grows,
+      // The nav trigger shares a cohesion plane with its Logo and Search buttons.
+      button: el.hasAttribute('data-jv-nav-neck-x'),
       // Shut, the control is a button, pulled after the pointer that holds it (see stepSwell).
       pull: true,
       grow: 1,
@@ -1314,11 +1336,13 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
         // each half drawn where they meet (this canvas is scaled with its swollen control, so its
         // edge seldom lies on whole pixels), and the page showed through between them as a dark line.
         const o = SEAM_OVERLAP
+        const nav = el.hasAttribute('data-jv-nav-neck-x')
         write(
           canvas,
           'clip-path',
           s.c && panelDrawn && !s.parted
-            ? `inset(${s.seam.top - box.T - o}px ${box.L + box.W - s.seam.right - o}px ${box.T + box.H - s.seam.bottom - o}px ${s.seam.left - box.L - o}px)`
+            ? nav ? `inset(0 0 ${box.T + box.H - s.seam.bottom - o}px 0)`
+              : `inset(${s.seam.top - box.T - o}px ${box.L + box.W - s.seam.right - o}px ${box.T + box.H - s.seam.bottom - o}px ${s.seam.left - box.L - o}px)`
             : '',
         )
         return {
@@ -1430,6 +1454,21 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     const onNavHover = (ev: PointerEvent) => {
       if (ev.pointerType === 'mouse' && ev.target instanceof Element && ev.target.closest('button.jv-lg-nav-target')) byKey = false
     }
+    const stopBackdrop = navBar ? watchNavBackdrop(view, () => el.getBoundingClientRect(), () => { page.stale = true }, e.wake) : undefined
+    const navTheme = navBar && new MutationObserver(() => {
+      page.stale = view.mirrorDirty = true
+      if (panelPage) panelPage.stale = true
+      if (panelView) panelView.mirrorDirty = true
+      dirty()
+    })
+    navTheme?.observe(document.documentElement, { attributes: true, attributeFilter: ['data-prefers-color', 'data-theme'] })
+    navTheme?.observe(el, { attributes: true, attributeFilter: ['data-jv-glass-route'] })
+    const onNavMeasure = () => {
+      page.stale = true
+      view.mirrorDirty = view.repaint = true
+      e.wake()
+    }
+    if (navBar) el.addEventListener('glass-measure', onNavMeasure)
     navBar?.addEventListener('pointerover', onNavHover, { capture: true })
     addEventListener('keydown', onKey, { capture: true })
     addEventListener('pointerdown', onPointer, { capture: true })
@@ -1446,19 +1485,35 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       dirty()
     })
     io.observe(el)
-    const ro = new ResizeObserver(dirty)
+    const ro = new ResizeObserver(() => {
+      if (navBar) onNavMeasure()
+      dirty()
+    })
     ro.observe(el)
     // A scroll changes what lies behind, never the glass: colours and sizes are not read again.
     // (When it is the page that scrolls, the glass and what is behind it go by together.)
     const onScroll = (ev: Event) => {
-      if (!(ev.target instanceof Element)) for (const p of [...pages, panelPage]) if (p) p.scrolled = true
-      if (triggerView) triggerView.repaint = true
-      if (panelView) panelView.repaint = true
+      const viewportScroll = !(ev.target instanceof Element)
+      if (viewportScroll) for (const p of [...pages, panelPage]) if (p) {
+        p.scrolled = true
+        if (navBar) p.stale = true
+      }
+      if (triggerView) {
+        triggerView.repaint = true
+        if (viewportScroll && navBar) triggerView.mirrorDirty = true
+      }
+      if (panelView) {
+        panelView.repaint = true
+        if (viewportScroll && navBar) panelView.mirrorDirty = true
+      }
       e.wake()
     }
     addEventListener('scroll', onScroll, { passive: true, capture: true })
     e.add(view)
     return () => {
+      navTheme?.disconnect()
+      stopBackdrop?.()
+      if (navBar) el.removeEventListener('glass-measure', onNavMeasure)
       navBar?.removeEventListener('pointerover', onNavHover, { capture: true })
       removeEventListener('keydown', onKey, { capture: true })
       removeEventListener('pointerdown', onPointer, { capture: true })
@@ -1502,6 +1557,10 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     content = el
     holdEl = hold
     const page = (panelPage = newPage())
+    const liveNav = el.hasAttribute('data-jv-nav-reveal')
+    let liveArea: DOMRectReadOnly | null = null
+    let liveFastUntil = 0
+    let liveMirrorHeight = 0
     const view: GlassView = {
       canvas,
       ctx,
@@ -1516,20 +1575,32 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
         if (refresh) readColours()
         const s = shape()
         if (!s?.c || (s.t < 0.004 && !isOpen())) {
+          liveArea = null
           panelDrawn = false
           return null
         }
         const { a, c } = s
-        const L = Math.floor(Math.min(a.left, c.left) - PAD)
-        // A morphing surface is carried MORPH.drop px off its place on the way out: its canvas leaves room for that.
+        // During the opening/exit the visible glass need not be at its resting position.
+        if (liveNav && s.blob) {
+          const { x, y, hx, hy } = s.blob
+          liveMirrorHeight = a.height
+          liveArea = new DOMRect(s.body.cx + x - hx, s.body.cy + y - hy, 2 * hx, 2 * hy)
+        }
+        // Once the nav menu detaches, its canvas no longer needs to span the toolbar.
+        // Use resting bounds plus the actual animated blob, with the existing shadow margins.
+        const detached = liveNav && s.parted ? liveArea : null
+        const L = Math.floor(Math.min(detached?.left ?? a.left, c.left) - PAD)
         const carried = morphs ? way * MORPH.drop : 0
-        const T = Math.floor(Math.min(a.top, c.top) - PAD - Math.max(carried, 0))
-        const box = { L, T, W: Math.ceil(Math.max(a.right, c.right) + PAD - L), H: Math.ceil(Math.max(a.bottom, c.bottom) + PAD_BOTTOM + Math.max(-carried, 0) - T) }
+        const T = Math.floor(Math.min(detached?.top ?? a.top, c.top) - PAD - Math.max(carried, 0))
+        const box = { L, T, W: Math.ceil(Math.max(detached?.right ?? a.right, c.right) + PAD - L), H: Math.ceil(Math.max(detached?.bottom ?? a.bottom, c.bottom) + PAD_BOTTOM + Math.max(-carried, 0) - T) }
         // Everything but the trigger's box, which its own canvas draws beneath the label.
         const x0 = s.seam.left - L
         const y0 = s.seam.top - T
         // (A morphing surface lies over the control and draws it too: nothing is cut out.)
-        write(canvas, 'clip-path', s.parted || s.morph ? '' : `path(evenodd,"M0 0H${box.W}V${box.H}H0Z M${x0} ${y0}H${s.seam.right - L}V${s.seam.bottom - T}H${x0}Z")`)
+        // The navigation retains its own hover lens. Only the anchor paints the bar itself;
+        // the popup canvas starts at the bottom seam, so it cannot redraw the capsule above it.
+        const nav = host?.hasAttribute('data-jv-nav-neck-x')
+        write(canvas, 'clip-path', s.parted || s.morph ? '' : nav ? `inset(${s.seam.bottom - T}px 0 0)` : `path(evenodd,"M0 0H${box.W}V${box.H}H0Z M${x0} ${y0}H${s.seam.right - L}V${s.seam.bottom - T}H${x0}Z")`)
         // The surface's drop shadow is CSS, the card's own from the start: it follows the surface
         // as it swells out of the control.
         if (cardShadow && s.blob) {
@@ -1570,7 +1641,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
         // (LIGHT) rather than none of its own: lit on one side of the seam only, the control's box showed as a lighter square.
         const lightOf = !s.parted && !s.morph && triggerView ? triggerView : undefined
         if (s.grow) return { ...lensFor(box, s, page, dirty, s.card), ...single(s, box), reflection: s.parted ? undefined : mirrorOf(box, a.height), lightOf, left: L - c.left - s.edge.left, top: T - c.top - s.edge.top }
-        return { ...lensFor(box, s, page, dirty, s.parted ? 1 : s.morph ? s.card : 0), ...alone, lightOf, left: L - c.left - s.edge.left, top: T - c.top - s.edge.top }
+        return { ...lensFor(box, s, page, dirty, s.parted ? 1 : s.morph ? s.card : 0), ...alone, reflection: nav ? mirrorOf(box, a.height) : undefined, lightOf, left: L - c.left - s.edge.left, top: T - c.top - s.edge.top }
       },
       drawn: () => {
         if (panelDrawn) return
@@ -1582,6 +1653,8 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       },
     }
     panelView = view
+    const stopBackdrop = liveNav ? watchNavBackdrop(view, () => liveArea, () => { page.stale = true }, e.wake,
+      (now) => moving || now < liveFastUntil, () => liveMirrorHeight) : undefined
     // A choice in the list lights the surface where it lands, around the choice alone.
     const chosen = (item: Element | null | undefined): item is Element => !!item && !item.matches("[data-disabled], [aria-disabled='true']")
     const onPick = (ev: PointerEvent) => {
@@ -1603,6 +1676,10 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     // a change of nothing else there is no reason to read colours and sizes again.
     const own = /--glass-(?:items|out|gap|fade|ride-x|ride-y|zoom|clip|soft)\s*:[^;]*;?\s*/g
     const mo = new MutationObserver((records) => {
+      if (liveNav && records.some((r) => r.attributeName === 'data-jv-nav-menu')) {
+        // Keep up with the positioner's 520ms spring even if the glass is already open.
+        liveFastUntil = performance.now() + 560
+      }
       const now = (el.getAttribute('style') ?? '').replace(own, '')
       if (records.every((r) => r.attributeName === 'style')) {
         // Something else in the style moved the surface (its positioner follows the control as
@@ -1617,7 +1694,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       if (isOpen()) view.visible = true
       dirty()
     })
-    mo.observe(el, { attributes: true, attributeOldValue: true, attributeFilter: ['data-open', 'data-closed', 'data-ending-style', 'data-side', 'style'] })
+    mo.observe(el, { attributes: true, attributeOldValue: true, attributeFilter: ['data-open', 'data-closed', 'data-ending-style', 'data-side', 'data-jv-nav-menu', 'style'] })
     const ro = new ResizeObserver(dirty)
     ro.observe(el)
     const io = new IntersectionObserver(([entry]) => {
@@ -1628,6 +1705,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     e.add(view)
     dirty()
     return () => {
+      stopBackdrop?.()
       e.remove(view)
       el.removeEventListener('pointerdown', onPick)
       el.removeEventListener('keydown', onKey)
