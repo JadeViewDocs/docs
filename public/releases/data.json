@@ -1,6 +1,15 @@
 {
-  "updated_at": "2026-12-14T07:20:34.449Z",
+  "updated_at": "2026-12-15T13:39:51.774Z",
   "releases": [
+    {
+      "tag_name": "v3.3.0",
+      "name": "v3.3.0 (Build 26L01)",
+      "published_at": "2026-12-14T11:48:57Z",
+      "prerelease": false,
+      "html_url": "https://github.com/JadeViewDocs/JadeView/releases/tag/v3.3.0",
+      "gitee_url": "https://gitee.com/ilinxuan/JadeView_library/releases/tag/v3.3.0",
+      "body": "<br />\n\n## 【重大变更！】\n\nJadeView 3.3 不再注入旧版全局对象 `window.jade`。\n\n需要从页面调用宿主 API 的项目，请改用 [Web SDK](https://jade.run/sdks/web-sdk/quickstart)。前端菜单需要 Web SDK 1.1.0 或更新版本。\n\n- 前端 API 改由 npm 包 `jadeview` 提供，支持 Vue、React 和纯 JavaScript。SDK 可独立升级，并会提示当前运行时缺少的新 API。\n- 前端可直接获取和控制当前窗口、操作当前 WebView 的导航与缩放、读取运行时信息，以及订阅窗口状态和页面导航变化。宿主无需逐个注册这些命令。\n- 前端 SDK 可直接创建弹出菜单、窗口菜单栏和网页右键菜单。菜单项支持点击回调、应用内图标和 SVG DOM，无需宿主转发菜单命令。\n\n## 新增\n\n- Windows 新增 `set_window_border_color`，可设置自绘窗口边框颜色和不透明度。最低不透明度约为 10%，传 `NULL` 或空字符串恢复默认。\n\n## 性能优化\n\n- Windows 冷启动时并行初始化首个菜单栏的 OpenGL 与 WebView2。开启默认菜单栏的本地页面，加载完成中位时间从约 438 ms 降至 339 ms（约缩短 23%）；默认与自定义菜单栏均适用，菜单外观和下拉动画不变。\n- Windows 发行版 DLL 体积减少约 **27%**。\n- Windows 网页菜单打开性能：实测，页面就绪后首次弹出耗时缩短约 **80%**，连续弹出的耗时中位数缩短约 **60%**。\n- Windows 11 右键菜单入场动画由系统合成器执行，保留滑入效果。实测动画期间窗口尺寸变更从每次约 20 次降为 0 次，减少 **100%**。\n- 缩短 Windows 窗口冷启动等待：同机测试，使用已有浏览器数据时，首屏中位耗时从约 533 ms 降至 437 ms（约缩短 18%）。不更改数据目录；不包含快速重启时等待上一轮浏览器退出的时间。\n\n\n## 菜单窗口改进\n\n- Windows 10（1809 及以后）的主菜单和子菜单弹出窗口使用菜单专用 JadeMica：壁纸上叠加所属窗口的快照，主菜单与子菜单共用一帧，并保留更多底色以显示色块和窗口边缘。抓取不可用时只采壁纸；关闭透明效果或启用高对比度时保留纯色背景。普通窗口的 JadeMica 不变。\n- Windows 10（1903 及以后）的 JadeMica 菜单复用 Win11 菜单的圆角遮罩和描边，减少圆角锯齿。\n- 调整 Windows 菜单的描边颜色，使菜单轮廓在纯白或纯黑背景下更易辨认。描边宽度为 1 DIP，随系统显示缩放调整。增加柔影与描边的重叠，减少复杂背景下圆角处的亮缝。\n- 重新调校 Windows 菜单阴影。主菜单使用单层向下柔影，子菜单按层级增加投影范围，让菜单窗口边框更清晰，与背景对比度更高。\n\n\n## 兼容性\n\n- 签名 JAPK 允许重命名宿主可执行文件，适用于磁盘加载和嵌入单文件的内存加载。已有签名包可直接使用。\n- 页面改用 SDK 的 `invoke()` 通知宿主。移除转发给宿主的 PostMessage 事件，以及 `WebViewSettings.postmessage_allowed_origins`。\n- `WebViewSettings.cors_allowed_origins` 更名为 `ipc_allowed_origins`。字段偏移、类型与来源校验规则不变；使用旧字段名的源码需更新。\n- C ABI 更新为 `0x00030004`。使用 C 头文件或动态绑定的宿主需更新配置结构后再使用 3.3。\n\n## 修复\n\n- Windows 有标题栏的窗口分别渲染标题栏材质和客户区背景。设置窗口背景色不再盖掉标题栏的默认 Mica；仅开启透明时，客户区保持透明。只有显式指定材质并开启透明，材质才会延伸到客户区。\n- Windows 右键菜单及其子菜单的窗口主题跟随所属窗口。\n- 弹出菜单的图标与勾选标记沿同一列对齐。\n- 改善 Windows 自定义圆角窗口的关闭动画，窗口内容平滑淡出，阴影随窗口消失。\n"
+    },
     {
       "tag_name": "v3.2.1",
       "name": "v3.2.1 (Build 26L01)",
