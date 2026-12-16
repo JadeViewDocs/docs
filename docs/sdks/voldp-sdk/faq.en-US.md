@@ -30,7 +30,7 @@ Pass a file path as the `日志路径` argument of `初始化`; the failure reas
 
 ### Which events need manual subscription?
 
-Interceptable and special events: `窗口即将关闭`, `即将导航`, `请求新窗口`, `下载开始`, `菜单事件`, `自定义菜单事件`, `文件拖放`. Subscribe with `Jade.订阅事件 (订阅_视图事件.xxx)` before `初始化`; all ordinary events are auto-subscribed by `初始化`.
+Manually subscribe to `窗口即将关闭`, `即将导航`, `请求新窗口`, `下载开始` and `文件拖放`. `初始化` subscribes to `窗口菜单命令` and `视图菜单命令` automatically.
 
 ### What do interceptable events return?
 
@@ -48,7 +48,7 @@ Not recommended. Event and IPC callbacks can arrive on library worker threads; b
 
 ### The frontend jade.invoke never resolves?
 
-Check in order: ① `置IPC频道回调` was called before `注册IPC通道`; ② the callback method carries `@强制输出 = 真` and the right `@输出名`; ③ the callback returns **non-empty text** for that channel (empty text = no reply, so the frontend waits until timeout); ④ the page was loaded through the protocol service (external origins are gated by `源站白名单`).
+Install the Web SDK (`npm install jadeview`) and import `jade` from `jadeview`. The runtime no longer injects `window.jade`. Set the callback before registering the channel and check its `@输出名`. Return non-empty text to reply. Check the complete page origin in `源站白名单` for external pages.
 
 ### Can a class member variable share a name with an event parameter?
 
@@ -70,7 +70,7 @@ Add the HTML boolean attribute `jade-region-drag` to an element (and `jade-regio
 
 ### 取句柄 returns 0?
 
-For standard windows (`创建窗口`) the library deliberately hides the HWND and always returns 0; only windows from `创建无边框窗口` return a valid handle.
+Pass a Window ID, not a WebView ID. The method returns 0 if the window is not ready or no native handle is available.
 
 ## Dialogs & Scripts
 
@@ -105,6 +105,10 @@ GUI programs have no console. Pass a `日志路径` to `初始化` to write logs
 ### Any encoding requirements for text project files?
 
 Current VolDP versions default `.wsv` / `.vprj` text project files to **UTF-8 without BOM**. The module already handles VolDP text (UTF-16) ⇄ underlying library (UTF-8) conversion internally; business code never needs to care.
+
+### Why does a resource URL expire?
+
+`注册安全资源` defaults to a six-second TTL. Use `4294967295` for a permanent registration and pass the owning WebView ID (`0` is global).
 
 ## Versioning
 

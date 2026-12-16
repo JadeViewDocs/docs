@@ -45,9 +45,18 @@ Load the local frontend and create the main window on app-ready (Mica + title-ov
 方法 JadeView_应用就绪 <接收事件 类型 = 整数>
 参数 来源对象 <类型 = JadeView>
 参数 标记值 <类型 = 整数>
-参数 窗口ID <类型 = 整数>
+参数 来源视图ID <类型 = 整数>
 参数 数据 <类型 = 文本型>
 {
+    变量 就绪结果 <类型 = json_object>
+    就绪结果.创建自文本 (数据)
+    如果真 (就绪结果.取逻辑 ("ok", 假) == 假)
+    {
+        调试输出 (数据)
+        Jade.退出程序 ()
+        返回 (0)
+    }
+
     如果 (来源对象 == Jade)
     {
         变量 窗口选项 <类型 = JadeWindowOptions>
@@ -99,7 +108,7 @@ Apply the first-frame backdrop once the window actually exists:
 ```wsv
 方法 IPC频道消息 <公开 类型 = 文本型 @强制输出 = 真 @输出名 = "ipcChannelMessageCallback">
 参数 通道名 <类型 = 文本型>
-参数 窗口ID <类型 = 整数>
+参数 视图ID <类型 = 整数>
 参数 数据 <类型 = 文本型>
 {
     变量 数据解构 <类型 = json_object>
@@ -112,12 +121,12 @@ Apply the first-frame backdrop once the window actually exists:
     如果 (通道名 == "set-theme")
     {
         // frontend payload: {"mode": "Dark"}
-        Jade.窗口.置主题 (窗口ID, 数据解构.取文本 ("mode", "System"))
+        Jade.窗口.置主题 (Jade.取视图所属窗口 (视图ID), 数据解构.取文本 ("mode", "System"))
         返回 ("theme changed")
     }
     如果 (通道名 == "minimize")
     {
-        Jade.窗口.最小化 (窗口ID)
+        Jade.窗口.最小化 (Jade.取视图所属窗口 (视图ID))
         返回 ("minimized")
     }
     返回 ("unknown channel: " + 通道名)
@@ -195,7 +204,7 @@ Jade.显示打开文件对话框_异步 (主窗口ID, "Open File", "", "",
 
 // message box (OK/Cancel, result {"response":0})
 Jade.显示消息框_异步 (主窗口ID, "Confirm", "Continue?", "",
-        "[\"确定\",\"取消\"]", 0, 1, 提示框类型.询问, 本对象, "dialogBoxCallback")
+        "确定|取消", 0, 1, 提示框类型.询问, 本对象, "dialogBoxCallback")
 ```
 
 ## System Tray: Icon + Menu + Key Dispatch
@@ -295,65 +304,16 @@ Jade.显示消息框_异步 (主窗口ID, "Confirm", "Continue?", "",
 Class member variables must not share a name with event parameters (the member above is `已注册热键ID`, not `热键ID`) — a clash produces a "duplicate name" compile error.
 :::
 
-## Context-Menu Takeover: Native + Custom Items
+## Page Context Menu
+
+Set the template by WebView ID. Items with a `role` run a native action; custom items trigger `视图菜单命令` with `item_id` in the JSON payload. Use `清除网页右键菜单` to restore the default.
 
 ```wsv
-变量 菜单_复制 <类型 = 整数>
-变量 菜单_刷新 <类型 = 整数>
-变量 菜单_关于 <类型 = 整数>
-
-// subscribe in the startup method (before 初始化 is fine too)
-Jade.订阅事件 (订阅_视图事件.菜单事件)
-Jade.订阅事件 (订阅_视图事件.自定义菜单事件)
-```
-
-```wsv
-方法 JadeView_菜单事件回调 <接收事件 类型 = 整数 注释 = "Right-click: create the items, call 置显示, WebView2 shows the native menu.">
-参数 来源对象 <类型 = JadeView>
-参数 标记值 <类型 = 整数>
-参数 窗口ID <类型 = 整数>
-参数 X坐标 <类型 = 整数>
-参数 Y坐标 <类型 = 整数>
-参数 菜单场景 <类型 = 文本型>
-参数 默认菜单项列表 <类型 = 文本型>
-参数 数据 <类型 = 文本型>
+变量 视图ID <类型 = 整数>
+视图ID = Jade.取默认视图 (主窗口ID)
+如果真 (视图ID != 0)
 {
-    如果 (来源对象 == Jade)
-    {
-        // rebuild on every right-click (destroy last round's items first)
-        如果真 (菜单_复制 > 0)
-        {
-            Jade.菜单.销毁 (菜单_复制)
-            Jade.菜单.销毁 (菜单_刷新)
-            Jade.菜单.销毁 (菜单_关于)
-        }
-        菜单_复制 = Jade.菜单.创建 (原生菜单项.复制, 菜单类型.默认菜单项, 0, 0)
-        菜单_刷新 = Jade.菜单.创建 (原生菜单项.刷新, 菜单类型.默认菜单项, 0, 0)
-        菜单_关于 = Jade.菜单.创建 ("About this app", 菜单类型.命令, 0, 1001)
-
-        变量 菜单列表 <类型 = 整数数组类>
-        菜单列表.加入成员 (菜单_复制)
-        菜单列表.加入成员 (菜单_刷新)
-        菜单列表.加入成员 (菜单_关于)
-        Jade.菜单.置显示 (窗口ID, 菜单列表)
-    }
-    返回 (0)
-}
-
-方法 JadeView_自定义菜单事件 <接收事件 类型 = 整数 注释 = "数据 = the item_id passed at creation.">
-参数 来源对象 <类型 = JadeView>
-参数 标记值 <类型 = 整数>
-参数 窗口ID <类型 = 整数>
-参数 数据 <类型 = 文本型>
-{
-    如果 (来源对象 == Jade)
-    {
-        如果真 (数据 == "1001")
-        {
-            Jade.打开关于对话框 (窗口ID)
-        }
-    }
-    返回 (0)
+    Jade.菜单.置网页右键菜单 (视图ID, "[{\"id\":\"copy\",\"role\":\"copy\"},{\"id\":\"about\",\"label\":\"About\",\"kind\":0}]")
 }
 ```
 

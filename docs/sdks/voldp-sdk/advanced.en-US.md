@@ -6,15 +6,19 @@ order: 3
 
 ## Bidirectional IPC
 
+Install the Web SDK (`npm install jadeview`) and import `jade` from `jadeview`. The runtime no longer injects `window.jade`.
+
 ### VolDP → frontend
 
-`发送IPC消息` pushes a payload to a window; the frontend receives it with `jade.on`:
+`发送IPC消息` pushes a payload to the window’s default WebView; the frontend receives it with `jade.on`:
 
 ```wsv
 Jade.发送IPC消息 (主窗口ID, "state-changed", "{\"count\":42}")
 ```
 
 ```js
+import { jade } from "jadeview";
+
 jade.on('state-changed', payload => {
   const data = typeof payload === 'string' ? JSON.parse(payload) : payload;
   console.log(data.count);
@@ -35,6 +39,8 @@ Jade.发送IPC消息 (主窗口ID, "toast", 消息.到文本 ())
 The frontend's `jade.invoke(channel, payload)` returns a Promise; the VolDP callback resolves it by returning non-empty text (empty text = no reply):
 
 ```js
+import { jade } from "jadeview";
+
 const res = await jade.invoke('query-user', { id: 1001 }, { timeout: 8000 });
 ```
 
@@ -62,11 +68,11 @@ IPC callbacks and some event callbacks may arrive on library worker threads. **D
 | JAPK on disk | `置协议服务目录 ("app.japk", 假)` | Bundled assets shipped as a file |
 | JAPK in memory | `应用包.加载字节集 (...)` then `置协议服务目录 ("")` | Encrypted assets, zero frontend files on disk |
 
-All three return an address you pass straight to `创建窗口` — same-origin with the library, no CORS issues for IPC.
+Pass the returned page address to `创建窗口`. Browser resource loading and host IPC have separate origin checks.
 
 ### CORS and IPC risk
 
-Pages loaded from external `http(s)://` origins are gated by `源站白名单` (`JadeViewOptions`) — without a whitelist entry, external origins cannot talk to the host. Pages served through the protocol service are exempt.
+`源站白名单` maps to `ipc_allowed_origins`. Separate full origins (scheme, host, port) with commas or semicolons. List trusted external origins explicitly for frontend native APIs. This is not a global browser CORS switch.
 
 ## JAPK In Depth
 
@@ -95,6 +101,10 @@ Notes:
 - Load failures are also reported through the `应用包加载失败` event
 - JAPKs built with the free edition should load by **path** (`置协议服务目录 ("app.japk")`), not from memory
 - Embedding the `.japk` as a VolDP file resource and using `加载视窗文件资源` hides the frontend entirely inside the exe
+
+### JAPK filesystem mounting
+
+Use `注册文件包` for a disk package or `注册已加载内存包` for a verified in-memory package, then call `挂载包`. Windows requires WinFsp 2.x; check `取挂载能力`. Specify a directory for memory bundles and close file handles before `卸载挂载` and `注销包`.
 
 ## Single Instance & Protocol Launch
 
@@ -160,6 +170,8 @@ Mark page drag regions with HTML boolean attributes (injected by the runtime, no
 ```
 
 Difference from the legacy CSS `-webkit-app-region: drag`: right-click does not open the system title-bar menu.
+
+For a framed window, choose `窗口选项.圆角预设` at creation and use `Jade.窗口.置边框色` to customize the border (empty text restores the default). Rounded title overlay and JadeMica (`jademica`) are also available.
 
 ## Threading Notes
 

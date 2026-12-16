@@ -4,6 +4,8 @@ order: 0
 
 # Introduction
 
+> Targets VolDP wrapper **1.5** / JadeView **v3.3.0** (Build 26L01, ABI `0x00030004`).
+
 The VolDP SDK (JadeView VolDP module) is the Volcano Development Platform (VolDP, PC edition) binding for JadeView 2.x, letting you build Windows desktop applications with VolDP + HTML/CSS/JS. Windows, events, bidirectional IPC, tray, context menus, dialogs, notifications, YAML persistence, JAPK resource packages, and NTP time are all covered, with a built-in nlohmann/json wrapper for parsing IPC payloads.
 
 Method names follow Chinese VolDP conventions (`创建窗口`, `置标题`, `订阅事件`), while event names and IPC channel semantics stay consistent with the JadeView frontend JS API, keeping frontend/backend collaboration friction low.
@@ -70,6 +72,12 @@ Windows only for now. VolDP text project files (`.wsv` / `.vprj`, etc.) default 
 3. Declare a JadeView base-class variable: `变量 Jade <类型 = JadeView>`
 4. Click the **lightning icon** next to the variable to quickly declare the event callback methods you need (`JadeView_应用就绪`, etc.)
 
+### Migrating from 2.x
+
+- Install the Web SDK (`npm install jadeview`) and import `jade` from `jadeview`. The runtime no longer injects `window.jade`.
+- Window and WebView IDs are distinct. Resource registration, incoming IPC sources, and page context templates use WebView IDs.
+- Legacy page messages and handle-based menus were removed. See the JSON menu descriptor [example](./examples).
+
 ## Quick Example
 
 ```wsv
@@ -94,9 +102,18 @@ Windows only for now. VolDP text project files (`.wsv` / `.vprj`, etc.) default 
     方法 JadeView_应用就绪 <接收事件 类型 = 整数>
     参数 来源对象 <类型 = JadeView>
     参数 标记值 <类型 = 整数>
-    参数 窗口ID <类型 = 整数>
+    参数 来源视图ID <类型 = 整数>
     参数 数据 <类型 = 文本型>
     {
+        变量 就绪结果 <类型 = json_object>
+        就绪结果.创建自文本 (数据)
+        如果真 (就绪结果.取逻辑 ("ok", 假) == 假)
+        {
+            调试输出 (数据)
+            Jade.退出程序 ()
+            返回 (0)
+        }
+
         如果 (来源对象 == Jade)
         {
             Jade.创建窗口 ("https://example.com", 0, , )

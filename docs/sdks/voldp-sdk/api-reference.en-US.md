@@ -6,7 +6,7 @@ order: 2
 
 The SDK's entry point is the `JadeView` class (declare `变量 Jade <类型 = JadeView>`). Window operations, system tools, storage, tray, menus, and app packages live on the member objects `Jade.窗口` / `Jade.系统` / `Jade.YAML` / `Jade.托盘` / `Jade.菜单` / `Jade.应用包`.
 
-> Signatures on this page match module wrapper version **1.2** (underlying JadeView **v2.4.0**, Build 26H03). Parameters with defaults may be left empty at the call site (e.g. `创建窗口 (地址, 0, , )`).
+> Targets VolDP wrapper **1.5** / JadeView **v3.3.0** (Build 26L01, ABI `0x00030004`).
 
 ## Core Methods
 
@@ -73,10 +73,13 @@ Creates a standard WebView window (system title bar / frame, style configurable)
     地址,        // 文本型 — initial URL (http(s):// or a protocol-service local address)
     父窗口ID,    // 整数, default 0 — 0 = top-level window
     窗口选项,    // JadeWindowOptions, default empty object
-    视图设置     // JadeViewOptions, default empty object
+    视图设置,    // JadeViewOptions, default 空对象
+    启动画面     // JadeSplashOptions, default 空对象
 )
 // returns window_id (>0 success, 0 failure — e.g. called before 应用就绪)
 ```
+
+`创建空窗口 (父窗口ID, 窗口选项, 启动画面)` does not create a default WebView. Use `添加视图` or `附加视图请求` later. `JadeSplashOptions` accepts an icon path or PNG/ICO bytes, minimum display time, and `0xAARRGGBB` colors.
 
 ### `JadeWindowOptions` fields
 
@@ -101,6 +104,9 @@ Creates a standard WebView window (system title bar / frame, style configurable)
 | `自动保存状态` | 逻辑型 | Remember window position per window_id and restore it |
 | `任务栏隐藏` | 逻辑型 | Skip taskbar / Alt-Tab |
 | `不抢焦点` | 逻辑型 | Never activate on click / show |
+| `背景材质` | 文本型 | `default`, `mica`, `micaAlt`, `jademica`, or `acrylic`. |
+| `圆角预设` | 整数 | Creation radius preset (0–4), see `窗口圆角预设`; ignored for borderless windows. |
+| `标题栏返回按钮` / `标题栏刷新按钮` / `标题栏图标` | 逻辑型 | Initial title-bar components. |
 
 ### `JadeViewOptions` fields
 
@@ -112,22 +118,24 @@ Creates a standard WebView window (system title bar / frame, style configurable)
 | `用户代理` | 文本型 | Custom UA, empty = default |
 | `预加载脚本` | 文本型 | JS injected before page scripts run |
 | `允许全屏` | 逻辑型 | Allow the page fullscreen API |
-| `PostMessage白名单` | 文本型 | postMessage forwarding whitelist (string close to the page origin); pages loaded via the protocol service always pass |
-| `源站白名单` | 文本型 | CORS origin whitelist, comma/semicolon separated, exact match |
+| `源站白名单` | 文本型 | `源站白名单` maps to `ipc_allowed_origins`. Separate full origins (scheme, host, port) with commas or semicolons. List trusted external origins explicitly for frontend native APIs. This is not a global browser CORS switch. |
 | `账号自动填充` / `资料自动填充` | 逻辑型 | Credential autofill / general form autofill |
 | `无痕模式` | 逻辑型 | Incognito |
 | `禁用剪切板` | 逻辑型 | Disable clipboard permissions |
 | `代理地址` | 文本型 | `http://host:port` or `socks5://host:port` |
 | `启动获取焦点` | 逻辑型 | WebView takes focus initially |
-| `配置文件名` | 文本型 | Windows-only: WebView2 Profile name; empty = default Profile (non-empty isolates cookies / storage between windows) |
+| `配置文件名` | 文本型 | WebView2 Profile name; empty uses the runtime default. |
+| `开发者工具` | 整数 | 0 follows debug mode, 1 enables, 2 disables. |
+| `初始缩放比例` | 小数 | Initial page zoom; 0 uses the default. |
+| `背景颜色` | 文本型 | WebView background; empty inherits the window. |
 
 ### `创建无边框窗口`
 
 ```wsv
-整数 创建无边框窗口 (地址, 视图设置)
+整数 创建无边框窗口 (地址, 视图设置, 启动画面, 窗口选项)
 ```
 
-Creates a standalone borderless WebView window — for custom title bars and floating tool windows. Only this kind of window returns a valid HWND from `Jade.窗口.取句柄`.
+Create a borderless window. Use `取默认视图 (窗口ID)` to get its WebView ID for page operations.
 
 ### `置协议服务目录`
 
@@ -142,13 +150,15 @@ Creates a standalone borderless WebView window — for custom title bars and flo
 ### `注册安全资源` / `注销安全资源`
 
 ```wsv
-文本型 注册安全资源 (窗口ID, 本地目录, 过期时长)
-// 窗口ID: 0 = global; 过期时长: seconds, 0 = never expires.
-// returns a jade:// URL on success, empty text on failure
+文本型 注册安全资源 (视图ID, 本地目录, 过期时长)
+// WebView ID 0 = global; TTL 0 = default 6 seconds, 4294967295 = permanent.
+// returns a resource URL on success, empty text on failure
 逻辑型 注销安全资源 (令牌或路径)
 ```
 
 ---
+
+`注册安全资源扩展` selects controlled (0) or native (1) delivery. Native requires permanent TTL and a ready, private WebView with an exclusive named profile. Use `取资源能力`, `取资源投递模式`, and `取资源投递信息` for diagnostics.
 
 ## Window Operations (`Jade.窗口.`)
 
@@ -171,7 +181,7 @@ Creates a standalone borderless WebView window — for custom title bars and flo
 | `置启用 (窗口ID, 启用)` | Disabled windows ignore user input |
 | `刷新 (窗口ID)` | Reload the current page |
 | `取数量 ()` | Number of active windows |
-| `清注册资源 (窗口ID)` | Clear the window's registered resources, returns the count |
+| `清注册资源 (视图ID)` | Clear resources registered to the WebView; returns the count. |
 
 ### State queries
 
@@ -180,7 +190,7 @@ Creates a standalone borderless WebView window — for custom title bars and flo
 | `是否最大化` / `是否最小化` / `是否可见` / `是否聚焦` / `是否全屏 (窗口ID)` | 逻辑型 | Boolean state |
 | `取位置尺寸 (窗口ID)` | 文本型 | Bounds JSON (x / y / width / height) |
 | `取主题 (窗口ID)` | 整数 | Raw underlying theme state code (meaning per the JadeView SDK) |
-| `取句柄 (窗口ID)` | 变整数 | Native HWND; standard windows always return 0, only borderless windows are valid |
+| `取句柄 (窗口ID)` | 变整数 | Windows HWND; returns 0 if not ready or unavailable. |
 
 ### Theme & appearance
 
@@ -189,7 +199,9 @@ Creates a standalone borderless WebView window — for custom title bars and flo
 | `置主题 (窗口ID, 主题)` | `窗口主题.浅色` / `.深色` / `.跟随系统` |
 | `置材质 (窗口ID, 窗口材质)` | Win11 DWM backdrop: `窗口材质.云母` / `.云母亚色` / `.亚克力` / `.无` |
 | `置背景色 (窗口ID, 颜色值)` | Solid background `#RRGGBB(AA)`, no Mica required |
-| `置边框样式 (窗口ID, 边框样式)` | See the `窗口边框样式` constant class |
+| `置标题栏样式 (窗口ID, 样式)` | Switch the title bar without changing whether the window has a frame. `置边框样式` is the compatibility name. |
+| `置边框色 (窗口ID, 颜色值)` | Drawn border color: `#RRGGBB` or `#RRGGBBAA`. Empty text restores default. |
+| `置标题栏样式详细 (...)` | Full title-bar colors and height: -1 keeps it, 0 resets it, positive values are DIP. |
 | `置标题栏覆盖层样式 (窗口ID, 高度, 图标颜色, 悬停背景色)` | Control-button colors in title-overlay mode (height ≤0 keeps the height) |
 | `置窗口层级 (窗口ID, 层级)` | `窗口层级.置顶` / `.普通` / `.置底` / `.贴桌面` (desktop = parasite on the wallpaper layer) |
 | `置内容保护 (窗口ID, 启用)` | Anti-capture (screenshots record black) |
@@ -219,6 +231,14 @@ Creates a standalone borderless WebView window — for custom title bars and flo
 :::warning{title="执行脚本 return value"}
 `执行脚本` returns an **integer request id**, not the JS result. Test success with `> 0`; the actual JS result only arrives in the `脚本执行结果` event, whose JSON `id` matches the return value.
 :::
+
+### WebViews and asynchronous requests
+
+`取默认视图`, `创建独立视图`, and `添加视图` return WebView IDs, unlike the Window ID from `创建窗口`. Creating, adding, and recreating a view accept `JadeViewOptions`.
+
+To track completion, get a request ID from `附加视图请求`, `导航请求`, `刷新视图请求`, `重建视图请求` or `销毁视图请求` (0 means not accepted). `取请求结果` returns `state`, `error_code`, `object_id`, and `message`; states are 1 accepted, 2 waiting, 3 succeeded, 4 failed, 5 cancelled. Call `释放请求` after reading a terminal result.
+
+Snapshots: `取窗口视图列表`, `取窗口状态`, `取视图状态`, `取视图边界`. `取运行库ABI` returns ABI, pointer width, and config struct sizes.
 
 ### Web permission interception
 
@@ -273,12 +293,14 @@ The callback signature is fixed (`@强制输出` + `@输出名` is how VolDP exp
 ```wsv
 方法 IPC频道消息 <公开 类型 = 文本型 @强制输出 = 真 @输出名 = "ipcChannelMessageCallback">
 参数 通道名 <类型 = 文本型>
-参数 窗口ID <类型 = 整数>
+参数 视图ID <类型 = 整数>
 参数 数据 <类型 = 文本型>
 {
     返回 ("")   // empty text = no reply; non-empty = resolves the frontend jade.invoke Promise
 }
 ```
+
+Install the Web SDK (`npm install jadeview`) and import `jade` from `jadeview`. The runtime no longer injects `window.jade`. The callback’s second parameter is the origin WebView ID. Convert it with `取视图所属窗口` before calling window methods. Legacy page-message forwarding was removed.
 
 ### `发送IPC消息`
 
@@ -295,7 +317,7 @@ Events are exposed as "defined events"; the receive method is named `JadeView_<e
 
 | Event | Event params | Intercept | Subscribe | Description |
 |------|----------|:---:|------|------|
-| `应用就绪` | 窗口ID, 数据 | | auto | First entry point after init; create the main window here |
+| `应用就绪` | Source ID (0), payload | | auto | Create windows after JSON `ok: true`. |
 | `第二实例` | 窗口ID, 数据, 命令行参数 | | auto | Relaunch in single-instance mode; argv excludes the exe path |
 | `程序崩溃回调` | 窗口ID, 崩溃代码 | | auto | Crash codes in the `崩溃代码类型` constant class |
 
@@ -326,7 +348,6 @@ Events are exposed as "defined events"; the receive method is named `JadeView_<e
 | `下载开始` | 窗口ID, 数据 | ✔ (return 1 blocks the download) | **manual** |
 | `下载完成` | 窗口ID, 下载地址, 成功, 数据 | | auto |
 | `脚本执行结果` | 窗口ID, 数据 | | auto |
-| `页面消息` | 窗口ID, 来源, 消息 | | auto |
 | `文件拖放` | 窗口ID, 数据 | ✔ (enter/drop phases) | **manual** |
 | `异步调用响应` | 窗口ID, 数据 | | auto |
 
@@ -337,7 +358,8 @@ Events are exposed as "defined events"; the receive method is named `JadeView_<e
 | `托盘交互事件` | 事件类型, 托盘ID | auto (types in the `托盘事件类型` constant class) |
 | `托盘菜单命令事件` | 托盘ID, 键名, 项目ID, 项目类型, 已选中, 风险项目 | auto |
 | `菜单事件回调` | 窗口ID, X坐标, Y坐标, 菜单场景, 默认菜单项列表, 数据 | **manual** (`订阅_视图事件.菜单事件`) |
-| `自定义菜单事件` | 窗口ID, 数据 (item_id string) | **manual** (`订阅_视图事件.自定义菜单事件`) |
+| `窗口菜单命令` | Source ID, JSON with `item_id` | | auto |
+| `视图菜单命令` | Source ID, JSON with `window_id`, `webview_id`, and `item_id` | | auto |
 | `全局热键` | 窗口ID, 热键ID, 修饰键, 虚拟键码 | auto |
 | `通知已显示` / `通知已关闭` / `通知失败` / `通知动作` | 窗口ID, 数据 | auto |
 | `应用包加载成功` / `应用包加载失败` | 窗口ID, 数据 | auto |
@@ -362,6 +384,8 @@ Blocks and returns a UTF-8 JSON string directly (pointer lifetimes handled inter
 - `属性文本`: comma-separated, see the `对话框属性` constant class, e.g. `openFile,multiSelections`
 - `类型名`: see the `提示框类型` constant class (`none` / `info` / `warning` / `error` / `question`)
 - Open dialog returns `{"canceled":false,"filePaths":[...]}`; message box returns `{"response":0}` (0 = OK, 1 = Cancel)
+
+Separate message-box button labels with a pipe, e.g. `OK|Cancel`. The legacy JSON string array remains accepted.
 
 ### Asynchronous API
 
@@ -444,24 +468,11 @@ The menu is a **flat table**; nest by pointing `父键名称` at a parent's `键
 
 ---
 
-## Context Menu (`Jade.菜单.`)
+## Menus (`Jade.菜单.`)
 
-Taking over the WebView context menu: subscribe to `菜单事件` → create items and call `置显示` inside `菜单事件回调` → WebView2 shows the native menu → clicking a custom item fires `自定义菜单事件` (data = item_id). Without a `菜单事件` subscription the WebView2 default menu shows.
+`弹出菜单`, `置应用菜单栏`, `置窗口菜单栏`, and `置网页右键菜单` take JSON descriptor arrays. `清除网页右键菜单` clears the template. Fields: `id`, `parent_id`, `label`, `accelerator`, `kind`, `flags`, and optional `icon_path`, `icon_codepoint`, `icon_data` byte array. Page context menus can bind native actions with `role`. Pass `[]` to clear an application or window menu bar. Methods return booleans; a true popup result means queued.
 
-```wsv
-整数   创建 (显示名称, 菜单类型, 父菜单ID, 菜单ID)
-// 菜单类型: 菜单类型.命令 / .复选框 / .单选 / .分隔线 / .子菜单 / .默认菜单项
-// default items (kind=5): pass an 原生菜单项 constant (e.g. 原生菜单项.复制) as 显示名称 —
-//   WebView2 performs the native action, no 自定义菜单事件 fires
-// 菜单ID: custom id returned via 自定义菜单事件 (ignored for default items)
-// returns menu_id (0 = failure)
-逻辑型 置启用 (菜单ID, 是否启用)
-逻辑型 置选中 (菜单ID, 是否选中)      // checkbox / radio items
-逻辑型 置显示 (窗口ID, 菜单ID数组)    // call inside 菜单事件回调; takes an 整数数组类
-逻辑型 销毁 (菜单ID)                 // destroys the item and its children
-```
-
----
+`kind`: 0 command, 1 submenu, 2 separator, 3 checkbox, 4 radio. Combine `flags`: 1 disabled, 2 checked, 4 dangerous. See the [example](./examples).
 
 ## YAML Config Storage (`Jade.YAML.`)
 
@@ -501,6 +512,10 @@ After loading, call `置协议服务目录 ("")` (empty root) to get a `JADE://<
 > Note: upstream v2.4.0 removed `JadeView_set_public_key`, retiring the public-key injection mechanism; JAPKs must be **signed packages** (platform root-cert chain + v3 signature protocol, strict offline verification on load; obfuscated packages are no longer supported). Error codes -9 / -10 remain for compatibility only.
 
 ---
+
+### Filesystem mounting
+
+`注册文件包` or `注册已加载内存包` returns a package ID; `挂载包` returns a mount ID. Inspect `取挂载能力`, `取挂载状态`, and `取挂载路径` to diagnose mounts. Close files, then call `卸载挂载` and `注销包`. Windows requires WinFsp 2.x, and memory packages require an explicit mount directory.
 
 ## System Tools (`Jade.系统.`)
 
@@ -568,8 +583,8 @@ Every fixed-value parameter has a constant class — no raw strings / numbers:
 | `托盘菜单项类型` | `.普通项` / `.子菜单` / `.分隔线` / `.分组` | Tray menus |
 | `托盘事件类型` | `.鼠标进入` / `.鼠标离开` / `.左键点击` / `.右键点击` / `.双击左键` | `托盘交互事件` event types |
 | `托盘菜单项类型文本` | `.普通项` / `.子菜单` / `.分隔线` / `.分组` | `托盘菜单命令事件` item types |
-| `菜单类型` | `.命令` / `.复选框` / `.单选` / `.分隔线` / `.子菜单` / `.默认菜单项` | Context-menu item kinds |
-| `原生菜单项` | `.后退` / `.前进` / `.刷新` / `.复制` / `.粘贴` / `.全选` / `.检查元素` … | WebView2 native item names (with `菜单类型.默认菜单项`) |
+| `菜单类型` | 0 command / 1 submenu / 2 separator / 3 checkbox / 4 radio | Descriptor kind |
+| `菜单标志` | 1 disabled / 2 checked / 4 dangerous | Descriptor flags |
 | `右键菜单场景` | `.页面` / `.选中文本` / `.图片` / `.视频` / `.音频` | `菜单事件回调` scenes |
 | `热键功能键` | `.Alt` / `.Control` / `.Shift` / `.Win` | Hotkey modifiers (combine with `位或`) |
 | `路径常量` | `.用户主目录` / `.应用数据目录` / `.临时目录` / `.系统桌面` / `.下载目录` / `.应用日志目录` … | `取定义路径` |
