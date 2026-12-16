@@ -1,3 +1,4 @@
+import HomeBlog from './HomeBlog';
 import { Glass } from '../components/JadeLiquidSurface';
 import { Link } from 'dumi';
 import { ArrowRight, ArrowUpRight, Blocks, Cpu, Globe2, LockKeyhole, Terminal, Workflow } from 'lucide-react';
@@ -48,6 +49,8 @@ export default function HomeExtra() {
   };
   return (
     <div className="jv-home-content">
+      <HomeBlog />
+
       <motion.section className="jv-home-section jv-edition" id="jv-capabilities" {...reveal}>
         <div>
           <p className="jv-home-kicker">01 / THE RUNTIME</p>

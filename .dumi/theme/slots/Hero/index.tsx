@@ -49,7 +49,7 @@ export default memo(function Hero() {
         <div className="jv-hero-rail">
           <div><span>01 / RUNTIME</span><span>Rust · WebView</span></div>
           <div><span>02 / PLATFORMS</span><span>Windows · Linux</span></div>
-          <a href="#jv-capabilities">{en ? 'Explore JadeView' : '探索 JadeView'} <ArrowDown size={14} /></a>
+          <a href="#jv-home-blog">{en ? 'Explore JadeView' : '探索 JadeView'} <ArrowDown size={14} /></a>
         </div>
       </div>
     </section>
