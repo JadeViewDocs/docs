@@ -1,0 +1,62 @@
+# The read-only build and the write-capable comment run on separate runners.
+# This reporter reads GitHub metadata only: never check out a PR or download its artifacts.
+name: PR 预构建结果回帖
+
+on:
+  workflow_run:
+    workflows: ["PR 预构建审核"]
+    types: [completed]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  report:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 更新 PR 构建评论
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            if (run.path?.split('@')[0] !== '.github/workflows/pr-prebuild.yml') return;
+            if (!['success', 'failure', 'timed_out'].includes(run.conclusion)) return;
+
+            const headRepo = run.head_repository;
+            const baseRepo = context.payload.repository;
+            if (!headRepo?.owner?.login || !run.head_branch || !run.head_sha || !baseRepo?.id) return;
+            const candidates = await github.paginate(github.rest.pulls.list, {
+              ...context.repo, state: 'open', base: 'main',
+              head: `${headRepo.owner.login}:${run.head_branch}`, per_page: 100,
+            });
+            const matching = candidates.filter(pr => pr.head.sha === run.head_sha
+              && pr.head.repo?.id === headRepo.id && pr.base.repo?.id === baseRepo.id);
+            if (matching.length !== 1) {
+              core.notice('找不到唯一且仍指向此次提交的 PR，跳过回帖。');
+              return;
+            }
+
+            const issue_number = matching[0].number;
+            const marker = '<!-- pr-prebuild-review -->';
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${run.id}`;
+            const ok = run.conclusion === 'success';
+            const body = [
+              marker,
+              ok ? '## ✅ 预构建通过' : '## ❌ 预构建未通过',
+              '',
+              `提交：\`${run.head_sha.slice(0, 7)}\` · [查看构建结果与日志](${runUrl})`,
+              '',
+              '这个检查只构建站点镜像，不推送镜像，也不部署。',
+            ].join('\n');
+
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              ...context.repo, issue_number, per_page: 100,
+            });
+            const existing = comments.find(c => c.user?.login === 'github-actions[bot]' && c.body?.startsWith(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({ ...context.repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ ...context.repo, issue_number, body });
+            }
