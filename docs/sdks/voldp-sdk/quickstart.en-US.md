@@ -59,9 +59,18 @@ For win32 / x64 targets the module picks the matching static library automatical
     方法 JadeView_应用就绪 <接收事件 类型 = 整数 注释 = "First entry point after initialization; create the main window here.">
     参数 来源对象 <类型 = JadeView>
     参数 标记值 <类型 = 整数>
-    参数 窗口ID <类型 = 整数>
+    参数 来源视图ID <类型 = 整数>
     参数 数据 <类型 = 文本型>
     {
+        变量 就绪结果 <类型 = json_object>
+        就绪结果.创建自文本 (数据)
+        如果真 (就绪结果.取逻辑 ("ok", 假) == 假)
+        {
+            调试输出 (数据)
+            Jade.退出程序 ()
+            返回 (0)
+        }
+
         如果 (来源对象 == Jade)
         {
             变量 窗口选项 <类型 = JadeWindowOptions>
@@ -115,9 +124,18 @@ Use the protocol service to map a local directory to a servable URL — safer th
 方法 JadeView_应用就绪 <接收事件 类型 = 整数>
 参数 来源对象 <类型 = JadeView>
 参数 标记值 <类型 = 整数>
-参数 窗口ID <类型 = 整数>
+参数 来源视图ID <类型 = 整数>
 参数 数据 <类型 = 文本型>
 {
+    变量 就绪结果 <类型 = json_object>
+    就绪结果.创建自文本 (数据)
+    如果真 (就绪结果.取逻辑 ("ok", 假) == 假)
+    {
+        调试输出 (数据)
+        Jade.退出程序 ()
+        返回 (0)
+    }
+
     如果 (来源对象 == Jade)
     {
         // hot reload = 真: page refreshes as soon as site files change (great for development)
@@ -142,7 +160,7 @@ The protocol-service site directory must **not** be the same as (or nested with)
 
 ## IPC: Frontend ⇄ VolDP
 
-The frontend sends requests with `jade.invoke(channel, payload)`; VolDP replies via a single **object-method callback**. VolDP pushes with `发送IPC消息`; the frontend receives with `jade.on(event, ...)`.
+Install the Web SDK (`npm install jadeview`) and import `jade` from `jadeview`. The runtime no longer injects `window.jade`. `发送IPC消息` sends to the default WebView; the page listens with `jade.on`.
 
 ```wsv
 // Set the callback once after initialization succeeds, then register channels
@@ -154,7 +172,7 @@ Jade.注册IPC通道 ("set-theme")
 ```wsv
 方法 IPC频道消息 <公开 类型 = 文本型 @强制输出 = 真 @输出名 = "ipcChannelMessageCallback">
 参数 通道名 <类型 = 文本型>
-参数 窗口ID <类型 = 整数>
+参数 视图ID <类型 = 整数>
 参数 数据 <类型 = 文本型>
 {
     如果 (通道名 == "greet")
@@ -166,7 +184,7 @@ Jade.注册IPC通道 ("set-theme")
     }
     如果 (通道名 == "set-theme")
     {
-        Jade.窗口.置主题 (窗口ID, 数据)
+        Jade.窗口.置主题 (Jade.取视图所属窗口 (视图ID), 数据)
         返回 ("ok")
     }
     返回 ("")   // empty text = no reply
@@ -176,6 +194,8 @@ Jade.注册IPC通道 ("set-theme")
 Frontend side:
 
 ```js
+import { jade } from "jadeview";
+
 const reply = await jade.invoke('greet', { name: 'VolDP' });  // "Hello, VolDP"
 jade.on('push-demo', payload => console.log('host push:', payload));
 ```
@@ -204,7 +224,7 @@ jade.on('push-demo', payload => console.log('host push:', payload));
 | System tools | `Jade.系统.` | clipboard / paths / displays / printing / autostart / NTP / file icons … |
 | YAML storage | `Jade.YAML.` | `写` / `读` / `列出键` / `删除` … |
 | System tray | `Jade.托盘.` | `创建` / `置图标` / `添加菜单项` … |
-| Context menu | `Jade.菜单.` | `创建` / `置显示` / `销毁` |
+| Context menu | `Jade.菜单.` | `置网页右键菜单` / `清除网页右键菜单` / `弹出菜单` |
 | JAPK packages | `Jade.应用包.` | `加载字节集` / `加载视窗文件资源` / `是否加载` |
 | JSON | `json_object` / `json_array` / `json_value` | parse & build JSON |
 | Constant classes | — | `窗口主题` / `窗口边框样式` / `订阅_视图事件` / `热键功能键` … |

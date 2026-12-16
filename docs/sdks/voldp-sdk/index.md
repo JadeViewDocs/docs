@@ -4,6 +4,8 @@ order: 0
 
 # 介绍
 
+> 对应火山封装 **1.5** / JadeView **v3.3.0**（Build 26L01，ABI `0x00030004`）。
+
 火山视窗 SDK（JadeView voldp 模块）是 JadeView 2.x 的火山视窗（火山软件开发平台 PC 版）封装模块，用火山视窗 + HTML/CSS/JS 编写 Windows 桌面应用程序。窗口、事件、双向 IPC、托盘、右键菜单、对话框、通知、YAML 持久化、JAPK 资源包、NTP 授时一应俱全，并内置 nlohmann/json 封装用于解析 IPC 数据。
 
 SDK 的中文方法命名贴合火山习惯（`创建窗口`、`置标题`、`订阅事件`），同时事件名、IPC 通道语义与 JadeView 前端 JS API 保持一致，降低前后端协作成本。
@@ -70,6 +72,12 @@ SDK 的中文方法命名贴合火山习惯（`创建窗口`、`置标题`、`�
 3. 声明 JadeView 基类变量：`变量 Jade <类型 = JadeView>`
 4. 点击变量旁的**闪电图标**即可快速声明所需的事件回调方法（`JadeView_应用就绪` 等）
 
+### 从 2.x 迁移
+
+- 安装 Web SDK（`npm install jadeview`），从 `jadeview` 导入 `jade`。运行时不再注入 `window.jade`。
+- Window ID 与 WebView ID 分开；资源注册、IPC 来源和网页右键模板使用 WebView ID。
+- 旧页面消息及句柄式菜单已移除。新版用 JSON 菜单描述符，见 [示例](./examples)。
+
 ## 快速示例
 
 ```wsv
@@ -94,9 +102,18 @@ SDK 的中文方法命名贴合火山习惯（`创建窗口`、`置标题`、`�
     方法 JadeView_应用就绪 <接收事件 类型 = 整数>
     参数 来源对象 <类型 = JadeView>
     参数 标记值 <类型 = 整数>
-    参数 窗口ID <类型 = 整数>
+    参数 来源视图ID <类型 = 整数>
     参数 数据 <类型 = 文本型>
     {
+        变量 就绪结果 <类型 = json_object>
+        就绪结果.创建自文本 (数据)
+        如果真 (就绪结果.取逻辑 ("ok", 假) == 假)
+        {
+            调试输出 (数据)
+            Jade.退出程序 ()
+            返回 (0)
+        }
+
         如果 (来源对象 == Jade)
         {
             Jade.创建窗口 ("https://example.com", 0, , )

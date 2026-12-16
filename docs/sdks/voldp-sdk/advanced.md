@@ -6,15 +6,19 @@ order: 3
 
 ## IPC 双向通信
 
+安装 Web SDK（`npm install jadeview`），从 `jadeview` 导入 `jade`。运行时不再注入 `window.jade`。
+
 ### 火山 → 前端
 
-`发送IPC消息` 把 payload 推给指定窗口，前端用 `jade.on` 接收：
+`发送IPC消息` 把 payload 推给指定窗口的默认 WebView，前端用 `jade.on` 接收：
 
 ```wsv
 Jade.发送IPC消息 (主窗口ID, "state-changed", "{\"count\":42}")
 ```
 
 ```js
+import { jade } from "jadeview";
+
 jade.on('state-changed', payload => {
   const data = typeof payload === 'string' ? JSON.parse(payload) : payload;
   console.log(data.count);
@@ -35,6 +39,8 @@ Jade.发送IPC消息 (主窗口ID, "toast", 消息.到文本 ())
 前端 `jade.invoke(通道, payload)` 返回 Promise；火山侧回调返回非空文本即应答，空文本不回传：
 
 ```js
+import { jade } from "jadeview";
+
 const res = await jade.invoke('query-user', { id: 1001 }, { timeout: 8000 });
 ```
 
@@ -66,7 +72,7 @@ IPC 回调与部分事件回调可能来自库的工作线程。回调里**不�
 
 ### 跨域与 IPC 风险
 
-页面若从外部 `http(s)://` 域加载，`jade.invoke` 受 `源站白名单`（`JadeViewOptions`）约束——不设白名单时外部源无法与宿主通信。协议服务加载的本地页面不受此限制。
+`源站白名单` 对应 `ipc_allowed_origins`，接受以逗号或分号分隔的完整 Origin（协议、主机和端口）。外部页面调用前端原生接口时须明确列出受信任来源；这不是浏览器全局 CORS 开关。
 
 ## JAPK 资源包详解
 
@@ -94,6 +100,10 @@ JAPK 是 JadeView 的前端资源加密 / 签名包格式。内存加载流程�
 - 加载失败详情也会经 `应用包加载失败` 事件回报
 - 免费版打包的 JAPK 应使用「填路径」方式（`置协议服务目录 ("app.japk")`），而非字节集内存加载
 - 把 `.japk` 作为视窗文件资源内嵌后用 `加载视窗文件资源`，可实现**前端资源完全藏进 exe**
+
+### JAPK 文件系统挂载
+
+从磁盘用 `注册文件包`，从已验签内存包用 `注册已加载内存包`，然后调用 `挂载包`。Windows 需要已安装 WinFsp 2.x；用 `取挂载能力` 检查。内存包须明确指定挂载目录；关闭文件句柄后再 `卸载挂载`、`注销包`。
 
 ## 单实例与协议唤起
 
@@ -159,6 +169,8 @@ Mica / Acrylic 材质由 DWM 在窗口层渲染，前提是：
 ```
 
 与旧 CSS `-webkit-app-region: drag` 的区别：右键不弹系统标题栏菜单。
+
+有框窗口可用 `窗口选项.圆角预设` 指定创建期圆角，用 `Jade.窗口.置边框色` 调整自绘描边（空文本恢复默认）。另有 `圆角标题覆盖` 和 `动态云母`（`jademica`）。
 
 ## 多线程注意事项
 
