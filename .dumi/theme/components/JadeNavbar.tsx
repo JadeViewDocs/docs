@@ -44,14 +44,13 @@ function NavOpeningGlass({ reveal, panel }: { reveal: GlassPopup; panel: RefObje
   return <GlassPopupSurface popup={reveal} />;
 }
 
-type SdkKey = 'web' | 'rust' | 'py' | 'go' | 'ey' | 'vol';
+type SdkKey = 'web' | 'py' | 'go' | 'ey' | 'vol';
 const NAV_MENU_WIDTH = 736;
 
 // 图标：能用真实品牌 logo 的用真实 logo（彩色 SVG，存于 public/sdk/，devicon 来源）；
 // 易语言 / 火山无公开 logo，用品牌色「字徽」（比抽象线条统一、清晰）。
 const SDK_ICON: Record<string, { type: 'img'; src: string } | { type: 'char'; char: string }> = {
   web: { type: 'img', src: '/sdklogo/javascript.svg' },
-  rust: { type: 'char', char: 'Rs' },
   py: { type: 'img', src: '/sdklogo/python.svg' },
   go: { type: 'img', src: '/sdklogo/go.svg' }, // 白色 GO logo → Go 品牌深蓝底
   ey: { type: 'char', char: '易' },
@@ -62,7 +61,6 @@ const SDK_ICON: Record<string, { type: 'img'; src: string } | { type: 'char'; ch
 // 扁平列表（不分类）：所有 SDK 平铺一列，无分组标题。
 const SDK_ITEMS: { key: SdkKey; link: string }[] = [
   { key: 'web', link: '/sdks/web-sdk/quickstart' },
-  { key: 'rust', link: '/sdks/rust-sdk' },
   { key: 'py', link: '/sdks/python-sdk' },
   { key: 'go', link: '/sdks/golang-sdk' },
   { key: 'ey', link: '/sdks/easy-language-sdk' },

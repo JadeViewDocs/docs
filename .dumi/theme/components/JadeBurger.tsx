@@ -13,7 +13,7 @@ import { GlassTabs } from '../vendor/liquid-glass/glass-tabs';
 
 const sections = [['docs', BookOpen], ['sdks', Terminal], ['products', Package]] as const;
 const docSections = [['spec', BookOpen], ['v3api', Code2], ['api', History]] as const;
-const sdks = [['web','web-sdk','javascript.svg'], ['rust','rust-sdk','Rs'], ['py','python-sdk','python.svg'], ['go','golang-sdk','go.svg'], ['ey','easy-language-sdk','易'], ['vol','voldp-sdk','火']] as const;
+const sdks = [['web','web-sdk','javascript.svg'], ['py','python-sdk','python.svg'], ['go','golang-sdk','go.svg'], ['ey','easy-language-sdk','易'], ['vol','voldp-sdk','火']] as const;
 type Section = typeof sections[number][0];
 type SidebarPage = { title: string; link: string; frontmatter?: { sidebar_parent?: string; badge?: string } };
 type SidebarGroup = { title?: string; children?: SidebarPage[] };

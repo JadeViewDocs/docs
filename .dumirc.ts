@@ -458,7 +458,6 @@ html[data-prefers-color='light'] .jade-capsule-header a.ant-btn:hover {
           title: 'SDK',
           items: [
             { title: 'Web SDK', url: '/sdks/web-sdk/quickstart' },
-            { title: 'Rust SDK', url: '/sdks/rust-sdk' },
             { title: 'Python SDK', url: '/sdks/python-sdk' },
             { title: '易语言 SDK', url: '/sdks/easy-language-sdk' },
             { title: '火山 SDK', url: '/sdks/voldp-sdk' },
