@@ -2,203 +2,47 @@
 order: 3
 ---
 
-# 高级用法
+# 进阶用法
 
-## IPC 双向通信
+## 双向 IPC：Go 宿主与 Web SDK
 
-### Go → 前端
-
-宿主用 `SendIPCMessage` 推送，前端 `jade.on` 接收：
+Go 宿主在页面加载前注册通道，回调的第一个参数是 **WebView ID**。需要操作窗口时，先调用 `WebViewParentWindow(webviewID)`。以下 Go 片段需导入 `encoding/json`、`log` 和 SDK；JS 片段需安装 `jadeview`。
 
 ```go
-// Go 端
-jadeview.SendIPCMessage(windowID, "update-data", `{"count":42}`)
-```
-
-```javascript
-// 前端 JS
-jade.on("update-data", (data) => {
-    console.log(data.count); // 42
-});
-```
-
-### 前端 → Go
-
-前端 `jade.invoke()`，Go 端 `RegisterIPCHandler` 接收，返回字符串即应答：
-
-```go
-// Go 端
-jadeview.RegisterIPCHandler("get-user", func(windowID uint32, payload string) string {
-    return `{"name":"张三","age":30}` // 返回 JSON 字符串
-})
-```
-
-```javascript
-// 前端 JS
-const user = await jade.invoke("get-user", "some-payload");
-console.log(user.name); // "张三"
-```
-
-:::warning
-**槽位规划**：`On` 与 `RegisterIPCHandler` 共享 64 个槽位，且 IPC handler 注册后无法注销、永久占用。通道多时建议合并为一个「总线」通道，在 payload 里区分子命令。
-:::
-
-## 前端资源加载三方案
-
-生产应用通常不加载在线 URL，而是随程序分发前端资源。三种方式（完整代码见[示例](./examples)）：
-
-| 方案 | 方式 | 适用场景 |
-|------|------|----------|
-| **JAPK 内存加载** | `go:embed` 打包 `.japk`，`LoadFromBytes` 内存加载，再以**空路径**调 `SetProtocolServicePath("", false)` 切内存模式 | 加密/混淆分发（推荐） |
-| **协议服务挂目录** | `SetProtocolServicePath("web目录", true)`，hotReload 改文件即时刷新 | 开发调试 |
-| **进程内回环 HTTP** | `net/http` 监听 127.0.0.1 随机端口直出 `embed.FS` | 单文件分发（不想用 JAPK 时） |
-
-三种方式返回/构造的 URL 都直接传给 `CreateWindow` 导航。
-
-### 跨域与 IPC 风险
-
-用**在线或本地 http(s) URL**（如回环 HTTP、任意线上页面）加载页面时，页面源与库不同源，IPC 通讯（`jade.invoke` / postMessage）可能被跨域限制拦截。`WebViewSettings.CORSWhitelist` / `PostMessageWhitelist` 可设白名单，但库**没有接口能查到它注册的临时域**，无法精确加白。
-
-规避方式：
-
-- **优先选 jade:// 同源方案**（协议服务 / JAPK）；
-- 必须用 http(s) 时，`PostMessageWhitelist: "*"` 兜底。
-
-## JAPK 资源包详解
-
-JAPK 是 JadeView 的前端资源打包格式。**v2.4.0 起仅支持签名包**（严格离线验签）：打包时签名，加载时自动校验签名及 app_name / app_signature（须与 `Init` 一致）；旧版的混淆包（JPKBIN02）与 `SetPublicKey` 公钥注入已随上游废弃移除。
-
-内存加载完整流程：
-
-```go
-//go:embed app.japk
-var appJAPK []byte
-
-jadeview.On(jadeview.EventJapkLoadFailed, func(windowID uint32, data string) string {
-    fmt.Println("[JAPK] 加载失败:", data) // 错误详情经此事件回报
-    return ""
-})
-
-// app-ready 回调中：
-if rc := jadeview.LoadFromBytes(appJAPK); rc != 0 {
-    fmt.Println("LoadFromBytes 失败:", rc) // 0=成功，负数=错误码
-    jadeview.Exit()
-    return ""
-}
-// 空路径 = 服务 LoadFromBytes 加载的内存资源包（传目录路径反而会走文件系统模式）
-url, ok := jadeview.SetProtocolServicePath("", false)
-if !ok {
-    jadeview.Exit()
-    return ""
-}
-// url 形如 JADE://com.example.myapp —— app_signature 就是主机名，直接建窗
-jadeview.CreateWindow(url, 0, &opts, &settings)
-```
-
-:::info
-`Init` 的 `appSignature` 建议用反域名格式（如 `com.example.myapp`），它会成为 `JADE://` URL 的主机名。
-:::
-
-## 平台自适应（PreloadJS 注入环境）
-
-用 `PreloadJS` 在页面脚本运行前注入环境信息，前端同步读取做适配（如 Windows 11 才启用材质）：
-
-```go
-win11 := jadeview.IsWindows11()
-
-settings := jadeview.DefaultWebViewSettings()
-settings.PreloadJS = fmt.Sprintf(
-    "window.__JV_ENV={arch:%q,win11:%v};",
-    runtime.GOARCH, win11)
-
-opts := jadeview.DefaultWindowOptions()
-opts.FrameStyle = jadeview.FrameStyle.TitleOverlay // 库内置右上角控制按钮
-if win11 {
-    opts.Transparent = true // 材质需要透明底
-} else {
-    opts.BackgroundColor = "#F3F3F3FF"
-}
-
-winID := jadeview.CreateWindow(url, 0, &opts, &settings)
-if win11 {
-    jadeview.SetBackdrop(winID, jadeview.Backdrop.Mica)
+if !jadeview.RegisterIPCHandler("echo", func(webviewID uint32, data string) string {
+    // data is JSON supplied by the front end. Validate it before sensitive operations.
+    var msg struct{ Text string }
+    if err := json.Unmarshal([]byte(data), &msg); err != nil {
+        return `{"ok":false}`
+    }
+    result, _ := json.Marshal(map[string]any{"ok": true, "text": msg.Text})
+    return string(result)
+}) {
+    log.Fatal("IPC registration rejected")
 }
 ```
 
-```javascript
-// 前端同步读取（页面脚本运行前已注入）
-const ENV = Object.assign({ win11: true }, window.__JV_ENV);
-if (!ENV.win11) {
-    // 禁用材质选项，退回纯色
-}
+```js
+import { jade } from "jadeview";
+
+const reply = await jade.invoke("echo", { text: "Hello" });
+console.log(reply);
+const unsubscribe = jade.on("status", value => console.log(value));
+// Call unsubscribe() when the component or view no longer needs updates.
 ```
 
-## 全局热键
+从 Go 推送使用 `SendIPCMessage(webviewID, "status", payloadJSON)`。选择允许的视图和输入参数，不要把整个本机接口不加检查地暴露给外部页面。`WebViewSettings.IPCAllowedOrigins` 用来明确列出外部来源，例如 `http://127.0.0.1:5173`；它不是浏览器 CORS 的总开关。来源只写协议、主机和可选端口，不含路径。不要依赖 `*` 放行前端原生接口。
 
-```go
-// 注册（modifiers/vk 为 Win32 风格数值：MOD_CONTROL=0x2, MOD_ALT=0x1 等）
-hotkeyID := jadeview.RegisterGlobalHotkey(0x2|0x1, 'K') // Ctrl+Alt+K
+## 事件、线程与异步请求
 
-jadeview.On(jadeview.EventGlobalHotkey, func(windowID uint32, data string) string {
-    fmt.Println("热键触发:", data) // data 含 hotkey_id
-    jadeview.SetFocus(mainWinID)
-    return ""
-})
+命名事件使用 `On` / `Off`，结构化事件使用 `OnAppEvent`、`OnWindowEvent`、`OnWebViewEvent`。`TypedEvent` 是 Go 管理的快照；需要独立数据时调用 `Clone`。`UnsubscribeEvent` 返回注销请求，查询完成后用 `ReleaseRequest` 释放；不要在回调内同步等待自身注销。需要原生错误详情时，在同一个锁定的 OS 线程上执行失败调用和 `LastError`。
 
-// 注销
-jadeview.UnregisterGlobalHotkey(hotkeyID)
-```
+## 本地页面、JAPK 与资源
 
-## YAML 配置持久化
+- 直接加载本地网页目录：在应用就绪后调用 `SetProtocolServicePath("./web", true)`，用返回地址建窗；热重载只用于开发。协议目录不要包含或嵌套在应用数据目录中。
+- 加载签名 JAPK：先检查 `LoadFromBytes(data)` 的返回码，再用 `SetProtocolServicePath("", false)` 提供已加载内容。文件需要通过原生签名验证。系统挂载是另一套流程：`RegisterJAPK` 或 `RegisterLoadedJAPK` → `MountJAPK` → `UnmountJAPK` → `UnregisterJAPK`。先查询 `GetJAPKMountCapabilities`；Windows 使用 WinFsp，Linux 使用 FUSE3。
+- 给单个视图发放文件访问 URL：用 `RegisterResourceEx`，按需查询 `GetResourceCapabilities` 和 `GetResourceDeliveryInfo`；不再使用时调用 `UnregisterResource`。原生交付模式仅在支持的 Windows 环境可用。
 
-存于 `Init` 的数据目录，须在 `app-ready` 之后调用：
+## 运行库分发
 
-```go
-jadeview.YAMLSet("settings.yaml", "ui.theme", "dark")
-jadeview.YAMLSet("settings.yaml", "ui.langs", `["zh-CN","en"]`) // JSON 自动解析
-
-theme, ok := jadeview.YAMLGet("settings.yaml", "ui.theme") // `"dark"`（JSON 字符串）
-all, _ := jadeview.YAMLGetAll("settings.yaml")             // 整个文件转 JSON
-```
-
-## 窗口材质（Windows 11）
-
-```go
-opts := jadeview.DefaultWindowOptions()
-opts.Transparent = true // 必须启用透明，且页面背景也要透明
-
-winID := jadeview.CreateWindow(url, 0, &opts, nil)
-
-if jadeview.IsWindows11() {
-    jadeview.SetBackdrop(winID, jadeview.Backdrop.Mica)    // 云母（推荐）
-    // jadeview.SetBackdrop(winID, jadeview.Backdrop.MicaAlt) // 云母变体
-    // jadeview.SetBackdrop(winID, jadeview.Backdrop.Acrylic) // 亚克力毛玻璃
-} else {
-    jadeview.SetBackgroundColor(winID, "#F3F3F3FF") // 非 Win11 退回纯色
-}
-```
-
-## 应用打包与分发
-
-### 单 exe 自包含
-
-DLL 已 `go:embed` 内置，**无需任何打包工具**：
-
-```powershell
-go build -ldflags "-H windowsgui" -o myapp.exe .
-```
-
-- 首次运行 DLL 自动释放到 `%TEMP%\jadeview\` 内容寻址目录（按 sha256 校验，多版本并存安全）；
-- exe 同目录若放 `JadeView.dll` 则优先使用；
-- 交叉编译 386 / arm64 只需换 `GOARCH`，任何机器都能构建；
-- 个别杀软对「释放 DLL 并加载」有启发式告警，属正常，可引导用户加白。若 DLL 加载被拦截，首次 API 调用会 panic——在启动早期调 `Preload()` 探测并优雅提示：
-
-```go
-if err := jadeview.Preload(); err != nil {
-    // 弹系统提示 / 写日志后退出，避免后续 panic
-}
-```
-
-### 无边框窗口拖动区
-
-无边框 / 无标题栏窗口用 HTML 布尔属性 `jade-region-drag` 标记拖动区、`jade-region-no-drag` 排除内部交互元素（运行时自动注入，无需引入脚本）。
+Windows EXE 内嵌目标架构 DLL；仍需要系统 WebView2 Runtime。Linux 可从 EXE 同目录加载 SO，也可用 `JADEVIEW_LIBRARY` 明确指定；两者都没有时由系统动态加载器查找。不要混用旧版库与新 ABI。

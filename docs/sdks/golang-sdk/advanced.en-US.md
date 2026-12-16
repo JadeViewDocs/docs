@@ -4,202 +4,45 @@ order: 3
 
 # Advanced Usage
 
-## Bidirectional IPC
+## Two-way IPC with Go and the Web SDK
 
-### Go → Frontend
-
-The host pushes with `SendIPCMessage`; the frontend receives with `jade.on`:
+Register the channel before loading the page. The first callback argument is a **WebView ID**. Use `WebViewParentWindow(webviewID)` before calling a window API. The Go fragment uses `encoding/json`, `log`, and the SDK; the JavaScript needs the `jadeview` npm package.
 
 ```go
-// Go side
-jadeview.SendIPCMessage(windowID, "update-data", `{"count":42}`)
-```
-
-```javascript
-// Frontend JS
-jade.on("update-data", (data) => {
-    console.log(data.count); // 42
-});
-```
-
-### Frontend → Go
-
-The frontend calls `jade.invoke()`; Go receives via `RegisterIPCHandler`, and the returned string is the reply:
-
-```go
-// Go side
-jadeview.RegisterIPCHandler("get-user", func(windowID uint32, payload string) string {
-    return `{"name":"Alice","age":30}` // return a JSON string
-})
-```
-
-```javascript
-// Frontend JS
-const user = await jade.invoke("get-user", "some-payload");
-console.log(user.name); // "Alice"
-```
-
-:::warning
-**Slot planning**: `On` and `RegisterIPCHandler` share 64 slots, and IPC handlers cannot be unregistered — they occupy a slot permanently. With many channels, merge them into a single "bus" channel and dispatch sub-commands inside the payload.
-:::
-
-## Three Ways to Ship Frontend Assets
-
-Production apps usually don't load online URLs — they ship the frontend with the program. Three approaches (full code in [Examples](./examples)):
-
-| Approach | How | When |
-|------|------|----------|
-| **In-memory JAPK** | Bundle a `.japk` via `go:embed`, load it with `LoadFromBytes`, then call `SetProtocolServicePath("", false)` with an **empty path** to switch to memory mode | Encrypted/obfuscated distribution (recommended) |
-| **Protocol service on a directory** | `SetProtocolServicePath("webdir", true)`; hotReload refreshes on file changes | Development |
-| **In-process loopback HTTP** | `net/http` on 127.0.0.1 with a random port, serving `embed.FS` | Single-file distribution (when you don't want JAPK) |
-
-All three produce a URL you can hand straight to `CreateWindow`.
-
-### Cross-origin and IPC Risks
-
-When the page is loaded from an **online or local http(s) URL** (loopback HTTP, any hosted page), it is not same-origin with the library, so IPC (`jade.invoke` / postMessage) may be blocked by cross-origin restrictions. `WebViewSettings.CORSWhitelist` / `PostMessageWhitelist` can whitelist origins, but the library **exposes no API to query the temporary domain it registers**, so you can't whitelist precisely.
-
-Mitigations:
-
-- **Prefer the jade:// same-origin approaches** (protocol service / JAPK);
-- If you must use http(s), fall back to `PostMessageWhitelist: "*"`.
-
-## JAPK Packages in Depth
-
-JAPK is JadeView's frontend bundling format. **As of v2.4.0 only signed packages are supported** (strict offline signature verification): packages are signed at build time and the signature plus app_name / app_signature are validated on load (they must match `Init`); the legacy obfuscated packages (JPKBIN02) and the `SetPublicKey` injection mechanism were removed upstream.
-
-Complete in-memory loading flow:
-
-```go
-//go:embed app.japk
-var appJAPK []byte
-
-jadeview.On(jadeview.EventJapkLoadFailed, func(windowID uint32, data string) string {
-    fmt.Println("[JAPK] load failed:", data) // error details arrive via this event
-    return ""
-})
-
-// inside the app-ready callback:
-if rc := jadeview.LoadFromBytes(appJAPK); rc != 0 {
-    fmt.Println("LoadFromBytes failed:", rc) // 0=success, negative=error code
-    jadeview.Exit()
-    return ""
-}
-// Empty path = serve the in-memory package loaded by LoadFromBytes
-// (a directory path would switch to filesystem mode instead)
-url, ok := jadeview.SetProtocolServicePath("", false)
-if !ok {
-    jadeview.Exit()
-    return ""
-}
-// url looks like JADE://com.example.myapp — app_signature is the host; navigate directly
-jadeview.CreateWindow(url, 0, &opts, &settings)
-```
-
-:::info
-Use a reverse-domain `appSignature` in `Init` (e.g. `com.example.myapp`) — it becomes the `JADE://` URL host.
-:::
-
-## Platform Adaptation (injecting env via PreloadJS)
-
-Use `PreloadJS` to inject environment info before page scripts run, so the frontend can adapt synchronously (e.g. enable backdrops only on Windows 11):
-
-```go
-win11 := jadeview.IsWindows11()
-
-settings := jadeview.DefaultWebViewSettings()
-settings.PreloadJS = fmt.Sprintf(
-    "window.__JV_ENV={arch:%q,win11:%v};",
-    runtime.GOARCH, win11)
-
-opts := jadeview.DefaultWindowOptions()
-opts.FrameStyle = jadeview.FrameStyle.TitleOverlay // built-in window controls, top-right
-if win11 {
-    opts.Transparent = true // backdrops need a transparent base
-} else {
-    opts.BackgroundColor = "#F3F3F3FF"
-}
-
-winID := jadeview.CreateWindow(url, 0, &opts, &settings)
-if win11 {
-    jadeview.SetBackdrop(winID, jadeview.Backdrop.Mica)
+if !jadeview.RegisterIPCHandler("echo", func(webviewID uint32, data string) string {
+    // data is JSON supplied by the front end. Validate it before sensitive operations.
+    var msg struct{ Text string }
+    if err := json.Unmarshal([]byte(data), &msg); err != nil {
+        return `{"ok":false}`
+    }
+    result, _ := json.Marshal(map[string]any{"ok": true, "text": msg.Text})
+    return string(result)
+}) {
+    log.Fatal("IPC registration rejected")
 }
 ```
 
-```javascript
-// Frontend reads synchronously (injected before page scripts run)
-const ENV = Object.assign({ win11: true }, window.__JV_ENV);
-if (!ENV.win11) {
-    // disable backdrop options, fall back to solid colors
-}
+```js
+import { jade } from "jadeview";
+
+const reply = await jade.invoke("echo", { text: "Hello" });
+console.log(reply);
+const unsubscribe = jade.on("status", value => console.log(value));
+// Call unsubscribe() when the component or view no longer needs updates.
 ```
 
-## Global Hotkeys
+To push from Go, call `SendIPCMessage(webviewID, "status", payloadJSON)`. Validate the input and check the calling view before allowing sensitive operations. Use `WebViewSettings.IPCAllowedOrigins` to explicitly list external origins, such as `http://127.0.0.1:5173`. This is not a blanket browser CORS setting. An origin has a scheme, host, and optional port, but no path. Do not rely on `*` for frontend native APIs.
 
-```go
-// Register (modifiers/vk are Win32-style values: MOD_CONTROL=0x2, MOD_ALT=0x1, etc.)
-hotkeyID := jadeview.RegisterGlobalHotkey(0x2|0x1, 'K') // Ctrl+Alt+K
+## Events, threads, and asynchronous requests
 
-jadeview.On(jadeview.EventGlobalHotkey, func(windowID uint32, data string) string {
-    fmt.Println("hotkey fired:", data) // data contains the hotkey_id
-    jadeview.SetFocus(mainWinID)
-    return ""
-})
+Use `On` / `Off` for named events, or `OnAppEvent`, `OnWindowEvent`, and `OnWebViewEvent` for structured events. `TypedEvent` is a Go-owned snapshot; use `Clone` for an independent copy. `UnsubscribeEvent` returns a request; once it completes, release it with `ReleaseRequest`. Do not wait synchronously for a callback to finish unsubscribing itself. To read native error details, perform the failed call and `LastError` on the same locked OS thread.
 
-// Unregister
-jadeview.UnregisterGlobalHotkey(hotkeyID)
-```
+## Local pages, JAPK, and resources
 
-## YAML Config Persistence
+- For a local website directory, call `SetProtocolServicePath("./web", true)` after app readiness and open the returned URL. Use hot reload for development only. Keep website and application data directories separate.
+- For a signed JAPK, check the `LoadFromBytes(data)` status, then call `SetProtocolServicePath("", false)` to serve the loaded content. The package must pass native signature verification. A system mount uses `RegisterJAPK` or `RegisterLoadedJAPK` → `MountJAPK` → `UnmountJAPK` → `UnregisterJAPK`. Check `GetJAPKMountCapabilities` first. Windows requires WinFsp; Linux requires FUSE3.
+- To grant a view a file access URL, use `RegisterResourceEx`; inspect `GetResourceCapabilities` and `GetResourceDeliveryInfo` as needed. Call `UnregisterResource` when finished. Native delivery is only available on supported Windows environments.
 
-Stored in the `Init` data directory; call only **after** `app-ready`:
+## Runtime distribution
 
-```go
-jadeview.YAMLSet("settings.yaml", "ui.theme", "dark")
-jadeview.YAMLSet("settings.yaml", "ui.langs", `["zh-CN","en"]`) // JSON is auto-parsed
-
-theme, ok := jadeview.YAMLGet("settings.yaml", "ui.theme") // `"dark"` (a JSON string)
-all, _ := jadeview.YAMLGetAll("settings.yaml")             // whole file as JSON
-```
-
-## Window Backdrops (Windows 11)
-
-```go
-opts := jadeview.DefaultWindowOptions()
-opts.Transparent = true // transparency is required, and the page background must be transparent too
-
-winID := jadeview.CreateWindow(url, 0, &opts, nil)
-
-if jadeview.IsWindows11() {
-    jadeview.SetBackdrop(winID, jadeview.Backdrop.Mica)    // Mica (recommended)
-    // jadeview.SetBackdrop(winID, jadeview.Backdrop.MicaAlt) // Mica alt
-    // jadeview.SetBackdrop(winID, jadeview.Backdrop.Acrylic) // Acrylic
-} else {
-    jadeview.SetBackgroundColor(winID, "#F3F3F3FF") // solid-color fallback off Win11
-}
-```
-
-## Packaging & Distribution
-
-### Single self-contained exe
-
-The DLL is embedded via `go:embed` — **no packaging tool needed**:
-
-```powershell
-go build -ldflags "-H windowsgui" -o myapp.exe .
-```
-
-- On first run the DLL is extracted to a content-addressed directory under `%TEMP%\jadeview\` (sha256-verified; multiple versions coexist safely);
-- A `JadeView.dll` next to the exe takes priority;
-- Cross-compiling for 386 / arm64 only needs a different `GOARCH` — any machine can build;
-- Some antivirus products flag the "extract-and-load a DLL" pattern heuristically; that's expected — guide users to whitelist. If DLL loading is blocked, the first API call panics — call `Preload()` early at startup to probe and fail gracefully:
-
-```go
-if err := jadeview.Preload(); err != nil {
-    // show a system prompt / write a log, then exit — avoid the later panic
-}
-```
-
-### Drag Regions in Borderless Windows
-
-In borderless / no-titlebar windows, mark drag regions with the HTML boolean attribute `jade-region-drag` and exclude interactive elements inside them with `jade-region-no-drag` (injected automatically at runtime — no script required).
+Windows embeds the target DLL, but still needs WebView2 Runtime. On Linux the loader checks `JADEVIEW_LIBRARY`, then the executable's directory, then the system loader. Do not mix an older native runtime with the new ABI.
