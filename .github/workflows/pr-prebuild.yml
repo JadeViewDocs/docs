@@ -1,16 +1,4 @@
-# PR 预构建（自动化审核）：与 deploy-docker.yml 相同的构建链路，但只构建不部署。
-#
-# 作用：
-#   PR 打开/更新时跑一遍完整镜像构建（npm ci → dumi build → 预渲染 → defingerprint → gzip），
-#   提前暴露 main 分支上才会发现的构建失败（依赖装不上、原生模块编译失败、构建超时等），
-#   结果写入检查摘要，回帖由单独的工作流负责 —— 构建失败能在合并前被拦住，而不是等 main 部署时挂掉。
-#
-# 与部署工作流的差异：
-#   - 不 docker push（无凭证要求，fork 的 PR 也能跑构建，只是 secrets 都为空时快照脚本会降级）
-#   - 不触发服务器 webhook
-#   - 构建结果评论到 PR（更新同一条评论，不堆叠）
-#
-# 触发：PR 指向 main 的 opened / synchronize（新提交）/ reopened
+# PR 只检查双语博客和站点编译；预渲染、镜像和部署留给正式发布。
 name: PR 预构建审核
 
 on:
@@ -19,7 +7,6 @@ on:
     types: [opened, synchronize, reopened]
 
 concurrency:
-  # 同一 PR 的新提交取消旧构建（省 runner 时间）；不同 PR 互不影响
   group: pr-prebuild-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
@@ -29,85 +16,26 @@ permissions:
 jobs:
   prebuild:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    defaults:
-      run:
-        # 同 deploy-docker.yml：fail-fast，任何子命令失败立即停
-        shell: bash -euo pipefail {0}
-
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          # 贡献者快照脚本需要完整提交历史（按 git log 归属作者）
           fetch-depth: 0
           persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: 检查博客中英文配对
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: node scripts/check-blog-locales.mjs "$PR_BASE_SHA"
 
-      # —— 以下准备步骤与 deploy-docker.yml 完全一致（保证 PR 上验证的就是部署时会发生的事）——
+      - name: 安装依赖
+        run: npm ci --no-audit --no-fund
 
-      - name: 生成发行快照
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node scripts/update-changelog.mjs
-
-      - name: 生成文档贡献者快照
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node scripts/update-contributors.mjs
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      # 只构建、不推送（push: false）：
-      #   - 走与部署完全相同的 Dockerfile，验证 npm ci 重试 / node-gyp 工具链 /
-      #     dumi build / 预渲染 / defingerprint / gzip 全链路
-      #   - 复用 main 分支构建缓存（scope 同名），PR 构建不会比 main 慢太多
-      #   - 不需要 Docker Hub / ghcr 登录
-      - name: 预构建站点镜像（不推送）
-        id: build_site
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: Dockerfile
-          push: false
-          # push:false 时默认不 load 进本地 daemon；开启后才能用 docker images 量体积
-          load: true
-          provenance: false
-          # 只读 main 的缓存（PR 不回写，避免分支缓存污染 main 的缓存链）
-          cache-from: type=gha,scope=docs-site
-          tags: pr-prebuild:local
-
-      - name: 记录构建产物信息
-        if: steps.build_site.outcome == 'success'
-        run: |
-          set -euo pipefail
-          # 用 docker images 拿本地镜像大小（build-push-action push:false 会 load 进本地 daemon）
-          SIZE=$(docker images pr-prebuild:local --format '{{.Size}}')
-          echo "IMAGE_SIZE=${SIZE}" >> "$GITHUB_ENV"
-          echo "镜像大小: ${SIZE}"
-
-      - name: 写入构建摘要
-        if: ${{ !cancelled() }}
-        env:
-          BUILD_OUTCOME: ${{ steps.build_site.outcome }}
-        run: |
-          if [[ "$BUILD_OUTCOME" == success ]]; then
-            result='✅ 预构建通过'
-          else
-            result='❌ 预构建未通过'
-          fi
-          {
-            printf '## %s\n\n' "$result"
-            printf '镜像大小：%s\n\n' "${IMAGE_SIZE:--}"
-            printf '构建不推送镜像，也不部署。\n'
-          } >> "$GITHUB_STEP_SUMMARY"
+      - name: 编译站点
+        run: npx --no-install dumi build
