@@ -4,124 +4,88 @@ order: 1
 
 # 快速开始
 
-## 环境要求
+使用 Go 1.23+。Windows 目标机需要 WebView2 Runtime；Linux 目标机需要匹配架构的 SO 和 GTK 3、WebKitGTK 4.1 等运行依赖。默认构建无需 C 编译器。
 
-- **Go 1.23+**
-- **Windows 10 / 11** + WebView2 Runtime（Win11 自带；Win10 用微软 Evergreen Bootstrapper 安装）
+## 创建项目
 
-构建机**只需 Go 工具链**——无需 MinGW / MSYS2，无需设置 `CC` / `CGO_ENABLED`。对应架构的 `JadeView.dll` 已用 `go:embed` 编进二进制，**无需随程序分发 DLL**。
+在新项目目录运行：
 
-## 安装
-
-```bash
-go get github.com/luoxueyousheng/JadeViewGo@latest
+```sh
+go mod init example.com/myapp
+go get github.com/luoxueyousheng/JadeViewGo/v3@v3.3.0
 ```
 
 ## 最小示例
+
+将下面的代码保存为 `main.go`：
 
 ```go
 package main
 
 import (
-    "fmt"
+    "encoding/json"
+    "log"
+    "runtime"
 
-    jadeview "github.com/luoxueyousheng/JadeViewGo"
+    jadeview "github.com/luoxueyousheng/JadeViewGo/v3"
 )
 
 func main() {
-    // 1. 注册事件（app-ready 必须在 Init 之前注册）
-    jadeview.On(jadeview.EventAppReady, func(windowID uint32, data string) string {
-        // windowID == 1 才表示初始化成功；0 = 失败，data 为错误描述
-        if windowID != 1 {
-            fmt.Println("初始化失败:", data)
+    runtime.LockOSThread()
+    if err := jadeview.Preload(); err != nil {
+        log.Fatal(err)
+    }
+    sub := jadeview.OnAppEvent(jadeview.EventTypeAll, func(event jadeview.TypedEvent) {
+        if event.Name != jadeview.EventAppReady {
+            return
+        }
+        var result struct{ OK bool }
+        if err := json.Unmarshal(event.Data, &result); err != nil || !result.OK {
+            log.Print(string(event.Data))
             jadeview.Exit()
-            return ""
+            return
         }
         opts := jadeview.DefaultWindowOptions()
-        opts.Title = "我的第一个 JadeView 应用"
-        opts.Width, opts.Height = 1024, 768
-        winID := jadeview.CreateWindow("https://example.com", 0, &opts, nil)
-        fmt.Println("窗口已创建:", winID)
-        return ""
+        opts.Title = "Hello JadeView"
+        if jadeview.CreateWindow("about:blank", 0, &opts, nil) == 0 {
+            jadeview.Exit()
+        }
     })
-    jadeview.On(jadeview.EventWindowAllClosed, func(uint32, string) string {
-        jadeview.Exit() // 所有窗口关闭后退出
-        return ""
-    })
-
-    // 2. 初始化应用
-    // Init(开发模式, 日志路径, 数据目录, 应用名, 应用签名, 单实例)
-    // 签名 ≥6 字符，建议反域名格式——JAPK 模式下它就是 JADE:// URL 的主机名
-    if !jadeview.Init(true, "", "", "my-app", "com.example.myapp", false) {
-        fmt.Println("Init 失败")
-        return
+    if sub == 0 {
+        log.Fatal("could not subscribe to app-ready")
     }
-
-    // 3. 启动消息循环（阻塞，直到退出）
+    if _, ok := jadeview.On(jadeview.EventWindowAllClosed, func(uint32, string) string {
+        jadeview.Exit()
+        return ""
+    }); !ok {
+        log.Fatal("could not subscribe to window-all-closed")
+    }
+    if !jadeview.Init(false, "", "", "my-app", "com.example.myapp", false) {
+        log.Fatal("JadeView initialization was rejected")
+    }
     jadeview.RunMessageLoop()
 }
 ```
 
-## 应用生命周期
+先注册 `app-ready` 再调用 `Init`。初始化是否成功由事件 JSON 的 `ok` 字段决定；来源 ID 是 `0`，不能拿它当 Window ID。`Init` 返回 `true`、`CreateWindow` 返回非零都仅表示请求受理。需要操作页面时，等对应 WebView 就绪或页面加载完成。
 
-1. **注册事件回调** — 用 `jadeview.On()` 注册 `EventAppReady` 等生命周期事件（**必须在 `Init` 之前**）
-2. **初始化** — 调用 `jadeview.Init()` 启动 JadeView 引擎
-3. **创建窗口** — 在 `app-ready` 回调中确认 `windowID == 1` 后调用 `jadeview.CreateWindow()`
-4. **消息循环** — 调用 `jadeview.RunMessageLoop()` 进入阻塞消息循环
-5. **退出** — 在 `window-all-closed` 回调中调用 `jadeview.Exit()` 结束循环
+## 构建与运行
 
-## 加载本地 HTML
-
-使用协议服务把本地目录映射为可访问的 URL，比 `file://` 更安全、与库同源（IPC 无跨域问题）：
-
-```go
-jadeview.On(jadeview.EventAppReady, func(windowID uint32, data string) string {
-    if windowID != 1 {
-        return ""
-    }
-    // hotReload=true：改动站点文件页面即时刷新（开发期好用）
-    baseURL, ok := jadeview.SetProtocolServicePath("C:/myapp/web", true)
-    if !ok {
-        jadeview.Exit()
-        return ""
-    }
-    // 返回的 URL 直接用于建窗导航
-    jadeview.CreateWindow(baseURL, 0, nil, nil)
-    return ""
-})
-```
-
-:::warning
-协议服务的站点目录**不要**与 `Init` 的数据目录相同或嵌套——库持续写数据会触发「写 → 热载刷新」死循环。
-:::
-
-## 构建与分发
+下面依次给出 Windows 和 Linux 本机命令。Windows 去掉 `-H=windowsgui` 可保留控制台；Linux 示例将与当前架构匹配的 SO 放在程序同目录。交叉编译时需明确设置 `GOOS`、`GOARCH`，并按目标架构选择 SO。
 
 ```powershell
-go build -o myapp.exe .                             # 控制台版（能看日志）
-go build -ldflags "-H windowsgui" -o myapp.exe .    # GUI 版（无 cmd 黑窗）
-
-# 交叉编译其它架构（纯 Go，任何机器上都行）
-$env:GOARCH="386";   go build -ldflags "-H windowsgui" -o myapp_x86.exe .
-$env:GOARCH="arm64"; go build -ldflags "-H windowsgui" -o myapp_arm64.exe .
+$env:CGO_ENABLED = '0'
+go build -trimpath -ldflags '-s -w -H=windowsgui' -o myapp.exe .
 ```
 
-产物是**单个 exe**。首次运行时 DLL 自动释放到 `%TEMP%\jadeview\` 下的内容寻址目录（多版本/多架构并存互不覆盖）；exe 同目录若放了 `JadeView.dll` 则优先使用（便于调试换库）。
+```sh
+CGO_ENABLED=0 go build -trimpath -ldflags '-s -w' -o myapp .
+go mod download github.com/luoxueyousheng/JadeViewGo/v3
+sdk_dir="$(go list -m -f '{{.Dir}}' github.com/luoxueyousheng/JadeViewGo/v3)"
+cp "$sdk_dir/lib/linux_$(go env GOARCH)/libJadeView.so" ./libJadeView.so
+./myapp
+```
 
-## 功能分区总览
+Linux 也可用 `JADEVIEW_LIBRARY` 指向 SO。Windows 同目录的旧 DLL 会覆盖内嵌 DLL；如报 ABI 不匹配，检查覆盖库是否为 JadeView 3.3（`0x00030004`）。
 
-SDK 是**单个 Go 包**（`jadeview`），按功能分区如下：
-
-| 分区 | 主要函数 |
-|------|----------|
-| 生命周期 | `Init` / `Version` / `RunMessageLoop` / `Exit` / `Preload` |
-| 窗口 | `CreateWindow` / `CreateBorderlessWindow` / `SetTitle` / `SetSize` / `Close` … |
-| WebView | `Navigate` / `Reload` / `GoBack` / `GoForward` / `ExecuteJavaScript` / `SetZoom` / DevTools |
-| 事件与 IPC | `On` / `Off` / `RegisterIPCHandler` / `SendIPCMessage` |
-| 对话框 | `ShowOpenDialog` / `ShowSaveDialog` / `ShowMessageBox`（含 `*Async` 异步版） |
-| 托盘 / 菜单 | `TrayCreate` / `TraySetMenu` / `MenuItemCreate` / `SetContextMenuItems` |
-| 通知 | `ShowNotification` |
-| YAML 存储 | `YAMLSet` / `YAMLGet` / `YAMLGetAll` / `YAMLKeys` … |
-| JAPK 资源包 | `LoadFromBytes` / `SetProtocolServicePath` |
-| 系统工具 | 剪贴板 / `GetPath` / 全局热键 / 开机自启 / URL Scheme / NTP … |
-| 枚举与常量 | `Theme` / `FrameStyle` / `Backdrop` / `Event*` 事件名常量 |
+要加载本地网页，在 `app-ready` 成功后用 `SetProtocolServicePath("./web", false)`，将返回 URL 传给 `CreateWindow`；站点目录不要与数据目录重叠。前端 IPC 见[进阶用法](/sdks/golang-sdk/advanced)。
