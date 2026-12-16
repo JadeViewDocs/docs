@@ -48,6 +48,11 @@ jobs:
         with:
           node-version: 20
 
+      - name: 检查博客中英文配对
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/check-blog-locales.mjs "$PR_BASE_SHA"
+
       # —— 以下准备步骤与 deploy-docker.yml 完全一致（保证 PR 上验证的就是部署时会发生的事）——
 
       - name: 生成发行快照
