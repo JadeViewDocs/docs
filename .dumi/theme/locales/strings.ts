@@ -14,6 +14,7 @@ const zh = {
     countSuffix: ' 篇', // {n} 篇
     sdk: {
       web: { title: 'Web SDK', desc: '前端 / JavaScript 集成' },
+      rust: { title: 'Rust SDK', desc: '用 Rust 开发 Windows 桌面应用' },
       py: { title: 'Python SDK', desc: 'Python 桌面应用开发' },
       go: { title: 'Golang SDK', desc: 'Go 封装，纯 Go 零依赖构建' },
       ey: { title: '易语言 SDK', desc: '易语言模块封装' },
@@ -178,6 +179,7 @@ int main() {
         title: 'SDK',
         items: [
           { title: 'Web SDK', url: '/sdks/web-sdk/quickstart', openExternal: false },
+          { title: 'Rust SDK', url: '/sdks/rust-sdk', openExternal: false },
           { title: 'Python SDK', url: '/sdks/python-sdk', openExternal: false },
           { title: '易语言 SDK', url: '/sdks/easy-language-sdk', openExternal: false },
           { title: '火山 SDK', url: '/sdks/voldp-sdk', openExternal: false },
@@ -388,6 +390,7 @@ const en: typeof zh = {
     countSuffix: ' docs', // {n} docs
     sdk: {
       web: { title: 'Web SDK', desc: 'Frontend / JavaScript integration' },
+      rust: { title: 'Rust SDK', desc: 'Build Windows desktop apps in Rust' },
       py: { title: 'Python SDK', desc: 'Python desktop app development' },
       go: { title: 'Golang SDK', desc: 'Go wrapper, pure-Go zero-dependency build' },
       ey: { title: 'E-Language SDK', desc: 'E-Language (易语言) module wrapper' },
@@ -548,6 +551,7 @@ int main() {
         title: 'SDK',
         items: [
           { title: 'Web SDK', url: '/sdks/web-sdk/quickstart', openExternal: false },
+          { title: 'Rust SDK', url: '/sdks/rust-sdk', openExternal: false },
           { title: 'Python SDK', url: '/sdks/python-sdk', openExternal: false },
           { title: 'E-Language SDK', url: '/sdks/easy-language-sdk', openExternal: false },
           { title: 'VolDP SDK', url: '/sdks/voldp-sdk', openExternal: false },

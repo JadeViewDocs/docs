@@ -43,8 +43,9 @@ const SECTIONS: { key: 'spec' | 'api' | 'v3api'; root: string; icon: () => React
 
 // 「SDKs」主路由下的 SDK 列表（title 走 useT 本地化）。
 // 图标与 JadeNavbar 下拉同源：有品牌 logo 的用彩色 SVG（public/sdklogo/），易语言/火山用品牌色字徽；
-const SDK_SECTIONS: { key: 'web' | 'py' | 'go' | 'ey' | 'vol'; root: string; entry?: string; bg?: string; icon: () => React.ReactNode }[] = [
+const SDK_SECTIONS: { key: 'web' | 'rust' | 'py' | 'go' | 'ey' | 'vol'; root: string; entry?: string; bg?: string; icon: () => React.ReactNode }[] = [
   { key: 'web', root: '/sdks/web-sdk', entry: '/sdks/web-sdk/quickstart', icon: () => <img alt="" height={15} src="/sdklogo/javascript.svg" width={15} /> },
+  { key: 'rust', root: '/sdks/rust-sdk', icon: () => <b style={{ fontSize: 11 }}>Rs</b> },
   { key: 'py', root: '/sdks/python-sdk', icon: () => <img alt="" height={15} src="/sdklogo/python.svg" width={15} /> },
   { key: 'go', root: '/sdks/golang-sdk', bg: '#007D9C', icon: () => <img alt="" height={15} src="/sdklogo/go.svg" width={15} /> },
   { key: 'ey', root: '/sdks/easy-language-sdk', icon: () => <b style={{ color: '#F97316', fontSize: 13 }}>易</b> },
