@@ -103,7 +103,7 @@ jadeui build --packager pyinstaller
 
 ```bash
 jadeui download
-jadeui download --build 26G02
+jadeui download --build 26L01
 jadeui download -a x64 --check
 ```
 
@@ -116,7 +116,7 @@ jadeui download -a x64 --check
 | `-d, --dir` | 安装目录 |
 | `--check` | 仅检查本机是否已有 DLL |
 
-自动更新只限同一 release tag 内的 build；不会跨到 `2.4` 等未适配版本。
+默认只查询 `v3.3.0` 标签下的构建；自动更新不跨标签。
 
 ### clean — 清理缓存
 

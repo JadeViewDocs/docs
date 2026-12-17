@@ -10,7 +10,7 @@ order: 1
 
 - Python 3.7+
 - Windows 10/11 + WebView2 Runtime
-- Windows 支持 x86 / x64 / arm64；官方 JadeView 暂未提供 Linux / macOS 原生库
+- Python SDK 当前支持 Windows x86 / x64 / arm64
 
 ## 安装
 
@@ -56,9 +56,9 @@ def on_ready():
 app.run()
 ```
 
-### 使用本地服务器
+### 加载本地网页
 
-通过 `LocalServer` 托管本地 Web 内容：
+通过 `LocalServer` 让 JadeView 用本地协议读取网页，不会监听 HTTP 端口：
 
 ```python
 from jadeui import JadeUIApp, Window, LocalServer
@@ -69,14 +69,14 @@ server = LocalServer()
 @app.on_ready
 def on_ready():
     # 启动本地服务器，托管 web 目录（默认）
-    url = server.start("myapp")
+    server.start("myapp")
     # 或指定目录: server.start("myapp", "./web")
     
     window = Window(
         title="My App",
         width=1024,
         height=768,
-        url=f"{url}/index.html"
+        url=server.get_url("index.html")
     )
     window.show()
 
@@ -109,47 +109,84 @@ window.run()
 ```
 
 :::success{title="提示"}
-`window.run()` 会自动检测当前目录下的 `web` 目录，启动本地服务器，并注册窗口操作处理器。适合快速开发简单应用。
+`window.run()` 会自动检测当前目录下的 `web` 目录，注册本地协议，并注册窗口操作处理器。适合快速开发简单应用。
 :::
 
 ### IPC 通信
 
-使用 `IPCManager` 实现 Python 后端与 Web 前端的双向通信：
+JadeView 3.3 不会自动注入 `window.jade`。以下示例适用于 PyPI 的 `jadeui==3.3.0`：把两段内容分别保存为 `app.py` 和 `web/index.html`，运行 `python app.py`。页面需能访问示例中的 Web SDK CDN。
+
+`app.py`:
 
 ```python
-from jadeui import JadeUIApp, Window, IPCManager
+from jadeui import IPCManager, JadeUIApp, LocalServer, Window
 
 app = JadeUIApp()
+server = LocalServer()
 ipc = IPCManager()
 
-# 注册 IPC 消息处理器
+
 @ipc.on("greet")
-def handle_greet(window_id, message):
-    print(f"收到消息: {message}")
-    # jade.invoke 会直接收到这个返回值
-    return f"Hello from Python! You said: {message}"
+def greet(window_id, message):
+    return f"你好, {message} (窗口 {window_id})"
+
 
 @app.on_ready
-def on_ready():
-    window = Window(title="IPC Demo", url="...")
-    window.show()
+def open_window():
+    server.start(root_path="web")
+    Window(title="IPC Demo", url=server.get_url("index.html")).show()
 
-app.initialize()
+
 app.run()
 ```
 
-前端 JavaScript 代码：
+`web/index.html`:
 
-```javascript
-// 发送消息到 Python，并等待返回值
-const result = await jade.invoke('greet', 'Hello from JavaScript!');
-console.log('收到响应:', result);
+```html
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>IPC 示例</title>
+<button id="greet" type="button">问候</button>
+<p id="result" role="status"></p>
+<script type="module">
+  import { jade } from "https://cdn.jsdelivr.net/npm/jadeview@1.1.0/index.js";
 
-// 接收 Python 主动推送
-jade.on('response', function(content) {
-    console.log('收到推送:', content);
-});
+  const result = document.querySelector("#result");
+  document.querySelector("#greet").addEventListener("click", async () => {
+    try {
+      result.textContent = await jade.invoke("greet", "JadeUI");
+    } catch (error) {
+      result.textContent = String(error);
+    }
+  });
+</script>
+</html>
 ```
+
+`ipc.on()` 回调默认收到父窗口 ID。窗口操作用这个 ID；向指定 WebView 主动推送，则用 `ipc.send_to_view(view.id, channel, message)`。
+
+### 一个窗口放两个 WebView
+
+`with_webview=False` 先创建空窗口，`window.add_webview()` 为它创建并挂载视图。下面是单独运行的示例：
+
+```python
+from jadeui import JadeUIApp, Window
+
+app = JadeUIApp()
+
+
+@app.on_ready
+def open_window():
+    window = Window(title="双 WebView", with_webview=False).show()
+    window.add_webview("https://example.com/?view=left", bounds=(0, 0, "50%", "100%"))
+    window.add_webview("https://example.com/?view=right", bounds=("50%", 0, "50%", "100%"))
+
+
+app.run()
+```
+
+这里演示的是**一步创建并挂载**。独立创建后再挂载的版本状态见 [API 参考](./reference/methods)。
 
 ### 使用路由系统
 

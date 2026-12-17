@@ -163,7 +163,7 @@ dist/
 
 ### Q: Does the SDK auto-upgrade JadeView?
 
-**A:** Only within the adapted release tag (for example builds under `v2.3.0`). It will not jump to `2.4` automatically.
+**A:** No. JadeUI 3.3.0 selects the newest matching native build under `v3.3.0` and falls back to `26L01` if no matching build is found.
 
 ### Q: How do I shrink the binary?
 

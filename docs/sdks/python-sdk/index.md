@@ -4,23 +4,23 @@ order: 0
 
 # 介绍
 
-JadeUI Python SDK 是一个用于 Python 开发桌面应用的库，提供了基于 JadeView WebView 技术的窗口管理、IPC 通信、系统集成和 Web 前端集成功能。当前文档对应 SDK **2.3.x**，对齐 JadeView **v2.3.0 (Build 26G02)**。
+JadeUI 是 JadeView 的 Python SDK，用 Python 编写桌面应用逻辑，用 HTML、CSS 和 JavaScript 构建界面。本文以已发布的 [`jadeui==3.3.0`](https://pypi.org/project/jadeui/3.3.0/) 为准，源码新增和还未发布的接口另有标注。
 
 ## 什么是 JadeUI Python SDK
 
-JadeUI Python SDK 是一套面向对象的 Python 库，为 Python 开发者提供了创建现代桌面应用的完整工具链。它基于 JadeView 的 WebView 技术，允许开发者使用 Python 作为后端，Web 技术（HTML/CSS/JavaScript）作为前端，快速构建跨平台桌面应用。
+JadeUI Python SDK 是一套面向对象的 Python 库，为 Python 开发者提供了创建现代桌面应用的完整工具链。它基于 JadeView 的 WebView 技术，允许开发者使用 Python 作为后端，Web 技术（HTML/CSS/JavaScript）作为前端，快速构建 Windows 桌面应用。
 
 ## 核心功能
 
 - **应用管理**：`JadeUIApp` 类提供应用生命周期管理
-- **窗口管理**：`Window` 类支持创建、配置和控制 WebView 窗口
+- **窗口管理**：`Window` 管理原生窗口，`WebView` 管理页面；一个窗口可挂多个视图
 - **IPC 通信**：`IPCManager` 类实现 Python 后端与 Web 前端的双向通信
-- **本地服务器**：`LocalServer` 类提供内置 HTTP 服务器用于托管 Web 内容
+- **本地页面**：`LocalServer` 通过 JadeView 本地协议托管目录或 JAPK 中的网页资源
 - **路由系统**：`Router` 类提供后端主导的路由系统，支持内置模板和自定义模板
 - **事件系统**：`EventEmitter` 类提供灵活的事件订阅和发布机制
 - **对话框与通知**：`Dialog`、`Notification` 封装系统文件对话框、消息框和桌面通知
 - **系统集成**：`Tray`、`HotKey`、`Clipboard`、`System` 支持托盘、全局热键、剪贴板、系统路径/显示器/版本信息
-- **YAML 存储**：`Storage` 封装 JadeView 2.3 的 YAML 持久化 API
+- **YAML 存储**：`Storage` 提供 YAML 持久化
 - **原生菜单**：`Menu.attach_context_menu` 绑定右键菜单（含 WebView2 native 项）
 - **窗口增强**：支持 DevTools、缩放、任务栏进度/闪烁、内容保护、窗口层级、跳过任务栏、不抢焦点和 HWND 反查
 - **CLI 工具链**：`jadeui init` / `run` / `doctor` / `japk` / `build` / `download` / `clean`，支持 `pyproject.toml` 项目约定
@@ -29,7 +29,7 @@ JadeUI Python SDK 是一套面向对象的 Python 库，为 Python 开发者提�
 
 JadeUI Python SDK 适用于以下场景：
 
-1. **桌面应用开发**：使用 Python 开发跨平台桌面应用
+1. **桌面应用开发**：使用 Python 开发 Windows 桌面应用
 2. **工具类应用**：创建具有现代 UI 的工具和实用程序
 3. **数据可视化**：结合 Web 技术展示 Python 处理的数据
 4. **原型开发**：快速构建应用原型和演示
@@ -74,14 +74,14 @@ JadeUI Python SDK 采用以下技术架构：
 - **操作系统**：Windows 10/11
 - **运行时**：Windows 需要 WebView2 Runtime
 - **Python 架构**：Windows 支持 x86 / x64 / arm64。SDK 会按当前 Python 解释器架构下载并加载匹配的 JadeView 原生库。
-- **暂不支持**：官方 JadeView 暂未提供 Linux 原生库（仍在开发中），当前 SDK 仅支持 Windows。
+- Python SDK 目前仅支持 Windows；JadeView 核心库的其他平台支持不等于 Python SDK 已适配。
 
 ## 版本与 DLL 更新规则
 
-JadeUI SDK 会自动下载已适配的 JadeView DLL。当前版本适配 `v2.3.0`，默认可在同一个 release tag 内选择最新 build，例如从 `26G02` 更新到同 tag 的后续修订号。
+JadeUI 3.3.0 对齐 JadeView 原生 `v3.3.0`（基准构建 `26L01`，ABI `0x00030004`）。下载器只查询该发行标签内匹配 Python 架构的构建；查不到时回退到 `26L01`。
 
 :::warning{title="兼容性边界"}
-自动更新只限同一 API 版本 / release tag 内的 build 修订号。类似 `2.2 -> 2.3`、`2.3 -> 2.4` 这类 minor/major 升级可能包含 ABI 或行为变化，需要 SDK 明确适配后再升级。
+不会自动跨发行标签升级，即使只改末位版本号。3.3 不再自动注入 `window.jade`，本地页面需自行引入 Web SDK。详见[快速开始](./quickstart)与 [API 参考](./reference/methods)。
 :::
 
 ## 安装方式

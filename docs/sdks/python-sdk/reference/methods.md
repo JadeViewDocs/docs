@@ -9,6 +9,18 @@ group:
 
 JadeUI Python SDK 提供了一套完整的 API 用于创建桌面应用。本文档详细介绍各个类和方法。
 
+## 版本状态
+
+以下已发布接口以 [`jadeui==3.3.0`](https://pypi.org/project/jadeui/3.3.0/) 为准，运行库 ABI 为 `0x00030004`。相同的 DLL ABI 不代表 PyPI 包已经包含后来合入的 Python 封装。
+
+| 状态 | Python API |
+| --- | --- |
+| 已发布 | `Window.add_webview()`、`WebView` 页面操作、默认父窗口 ID 的 IPC、结构化事件订阅 |
+| 已合入 SDK 源码，未随 3.3.0 发布 | `source_webview=True`、`System.register_resource_ex()` / `get_resource_delivery_mode()`、JAPK 挂载封装（[#5](https://github.com/HG-ha/Jadeui/pull/5)） |
+| 原生已支持，PyPI 暂无 | 独立创建 `create_webview` 和稍后挂载 `add_webview_to_window`。两者与一步完成的 `Window.add_webview()` 不同 |
+
+标为「SDK 源码」的接口要在包含相应变更的仓库检出目录运行 `python -m pip install -e .` 后使用。
+
 ## JadeUIApp
 
 主应用类，管理应用生命周期。采用单例模式。
@@ -468,6 +480,20 @@ window.set_backdrop(Backdrop.ACRYLIC)  # Acrylic 效果
 
 ### WebView 方法
 
+#### 多 WebView
+
+`window.add_webview(url="about:blank", *, bounds=None, settings=None) -> WebView` 会在已创建的窗口内新建并挂载视图。`bounds` 允许 `(x, y, width, height)`、同名键的字典或 `WebViewBounds`；省略时铺满。数字按像素解释，也可传 `"50%"` 等字符串。`settings` 可传 `WebViewSettings`；创建被拒绝时抛 `WindowCreationError`。
+
+`window.webviews` 列出窗口中的视图，`window.default_webview` 可能为 `None`。用 `window.set_default_webview(view)` 选择默认视图。`window.id` 和 `view.id` 不可互换；`view.parent_window_id` 可查到父窗口 ID。
+
+指定某个页面时用 `view.navigate()`、`view.evaluate()`、`view.set_bounds()`。这些方法返回 `Request`：`request.ok` 表示请求已受理，不代表完成。用 `await request` 或在不阻塞窗口及回调的代码里调用 `request.wait()`。
+
+#### 先创建、再挂载（未随 PyPI 3.3.0 发布）
+
+[原生 `create_webview`](/docs/v3api/page/webview-api) 先创建独立逻辑视图，挂载时才建立原生视图；`add_webview_to_window` 以已有 WebView ID 提交异步挂载请求。Python SDK 3.3.0 的 `Window.add_webview()` 不能挂载已有视图。需要这条路径的项目请使用包含补齐的源码，或等待新版 PyPI 包。
+
+在[包含补齐的源码](https://github.com/tuyangJs/Jadeui/commit/6e989ba09e18c77b2d36cd4e9d0c661bf375ef37)中，`WebView.create(url="about:blank", *, settings=None, dll=None)` 返回 `WebView`，`window.attach_webview(webview, *, bounds=None)` 返回 `Request`。`dll` 默认使用 SDK 当前加载的运行库。挂载被立即拒绝时抛 `WindowCreationError`；请求被接受后仍需查看最终结果。不要在原生回调内阻塞等待。
+
 #### load_url() / navigate()
 
 导航到 URL。
@@ -756,6 +782,12 @@ window.show()
 
 ---
 
+### 结构化事件订阅
+
+`window.on_page_loaded(callback)` 等兼容回调仍按父窗口派发，`on_page_loaded` 接收页面 URL。要区分页面实例，使用 `on_webview_event(view.id, event_type, callback)`；回调字典包含 `window_id`、`webview_id` 和 `data`。
+
+也可从 `jadeui` 导入 `on_app_event` 和 `on_window_event`。`event_type=0` 订阅全部类型；`EventSubscription.unsubscribe()` 返回 `True` 表示注销请求已提交，在途回调可能尚未退出。见 [事件类型](/docs/v3api/messaging/event-types)。
+
 ## IPCManager
 
 IPC 通信管理器，处理 Python 后端与 Web 前端的通信。
@@ -770,7 +802,7 @@ ipc = IPCManager()
 
 #### register_handler()
 
-注册消息处理器。
+注册消息处理器。第一个参数默认是父窗口 ID。**SDK 源码**支持 `source_webview=True`，此时改为实际发起调用的 WebView ID；PyPI 的 `jadeui==3.3.0` 不支持此关键字。
 
 ```python
 def handler(window_id: int, message: str) -> int:
@@ -783,11 +815,12 @@ ipc.register_handler("channel-name", handler)
 | 参数 | 类型 | 描述 |
 |------|------|------|
 | channel | str | 通道名称 |
-| handler | Callable | 处理函数 |
+| handler | Callable | 处理函数，参数为 `(source_id, message)` |
+| source_webview | bool | 仅 SDK 源码支持，默认 `False`；设为 `True` 使用来源 WebView ID |
 
 #### send()
 
-发送消息到窗口。
+发送消息到窗口的默认 WebView。
 
 ```python
 ipc.send(window_id, "channel-name", "message content")
@@ -798,6 +831,10 @@ ipc.send(window_id, "channel-name", "message content")
 | window_id | int | 目标窗口 ID |
 | channel | str | 通道名称 |
 | message | str | 消息内容 |
+
+#### send_to_view()
+
+`ipc.send_to_view(webview_id, channel, message)` 向指定视图主动发消息。`jade.invoke()` 的响应可直接从注册的处理器返回，不需要另外推送。
 
 #### remove_handler()
 
@@ -821,7 +858,7 @@ channels = ipc.list_handlers()
 
 #### @on()
 
-装饰器方式注册处理器。
+装饰器方式注册处理器，来源 ID 的规则与 `register_handler()` 相同。**SDK 源码**可用 `@ipc.on("greet", source_webview=True)`。
 
 ```python
 @ipc.on("greet")
@@ -835,7 +872,7 @@ def handle_greet(window_id, message):
 
 ## LocalServer
 
-本地 HTTP 服务器，用于托管 Web 内容。
+用 JadeView 的本地协议提供 Web 内容，不监听 HTTP 端口。
 
 ### 构造函数
 
@@ -851,7 +888,7 @@ server = LocalServer()
 
 ```python
 url = server.start(
-    app_name="myapp",    # 兼容保留，JadeView 2.x 底层不再使用
+    app_name="myapp",    # 兼容参数，不传给 JadeView 运行库
     root_path="./web",   # 静态根目录
     hot_reload=False,    # 是否启用热重载（JAPK 文件上会强制关闭）
     japk=None,           # 可选：.japk 路径（优先于 root_path）
@@ -872,7 +909,7 @@ print(f"服务器运行在: {url}")
 
 #### stop()
 
-停止服务器。
+清理 `LocalServer` 的 Python 状态；原生协议随应用退出关闭。
 
 ```python
 server.stop()
@@ -1366,11 +1403,29 @@ print(System.webview_version())
 | `System.get_file_icon(path, size=48, window_id=0, ttl_seconds=0)` | v2.3：提取文件/目录图标，返回 `jade://` URL |
 | `System.ntp_now(server=None)` | v2.3：获取 NTP UTC 毫秒时间戳，网络失败返回 `None` |
 
+### 资源投递（SDK 源码）
+
+`System.register_resource_ex(path, webview_id=0, ttl_seconds=None, mode="controlled")` 接收本地文件绝对路径。`"controlled"` 可用 `0` 作全局资源；默认有效期约 6 秒。`"native"` 要求 Windows、Ready 的私有 WebView、独占命名 Profile、`ttl_seconds=-1` 和硬链接支持。显式选择原生模式失败时返回 `None`，不自动回退。
+
+若要查询实际投递模式，用 `System.get_resource_delivery_mode(url, webview_id)`。用传入注册接口的同一个 WebView ID；查询原生模式不要阻塞 UI 线程。不再使用时用 `System.unregister_resource(url)`。详见[本地协议服务](/docs/v3api/resources/local-server-api)。
+
+---
+
+## JAPK
+
+让网页读取包内资源时，可用 `Window(...).run(japk="app.japk")`，无需文件系统挂载。
+
+按普通路径从 Python 宿主读取包内文件时，才需要 **SDK 源码**中的只读挂载封装。Windows 需 WinFsp 2.x；先调用 `Japk.mount_capabilities()` 并确认 `available` 为 `True`。
+
+初始化后，用 `Japk.register(path)` 登记、`Japk.mount(archive_id, mount_root=None)` 挂载，再用 `Japk.mount_root(mount_id)` 获取路径。读完关闭文件句柄，调用 `Japk.unmount(mount_id)`，再用 `Japk.unregister(archive_id)`。内存包用 `Japk.register_loaded()` 登记，挂载时必须指定 `mount_root`。
+
+`Japk.mount_state(mount_id)` 查询健康状态与打开句柄。登记或挂载失败会抛 `JapkError`。见 [JAPK 文档](/docs/v3api/resources/japk)。
+
 ---
 
 ## Menu
 
-原生右键菜单。推荐使用 `Menu.attach_context_menu`：在 `context-menu` 回调内才真正创建菜单项（符合官方流程）。
+原生右键菜单。`Menu.attach_context_menu()` 将声明式模板应用到窗口的默认 WebView。要配置其他视图，使用 `view.set_context_menu(items)`。
 
 ```python
 from jadeui import Menu, Window
