@@ -6,7 +6,7 @@ order: 3
 
 ## Two-way IPC with Go and the Web SDK
 
-Register the channel before loading the page. The first callback argument is a **WebView ID**. Use `WebViewParentWindow(webviewID)` before calling a window API. The Go fragment uses `encoding/json`, `log`, and the SDK; the JavaScript needs the `jadeview` npm package.
+Register the channel before loading the page. The first callback argument is a **WebView ID**. Use `GetWebViewParentWindow(webviewID)` before calling a window API. The Go fragment uses `encoding/json`, `log`, and the SDK; the JavaScript needs the `jadeview` npm package.
 
 ```go
 if !jadeview.RegisterIPCHandler("echo", func(webviewID uint32, data string) string {
@@ -35,13 +35,15 @@ To push from Go, call `SendIPCMessage(webviewID, "status", payloadJSON)`. Valida
 
 ## Events, threads, and asynchronous requests
 
-Use `On` / `Off` for named events, or `OnAppEvent`, `OnWindowEvent`, and `OnWebViewEvent` for structured events. `TypedEvent` is a Go-owned snapshot; use `Clone` for an independent copy. `UnsubscribeEvent` returns a request; once it completes, release it with `ReleaseRequest`. Do not wait synchronously for a callback to finish unsubscribing itself. To read native error details, perform the failed call and `LastError` on the same locked OS thread.
+Use `On` / `Off` for named events, or `OnAppEvent`, `OnWindowEvent`, and `OnWebViewEvent` for structured events. `TypedEvent` is a Go-owned snapshot; use `Clone` for an independent copy. `Off` submits removal and the SDK handles its request. To confirm removal, use `OffWait` for named events or `UnsubscribeEvent` for structured events. Poll the returned `RequestID` with `GetRequestResult` and release it with `ReleaseRequest`. Do not wait for this from inside the callback being removed. Read `LastError` on the same locked OS thread as the failed native call.
 
 ## Local pages, JAPK, and resources
 
 - For a local website directory, call `SetProtocolServicePath("./web", true)` after app readiness and open the returned URL. Use hot reload for development only. Keep website and application data directories separate.
 - For a signed JAPK, check the `LoadFromBytes(data)` status, then call `SetProtocolServicePath("", false)` to serve the loaded content. The package must pass native signature verification. A system mount uses `RegisterJAPK` or `RegisterLoadedJAPK` → `MountJAPK` → `UnmountJAPK` → `UnregisterJAPK`. Check `GetJAPKMountCapabilities` first. Windows requires WinFsp; Linux requires FUSE3.
 - To grant a view a file access URL, use `RegisterResourceEx`; inspect `GetResourceCapabilities` and `GetResourceDeliveryInfo` as needed. Call `UnregisterResource` when finished. Native delivery is only available on supported Windows environments.
+
+When loading a signed JAPK, subscribe to `EventJapkLoadSuccess` before starting the load if the UI needs a success notification.
 
 ## Runtime distribution
 

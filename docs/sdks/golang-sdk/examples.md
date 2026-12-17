@@ -6,7 +6,7 @@ order: 4
 
 ## 下载完整 v3 Go Playground
 
-从 [JadeViewGo v3.3.0 发行版](https://github.com/luoxueyousheng/JadeViewGo/releases/tag/v3.3.0) 下载 `jadeview-playground-go-v3.3.0-*`。这套 Go 宿主与 React 示例使用 Web SDK，并锁定 Go SDK `v3.3.0`。
+从 [JadeViewGo v3.3.2 发行版](https://github.com/luoxueyousheng/JadeViewGo/releases/tag/v3.3.2) 下载 `jadeview-playground-go-v3.3.2-*`。这套 Go 宿主与 React 示例使用 Web SDK，并锁定 Go SDK `v3.3.2`。
 
 | 系统 | 可选架构 | 启动 |
 | --- | --- | --- |
@@ -17,12 +17,12 @@ order: 4
 
 ## 执行脚本并读取结果
 
-这个 Go 辅助函数需要导入 `fmt`、`time` 和 SDK。先获取 `DefaultWebView(windowID)`，并等待其页面加载完成，再从非原生回调路径调用。`Message` 是序列化后的脚本结果；根据预期类型决定是否用 `encoding/json` 解码。超时返回并不意味着撤销了原生请求。
+这个 Go 辅助函数需要导入 `fmt`、`time` 和 SDK。先获取 `GetDefaultWebView(windowID)`，并等待其页面加载完成，再从非原生回调路径调用。`Message` 是序列化后的脚本结果；根据预期类型决定是否用 `encoding/json` 解码。超时返回并不意味着撤销了原生请求。
 
 ```go
 // Run only after the target page has loaded. This is a helper for the Go host.
 func evalTitle(viewID uint32) (string, error) {
-    id := jadeview.ExecuteJavaScript(viewID, "document.title")
+    id := jadeview.ExecuteWebViewScript(viewID, "document.title")
     if id == 0 {
         return "", fmt.Errorf("script request rejected")
     }
@@ -43,6 +43,21 @@ func evalTitle(viewID uint32) (string, error) {
         time.Sleep(20 * time.Millisecond)
     }
     return "", fmt.Errorf("script request timed out")
+}
+```
+
+导航或重载时，可调用 `NavigateWebView(viewID, url)` 或 `ReloadWebView(viewID)`，沿用相同的请求查询与释放流程。依赖 DOM 的代码仍应等目标页面加载完成。
+
+## 无边框窗口
+
+在应用就绪回调中设置 `NoFrame`，再将配置传给 `CreateWindow`。
+
+```go
+opts := jadeview.DefaultWindowOptions()
+opts.NoFrame = true
+windowID := jadeview.CreateWindow("about:blank", 0, &opts, nil)
+if windowID == 0 {
+    return
 }
 ```
 

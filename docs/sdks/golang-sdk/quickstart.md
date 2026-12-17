@@ -12,7 +12,7 @@ order: 1
 
 ```sh
 go mod init example.com/myapp
-go get github.com/luoxueyousheng/JadeViewGo/v3@v3.3.0
+go get github.com/luoxueyousheng/JadeViewGo/v3@v3.3.2
 ```
 
 ## 最小示例
@@ -67,7 +67,7 @@ func main() {
 }
 ```
 
-先注册 `app-ready` 再调用 `Init`。初始化是否成功由事件 JSON 的 `ok` 字段决定；来源 ID 是 `0`，不能拿它当 Window ID。`Init` 返回 `true`、`CreateWindow` 返回非零都仅表示请求受理。需要操作页面时，等对应 WebView 就绪或页面加载完成。
+先注册 `app-ready` 再调用 `Init`。初始化是否成功由事件 JSON 的 `ok` 字段决定；来源 ID 是 `0`，不能拿它当 Window ID。`Init` 返回 `true`、`CreateWindow` 返回非零都仅表示请求受理。需要操作页面时，用 `GetDefaultWebView(windowID)` 获取 WebView ID；执行脚本前先等页面加载完成。
 
 ## 构建与运行
 
@@ -86,6 +86,6 @@ cp "$sdk_dir/lib/linux_$(go env GOARCH)/libJadeView.so" ./libJadeView.so
 ./myapp
 ```
 
-Linux 也可用 `JADEVIEW_LIBRARY` 指向 SO。Windows 同目录的旧 DLL 会覆盖内嵌 DLL；如报 ABI 不匹配，检查覆盖库是否为 JadeView 3.3（`0x00030004`）。
+Linux 也可用 `JADEVIEW_LIBRARY` 指向 SO。Windows 同目录的旧 DLL 会覆盖内嵌 DLL；如报 ABI 不匹配，检查覆盖库是否为 配套的 JadeView 3.3.2 运行库（ABI `0x00030004`）。
 
 要加载本地网页，在 `app-ready` 成功后用 `SetProtocolServicePath("./web", false)`，将返回 URL 传给 `CreateWindow`；站点目录不要与数据目录重叠。前端 IPC 见[进阶用法](/sdks/golang-sdk/advanced)。
