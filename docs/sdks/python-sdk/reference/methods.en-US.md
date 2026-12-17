@@ -9,6 +9,18 @@ group:
 
 The JadeUI Python SDK provides a complete set of APIs for building desktop applications. This document describes each class and method in detail.
 
+## Version Status
+
+The released APIs below refer to [`jadeui==3.3.0`](https://pypi.org/project/jadeui/3.3.0/), which targets runtime ABI `0x00030004`. Sharing the same ABI does not mean the PyPI package contains Python APIs added later.
+
+| Status | Python API |
+| --- | --- |
+| Released | `Window.add_webview()`, `WebView` page operations, IPC with a parent window ID by default, and structured event subscriptions |
+| Merged into the SDK source, not in the 3.3.0 package | `source_webview=True`, `System.register_resource_ex()` / `get_resource_delivery_mode()`, and the JAPK mounting wrappers ([#5](https://github.com/HG-ha/Jadeui/pull/5)) |
+| Available natively, not in the PyPI package | Standalone creation (`create_webview`) and later attachment (`add_webview_to_window`). These are distinct from `Window.add_webview()`, which does both in one call |
+
+To use an API marked as SDK source, run `python -m pip install -e .` in a checkout containing the corresponding change.
+
 ## JadeUIApp
 
 The main application class, which manages the application lifecycle. It uses the singleton pattern.
@@ -468,6 +480,20 @@ The window must have `transparent=True` set in order to use backdrop effects.
 
 ### WebView Methods
 
+#### Multiple WebViews
+
+`window.add_webview(url="about:blank", *, bounds=None, settings=None) -> WebView` creates and mounts a new view in an existing window. Pass `(x, y, width, height)`, a dict with those keys, or `WebViewBounds`; omit it to fill the window. Numbers are interpreted as pixels, and strings such as `"50%"` are accepted. Set `settings` with `WebViewSettings`. If creation is rejected, the method raises `WindowCreationError`.
+
+`window.webviews` lists the window’s views, and `window.default_webview` can be `None`. Use `window.set_default_webview(view)` to select a default. `window.id` and `view.id` are not interchangeable; `view.parent_window_id` returns the parent ID.
+
+Use `view.navigate()`, `view.evaluate()`, and `view.set_bounds()` to target a specific page. These methods return a `Request`. `request.ok` means the runtime accepted the request, not that the operation finished. Use `await request` or call `request.wait()` outside the UI thread and native callbacks.
+
+#### Create Now, Attach Later (Not in PyPI 3.3.0)
+
+[Native `create_webview`](/docs/v3api/page/webview-api) creates a detached logical view and delays creation of the native view until attachment. `add_webview_to_window` files an asynchronous attachment request for an existing WebView ID. `Window.add_webview()` in Python SDK 3.3.0 cannot attach an existing view. Use a source checkout that includes the wrappers, or wait for an updated PyPI package.
+
+In a [checkout containing the wrappers](https://github.com/tuyangJs/Jadeui/commit/6e989ba09e18c77b2d36cd4e9d0c661bf375ef37), `WebView.create(url="about:blank", *, settings=None, dll=None)` returns a `WebView`, and `window.attach_webview(webview, *, bounds=None)` returns a `Request`. If omitted, `dll` uses the SDK runtime. Immediate rejection raises `WindowCreationError`. An accepted request still has a completion result. Do not block inside a native callback.
+
 #### load_url() / navigate()
 
 Navigates to a URL.
@@ -757,6 +783,12 @@ window.show()
 
 ---
 
+### Structured Event Subscriptions
+
+`window.on_page_loaded(callback)` and other compatibility handlers still dispatch to the parent window. `on_page_loaded` receives the page URL. To distinguish individual views, use `on_webview_event(view.id, event_type, callback)`. Its callback receives a dict with `window_id`, `webview_id`, and `data`.
+
+You can also import `on_app_event` and `on_window_event` from `jadeui`. `event_type=0` subscribes to all event types. A `True` return from `EventSubscription.unsubscribe()` means the unsubscription request was accepted; an in-flight callback may still finish. See [Event Types](/docs/v3api/messaging/event-types).
+
 ## IPCManager
 
 The IPC communication manager, which handles communication between the Python backend and the web frontend.
@@ -771,7 +803,7 @@ ipc = IPCManager()
 
 #### register_handler()
 
-Registers a message handler.
+Registers a message handler. The first callback argument is the parent window ID by default. With the **SDK source**, set `source_webview=True` to receive the originating WebView ID instead. PyPI’s `jadeui==3.3.0` does not accept this keyword.
 
 ```python
 def handler(window_id: int, message: str) -> int:
@@ -784,11 +816,12 @@ ipc.register_handler("channel-name", handler)
 | Parameter | Type | Description |
 |------|------|------|
 | channel | str | Channel name |
-| handler | Callable | Handler function |
+| handler | Callable | Handler taking `(source_id, message)` |
+| source_webview | bool | SDK source only, defaults to `False`. Set `True` for the originating WebView ID. |
 
 #### send()
 
-Sends a message to a window.
+Sends a message to the window’s default WebView.
 
 ```python
 ipc.send(window_id, "channel-name", "message content")
@@ -799,6 +832,10 @@ ipc.send(window_id, "channel-name", "message content")
 | window_id | int | Target window ID |
 | channel | str | Channel name |
 | message | str | Message content |
+
+#### send_to_view()
+
+`ipc.send_to_view(webview_id, channel, message)` pushes a message to a specific view. To reply to `jade.invoke()`, return a value from the registered handler instead.
 
 #### remove_handler()
 
@@ -822,7 +859,7 @@ channels = ipc.list_handlers()
 
 #### @on()
 
-Registers a handler using a decorator.
+Registers a handler using a decorator. The source ID follows the same rules as `register_handler()`. The **SDK source** also supports `@ipc.on("greet", source_webview=True)`.
 
 ```python
 @ipc.on("greet")
@@ -836,7 +873,7 @@ def handle_greet(window_id, message):
 
 ## LocalServer
 
-A local HTTP server used to host web content.
+Serves web content through JadeView’s local protocol without listening on an HTTP port.
 
 ### Constructor
 
@@ -852,7 +889,7 @@ Starts the server.
 
 ```python
 url = server.start(
-    app_name="myapp",    # Kept for compatibility; not used by JadeView 2.x
+    app_name="myapp",    # Kept for compatibility; not passed to the JadeView runtime
     root_path="./web",   # Static root
     hot_reload=False,    # Hot reload (forced off for .japk files)
     japk=None,           # Optional .japk path (overrides root_path)
@@ -873,7 +910,7 @@ print(f"Server running at: {url}")
 
 #### stop()
 
-Stops the server.
+Clears the Python `LocalServer` state. The native protocol stops when the application exits.
 
 ```python
 server.stop()
@@ -1367,11 +1404,29 @@ print(System.webview_version())
 | `System.get_file_icon(path, size=48, window_id=0, ttl_seconds=0)` | v2.3: extract a file/folder icon and return a `jade://` URL |
 | `System.ntp_now(server=None)` | v2.3: get an NTP UTC millisecond timestamp; returns `None` on network failure |
 
+### Resource Delivery (SDK Source)
+
+`System.register_resource_ex(path, webview_id=0, ttl_seconds=None, mode="controlled")` takes an absolute path to a local file. Controlled delivery accepts `0` for global resources. The default TTL is about six seconds. Native delivery requires Windows, a private ready WebView, a dedicated named profile, `ttl_seconds=-1`, and hard-link support. An explicit native request returns `None` on failure rather than falling back.
+
+Use `System.get_resource_delivery_mode(url, webview_id)` to check the actual mode. Pass the same WebView ID used at registration. Do not call this on the UI thread for native resources. Call `System.unregister_resource(url)` when finished. See [Local Protocol Service](/docs/v3api/resources/local-server-api) for details.
+
+---
+
+## JAPK
+
+To load packaged resources in the page, use `Window(...).run(japk="app.japk")`. It does not require a filesystem mount.
+
+To read packaged files from the Python host using normal filesystem paths, use read-only mounting in the **SDK source**. Windows requires WinFsp 2.x. First call `Japk.mount_capabilities()` and verify that `available` is `True`.
+
+After initialization, register with `Japk.register(path)`, mount with `Japk.mount(archive_id, mount_root=None)`, then look up the path with `Japk.mount_root(mount_id)`. Close open files before calling `Japk.unmount(mount_id)`, then call `Japk.unregister(archive_id)`. Use `Japk.register_loaded()` for an in-memory archive and pass an explicit `mount_root`.
+
+`Japk.mount_state(mount_id)` reports health and open handles. Registration or mounting errors raise `JapkError`. See the [JAPK docs](/docs/v3api/resources/japk).
+
 ---
 
 ## Menu
 
-Native context menus. Prefer `Menu.attach_context_menu`: items are created inside the `context-menu` callback (official flow).
+Native context menus. `Menu.attach_context_menu()` applies a declarative template to the window’s default WebView. For another view, call `view.set_context_menu(items)`.
 
 ```python
 from jadeui import Menu, Window

@@ -103,7 +103,7 @@ jadeui build --packager pyinstaller
 
 ```bash
 jadeui download
-jadeui download --build 26G02
+jadeui download --build 26L01
 jadeui download -a x64 --check
 ```
 
@@ -116,7 +116,7 @@ jadeui download -a x64 --check
 | `-d, --dir` | Install directory |
 | `--check` | Only check whether a DLL is already present |
 
-Auto-updates stay within the same release tag; they never jump to unadapted versions such as `2.4`.
+By default, the downloader checks builds under `v3.3.0` only. Automatic updates do not cross release tags.
 
 ### clean — clear caches
 

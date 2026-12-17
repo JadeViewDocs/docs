@@ -10,7 +10,7 @@ This guide will help you quickly understand how to use the JadeUI Python SDK to 
 
 - Python 3.7+
 - Windows 10/11 + WebView2 Runtime
-- Windows supports x86 / x64 / arm64; upstream JadeView does not ship Linux / macOS native libraries yet
+- The Python SDK currently supports Windows x86, x64, and ARM64
 
 ## Install
 
@@ -56,9 +56,9 @@ def on_ready():
 app.run()
 ```
 
-### Using a Local Server
+### Load Local Pages
 
-Host local web content through `LocalServer`:
+`LocalServer` serves content through JadeView’s local protocol. It does not listen on an HTTP port:
 
 ```python
 from jadeui import JadeUIApp, Window, LocalServer
@@ -69,14 +69,14 @@ server = LocalServer()
 @app.on_ready
 def on_ready():
     # Start the local server, hosting the web directory (default)
-    url = server.start("myapp")
+    server.start("myapp")
     # Or specify a directory: server.start("myapp", "./web")
     
     window = Window(
         title="My App",
         width=1024,
         height=768,
-        url=f"{url}/index.html"
+        url=server.get_url("index.html")
     )
     window.show()
 
@@ -109,47 +109,84 @@ window.run()
 ```
 
 :::success{title="Tip"}
-`window.run()` automatically detects the `web` directory under the current directory, starts the local server, and registers the window action handlers. It is suitable for quickly developing simple applications.
+`window.run()` automatically detects the `web` directory under the current directory, serves it through the local protocol, and registers the window action handlers. It is suitable for quickly developing simple applications.
 :::
 
 ### IPC Communication
 
-Use `IPCManager` to enable bidirectional communication between the Python backend and the web frontend:
+JadeView 3.3 does not inject `window.jade`. This example works with PyPI’s `jadeui==3.3.0`. Save the files as `app.py` and `web/index.html`, then run `python app.py`. The page needs access to the Web SDK CDN used below.
+
+`app.py`:
 
 ```python
-from jadeui import JadeUIApp, Window, IPCManager
+from jadeui import IPCManager, JadeUIApp, LocalServer, Window
 
 app = JadeUIApp()
+server = LocalServer()
 ipc = IPCManager()
 
-# Register IPC message handler
+
 @ipc.on("greet")
-def handle_greet(window_id, message):
-    print(f"Received message: {message}")
-    # jade.invoke receives this return value directly
-    return f"Hello from Python! You said: {message}"
+def greet(window_id, message):
+    return f"Hello, {message} (window {window_id})"
+
 
 @app.on_ready
-def on_ready():
-    window = Window(title="IPC Demo", url="...")
-    window.show()
+def open_window():
+    server.start(root_path="web")
+    Window(title="IPC Demo", url=server.get_url("index.html")).show()
 
-app.initialize()
+
 app.run()
 ```
 
-Frontend JavaScript code:
+`web/index.html`:
 
-```javascript
-// Send a message to Python and wait for the return value
-const result = await jade.invoke('greet', 'Hello from JavaScript!');
-console.log('Response received:', result);
+```html
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>IPC Example</title>
+<button id="greet" type="button">Greet</button>
+<p id="result" role="status"></p>
+<script type="module">
+  import { jade } from "https://cdn.jsdelivr.net/npm/jadeview@1.1.0/index.js";
 
-// Receive messages pushed from Python
-jade.on('response', function(content) {
-    console.log('Push received:', content);
-});
+  const result = document.querySelector("#result");
+  document.querySelector("#greet").addEventListener("click", async () => {
+    try {
+      result.textContent = await jade.invoke("greet", "JadeUI");
+    } catch (error) {
+      result.textContent = String(error);
+    }
+  });
+</script>
+</html>
 ```
+
+An `ipc.on()` handler receives the parent window ID by default. Use it for window operations. To push a message to a specific WebView, call `ipc.send_to_view(view.id, channel, message)`.
+
+### Put Two WebViews in One Window
+
+Use `with_webview=False` to create an empty window. Then call `window.add_webview()` to create and mount each view. Run this as a separate example:
+
+```python
+from jadeui import JadeUIApp, Window
+
+app = JadeUIApp()
+
+
+@app.on_ready
+def open_window():
+    window = Window(title="Two WebViews", with_webview=False).show()
+    window.add_webview("https://example.com/?view=left", bounds=(0, 0, "50%", "100%"))
+    window.add_webview("https://example.com/?view=right", bounds=("50%", 0, "50%", "100%"))
+
+
+app.run()
+```
+
+This example **creates and mounts** each view in one call. For the status of separate creation and attachment, see the [API Reference](./reference/methods).
 
 ### Using the Routing System
 
