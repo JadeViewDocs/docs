@@ -215,7 +215,7 @@ jade.on('push-demo', payload => console.log('host push:', payload));
 | Area | Entry | Key methods |
 |------|------|----------|
 | Lifecycle | `Jade.` | `初始化` / `运行消息循环` / `退出程序` / `取版本` |
-| Window creation | `Jade.` | `创建窗口` / `创建无边框窗口` / `置协议服务目录` |
+| Window creation | `Jade.` | `创建窗口` / `创建空窗口` / `置协议服务目录` |
 | WebView | `Jade.` | `导航到地址` / `执行脚本` / `置缩放比例` / `取URL` |
 | Events & IPC | `Jade.` | `订阅事件` / `置IPC频道回调` / `注册IPC通道` / `发送IPC消息` |
 | Dialogs / notifications | `Jade.` | `打开文件对话框` / `消息框` / `显示通知` (plus `_异步` variants) |
