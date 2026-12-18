@@ -129,13 +129,18 @@ Creates a standard WebView window (system title bar / frame, style configurable)
 | `初始缩放比例` | 小数 | Initial page zoom; 0 uses the default. |
 | `背景颜色` | 文本型 | WebView background; empty inherits the window. |
 
-### `创建无边框窗口`
+### Borderless windows
+
+Use the standard window creation API and set `边框风格` at creation. Use `取默认视图` when a page operation needs a WebView ID.
 
 ```wsv
-整数 创建无边框窗口 (地址, 视图设置, 启动画面, 窗口选项)
+变量 窗口选项 <类型 = JadeWindowOptions>
+窗口选项.宽度 = 1024
+窗口选项.高度 = 768
+窗口选项.边框风格 = 窗口边框样式.无边框
+变量 窗口ID <类型 = 整数>
+窗口ID = Jade.创建窗口 ("about:blank", 0, 窗口选项)
 ```
-
-Create a borderless window. Use `取默认视图 (窗口ID)` to get its WebView ID for page operations.
 
 ### `置协议服务目录`
 
@@ -357,7 +362,6 @@ Events are exposed as "defined events"; the receive method is named `JadeView_<e
 |------|----------|------|
 | `托盘交互事件` | 事件类型, 托盘ID | auto (types in the `托盘事件类型` constant class) |
 | `托盘菜单命令事件` | 托盘ID, 键名, 项目ID, 项目类型, 已选中, 风险项目 | auto |
-| `菜单事件回调` | 窗口ID, X坐标, Y坐标, 菜单场景, 默认菜单项列表, 数据 | **manual** (`订阅_视图事件.菜单事件`) |
 | `窗口菜单命令` | Source ID, JSON with `item_id` | | auto |
 | `视图菜单命令` | Source ID, JSON with `window_id`, `webview_id`, and `item_id` | | auto |
 | `全局热键` | 窗口ID, 热键ID, 修饰键, 虚拟键码 | auto |
@@ -585,7 +589,6 @@ Every fixed-value parameter has a constant class — no raw strings / numbers:
 | `托盘菜单项类型文本` | `.普通项` / `.子菜单` / `.分隔线` / `.分组` | `托盘菜单命令事件` item types |
 | `菜单类型` | 0 command / 1 submenu / 2 separator / 3 checkbox / 4 radio | Descriptor kind |
 | `菜单标志` | 1 disabled / 2 checked / 4 dangerous | Descriptor flags |
-| `右键菜单场景` | `.页面` / `.选中文本` / `.图片` / `.视频` / `.音频` | `菜单事件回调` scenes |
 | `热键功能键` | `.Alt` / `.Control` / `.Shift` / `.Win` | Hotkey modifiers (combine with `位或`) |
 | `路径常量` | `.用户主目录` / `.应用数据目录` / `.临时目录` / `.系统桌面` / `.下载目录` / `.应用日志目录` … | `取定义路径` |
 | `对话框属性` | `.允许选择文件` / `.允许选择文件夹` / `.允许多选` / `.显示隐藏文件` … | File-dialog properties |
