@@ -6,7 +6,7 @@ order: 4
 
 ## Download the full v3 Go Playground
 
-Download the appropriate `jadeview-playground-go-v3.3.0-*` asset from [JadeViewGo v3.3.0](https://github.com/luoxueyousheng/JadeViewGo/releases/tag/v3.3.0). The Go host and React frontend use the Web SDK and are built with Go SDK `v3.3.0`.
+Download the appropriate `jadeview-playground-go-v3.3.2-*` asset from [JadeViewGo v3.3.2](https://github.com/luoxueyousheng/JadeViewGo/releases/tag/v3.3.2). The Go host and React frontend use the Web SDK and are built with Go SDK `v3.3.2`.
 
 | System | Architectures | Launch |
 | --- | --- | --- |
@@ -17,12 +17,12 @@ Keep the packaged `web/` and `assets/` directories. Verify downloads against `SH
 
 ## Run a script and read its result
 
-This Go helper uses `fmt`, `time`, and the SDK. Start with `DefaultWebView(windowID)`, wait for the page to load, then call it outside a native callback. `Message` carries the serialized script result; decode it with `encoding/json` when needed. A local timeout does not cancel the native operation.
+This Go helper uses `fmt`, `time`, and the SDK. Start with `GetDefaultWebView(windowID)`, wait for the page to load, then call it outside a native callback. `Message` carries the serialized script result; decode it with `encoding/json` when needed. A local timeout does not cancel the native operation.
 
 ```go
 // Run only after the target page has loaded. This is a helper for the Go host.
 func evalTitle(viewID uint32) (string, error) {
-    id := jadeview.ExecuteJavaScript(viewID, "document.title")
+    id := jadeview.ExecuteWebViewScript(viewID, "document.title")
     if id == 0 {
         return "", fmt.Errorf("script request rejected")
     }
@@ -43,6 +43,21 @@ func evalTitle(viewID uint32) (string, error) {
         time.Sleep(20 * time.Millisecond)
     }
     return "", fmt.Errorf("script request timed out")
+}
+```
+
+To navigate or reload instead, submit `NavigateWebView(viewID, url)` or `ReloadWebView(viewID)` and use the same request lifecycle. For DOM-dependent code, wait for the target page to finish loading.
+
+## Frameless window
+
+In the app-ready handler, set `NoFrame` on the window options and pass them to `CreateWindow`.
+
+```go
+opts := jadeview.DefaultWindowOptions()
+opts.NoFrame = true
+windowID := jadeview.CreateWindow("about:blank", 0, &opts, nil)
+if windowID == 0 {
+    return
 }
 ```
 
