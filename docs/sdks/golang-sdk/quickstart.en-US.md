@@ -12,7 +12,7 @@ In a new project directory, run:
 
 ```sh
 go mod init example.com/myapp
-go get github.com/luoxueyousheng/JadeViewGo/v3@v3.3.0
+go get github.com/luoxueyousheng/JadeViewGo/v3@v3.3.2
 ```
 
 ## Minimal example
@@ -67,7 +67,7 @@ func main() {
 }
 ```
 
-Subscribe to `app-ready` before calling `Init`. Read the `ok` field from the event JSON to check initialization. The event source ID is `0`, not a Window ID. A successful `Init` return or a nonzero ID from `CreateWindow` means the request was accepted, not that the page is ready. Wait for WebView readiness or page load before interacting with the page.
+Subscribe to `app-ready` before calling `Init`. Read the `ok` field from the event JSON to check initialization. The event source ID is `0`, not a Window ID. A successful `Init` return or a nonzero ID from `CreateWindow` means the request was accepted, not that the page is ready. Use `GetDefaultWebView(windowID)` to get the WebView ID. Before executing scripts on the page, wait for the page to load.
 
 ## Build and run
 
@@ -86,6 +86,6 @@ cp "$sdk_dir/lib/linux_$(go env GOARCH)/libJadeView.so" ./libJadeView.so
 ./myapp
 ```
 
-Linux also accepts `JADEVIEW_LIBRARY` to override the SO location. On Windows, an older DLL next to the executable overrides the embedded copy; if loading reports an ABI mismatch, check that the override is a JadeView 3.3 DLL (`0x00030004`).
+Linux also accepts `JADEVIEW_LIBRARY` to override the SO location. On Windows, an older DLL next to the executable overrides the embedded copy; if loading reports an ABI mismatch, check that the override is the matching JadeView 3.3.2 runtime (ABI `0x00030004`).
 
 For local HTML, call `SetProtocolServicePath("./web", false)` after a successful `app-ready` event and pass the returned URL to `CreateWindow`. Keep the website and application data directories separate. See [Advanced Usage](/en-US/sdks/golang-sdk/advanced) for frontend IPC.

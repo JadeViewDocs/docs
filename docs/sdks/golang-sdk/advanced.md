@@ -6,7 +6,7 @@ order: 3
 
 ## 双向 IPC：Go 宿主与 Web SDK
 
-Go 宿主在页面加载前注册通道，回调的第一个参数是 **WebView ID**。需要操作窗口时，先调用 `WebViewParentWindow(webviewID)`。以下 Go 片段需导入 `encoding/json`、`log` 和 SDK；JS 片段需安装 `jadeview`。
+Go 宿主在页面加载前注册通道，回调的第一个参数是 **WebView ID**。需要操作窗口时，先调用 `GetWebViewParentWindow(webviewID)`。以下 Go 片段需导入 `encoding/json`、`log` 和 SDK；JS 片段需安装 `jadeview`。
 
 ```go
 if !jadeview.RegisterIPCHandler("echo", func(webviewID uint32, data string) string {
@@ -35,13 +35,15 @@ const unsubscribe = jade.on("status", value => console.log(value));
 
 ## 事件、线程与异步请求
 
-命名事件使用 `On` / `Off`，结构化事件使用 `OnAppEvent`、`OnWindowEvent`、`OnWebViewEvent`。`TypedEvent` 是 Go 管理的快照；需要独立数据时调用 `Clone`。`UnsubscribeEvent` 返回注销请求，查询完成后用 `ReleaseRequest` 释放；不要在回调内同步等待自身注销。需要原生错误详情时，在同一个锁定的 OS 线程上执行失败调用和 `LastError`。
+命名事件使用 `On` / `Off`，结构化事件使用 `OnAppEvent`、`OnWindowEvent`、`OnWebViewEvent`。`TypedEvent` 是 Go 管理的快照，可用 `Clone` 独立复制。`Off` 提交注销请求后由 SDK 清理；需要确认注销结果时，命名事件用 `OffWait`，结构化事件用 `UnsubscribeEvent`。对返回的 `RequestID` 调用 `GetRequestResult` 查询，完成后用 `ReleaseRequest` 释放。不要在被注销的回调里等待。函数失败时，在调用所在的锁定 OS 线程读取 `LastError`。
 
 ## 本地页面、JAPK 与资源
 
 - 直接加载本地网页目录：在应用就绪后调用 `SetProtocolServicePath("./web", true)`，用返回地址建窗；热重载只用于开发。协议目录不要包含或嵌套在应用数据目录中。
 - 加载签名 JAPK：先检查 `LoadFromBytes(data)` 的返回码，再用 `SetProtocolServicePath("", false)` 提供已加载内容。文件需要通过原生签名验证。系统挂载是另一套流程：`RegisterJAPK` 或 `RegisterLoadedJAPK` → `MountJAPK` → `UnmountJAPK` → `UnregisterJAPK`。先查询 `GetJAPKMountCapabilities`；Windows 使用 WinFsp，Linux 使用 FUSE3。
 - 给单个视图发放文件访问 URL：用 `RegisterResourceEx`，按需查询 `GetResourceCapabilities` 和 `GetResourceDeliveryInfo`；不再使用时调用 `UnregisterResource`。原生交付模式仅在支持的 Windows 环境可用。
+
+加载签名 JAPK 时，如果 UI 需要成功通知，可在发起加载前订阅 `EventJapkLoadSuccess`。
 
 ## 运行库分发
 
