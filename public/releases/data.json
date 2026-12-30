@@ -1,6 +1,15 @@
 {
-  "updated_at": "2026-12-29T23:00:56.158Z",
+  "updated_at": "2026-12-30T20:47:55.216Z",
   "releases": [
+    {
+      "tag_name": "v3.3.3",
+      "name": "v3.3.3 (Build 26L01)",
+      "published_at": "2026-12-30T17:04:56Z",
+      "prerelease": false,
+      "html_url": "https://github.com/JadeViewDocs/JadeView/releases/tag/v3.3.3",
+      "gitee_url": "https://gitee.com/ilinxuan/JadeView_library/releases/tag/v3.3.3",
+      "body": "## 菜单和样式\n\n- **大圆角菜单更协调：** Windows 上 16 JC 和 20 JC 的各级弹出菜单统一四边留白，文字、图标和快捷键不再贴边。悬停高亮与分隔线对齐，原有行高不变。\n\n## 优化\n\n- Windows 弹出菜单复用或滚动后，已移出菜单的项目不再持续触发重绘。可见项目的悬停过渡保持不变。\n- Windows 弹出菜单隐藏后释放图标纹理，减少反复打开不同菜单时的内存占用。\n- Windows 圆角窗口为激活和失焦两种阴影共用一张临时蒙版，减少创建阴影时的内存占用。\n- 大消息分片上传按剩余片数判断进度，拼接时释放共享锁，减少多个 WebView 同时上传时的等待。\n- Windows 调整窗口大小时，标题栏和阴影减少重复的尺寸查询与空绘制。没有 WebView 的窗口跳过网页布局，已有菜单仍随窗口调整。\n\n## 修复\n\n- Windows 右键子菜单现在沿用父菜单的圆角设置，不再出现一级、二级菜单圆角不一致。\n- 修复 Windows 上鼠标从菜单栏移到标题栏或网页后，菜单项仍保留悬停高亮的问题。\n- 修复多个 WebView 同时上传时，同号请求可能串包的问题。切换页面后立即释放旧分片占用的额度，命令或总片数不一致的请求会被拒绝。\n- 修复使用 GET 发送 IPC 消息时，中文命令或含 `?`、`#`、`/`、`%` 的命令无法正确匹配的问题。\n- 修复 Windows 上部分 `data:` 页面加载完成后，脚本仍在等待的问题。\n- 修复 Windows 上反复创建和销毁 WebView 或重启 GUI 线程时，COM 初始化计数未配对释放的问题。\n- 修复宿主回调未返回时 DLL 可能提前报告退出成功的问题。退出超时后可再次调用 `jadeview_exit_wait`，返回成功后再卸载或重新初始化。\n- 修复重新初始化时可能沿用旧回调的问题。应用重启后请重新注册事件、IPC 和网页权限回调。\n\n## 文件校验\n\n```\nfa72924ff685b52b3f1150f37cddf44783293dd84f95ae330ad4d11f9c21ca09  JadeView_win_x86_v3.3.3.26L01.zip\ne603b5c114b7715964eeff37b68bd7d45707e3e4089d6ac04498450cbd7f882b  JadeView_win_x64_v3.3.3.26L01.zip\n7ba0711018498302e967d7f13fa50356fead1ebe62c2b4d074f0ff9498a31f7b  JadeView_win_arm64_v3.3.3.26L01.zip\n5e8c327d33f17513755690377e478efa10167db7dadf02f896f65b526a3385b3  JadeView_linux_x64_v3.3.3.26L01.zip\n2383ae1bbb208ed87d3d158c841e657a77f3515536fb9e4c560aceec050428b7  JadeView_linux_arm64_v3.3.3.26L01.zip\n```\n"
+    },
     {
       "tag_name": "v3.3.2",
       "name": "v3.3.2 (Build 26L01)",
