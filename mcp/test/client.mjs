@@ -72,7 +72,7 @@ check(
 
 const byRepoPath = await client.callTool({
   name: 'get_doc',
-  arguments: { path: 'docs/docs/api/ipc-api.md' },
+  arguments: { path: 'docs/docs/v3api/messaging/ipc-api.md' },
 });
 check(
   'get_doc(repo path)',
@@ -81,7 +81,7 @@ check(
 
 const missing = await client.callTool({
   name: 'get_doc',
-  arguments: { path: '/docs/api/nonexistent' },
+  arguments: { path: '/docs/v3api/nonexistent' },
 });
 check('get_doc(missing) -> isError + suggestions', missing.isError === true);
 

@@ -72,7 +72,7 @@ Checks Python / arch, jadeui + JadeView DLL, Nuitka, PyInstaller, compilers, Nod
 
 ### japk — pack front-end assets
 
-Packs HTML/CSS/JS into a **plaintext ASAR-compatible** `.japk` (not a Python exe). See [JAPK](/docs/api/japk).
+Packs HTML/CSS/JS into a **plaintext ASAR-compatible** `.japk` (not a Python exe). See [JAPK](/docs/v3api/resources/japk).
 
 ```bash
 # Requires Node.js and: npm install -g @electron/asar

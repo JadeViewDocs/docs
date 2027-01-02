@@ -37,7 +37,7 @@ url = server.start("myapp", japk="dist/my-app.japk")
 ```
 
 :::info{title="Plaintext vs production"}
-`jadeui japk` produces an Electron ASAR-compatible plaintext package for development / internal tools. For signed and obfuscated production packages, use [JadePack](/jadepack). Format details: [JAPK](/docs/api/japk).
+`jadeui japk` produces an Electron ASAR-compatible plaintext package for development / internal tools. For signed and obfuscated production packages, use [JadePack](/jadepack). Format details: [JAPK](/docs/v3api/resources/japk).
 :::
 
 ## Host exe (`jadeui build`)
@@ -191,7 +191,7 @@ window = Window(disable_right_click=False, ...)
 ## Links
 
 - [CLI](./cli)
-- [JAPK](/docs/api/japk)
+- [JAPK](/docs/v3api/resources/japk)
 - [JadePack](/jadepack)
 - [Nuitka docs](https://nuitka.net/doc/user-manual.html)
 - [JadeUI GitHub](https://github.com/HG-ha/Jadeui)

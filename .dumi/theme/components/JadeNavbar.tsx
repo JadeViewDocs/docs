@@ -5,7 +5,7 @@
 import JadeDocBadge from './JadeDocBadge';
 import { createStyles } from 'antd-style';
 import { Link, useFullSidebarData, useLocation } from 'dumi';
-import { ArrowUpRight, BookOpen, Code2, Download, History, PanelsTopLeft } from 'lucide-react';
+import { ArrowUpRight, BookOpen, Code2, Download, PanelsTopLeft } from 'lucide-react';
 import { AnimatePresence, motion, usePresence, useReducedMotion } from 'motion/react';
 import { memo, useEffect, useId, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
@@ -83,11 +83,6 @@ const DOCS_SECTIONS = [
     key: 'v3api' as const,
     link: '/docs/v3api',
     icon: <Code2 size={18} />,
-  },
-  {
-    key: 'api' as const,
-    link: '/docs/api',
-    icon: <History size={18} />,
   },
 ];
 
@@ -217,11 +212,11 @@ export default memo(function JadeNavbar({ recentRelease }: { recentRelease?: str
   const sdkActive = matches(SDK_ROOT);
   const productsActive = ['/jadepack', '/jade-ec', '/showcase'].some((l) => matches(l));
 
-  // 「文档」项链接到 /docs/spec，但需在整个文档主路由（含 /docs/api 子分区）下都高亮。
+  // 「文档」项链接到 /docs/spec，但需在整个文档主路由（含 /docs/v3api 子分区）下都高亮。
   const itemActive = (link: string) =>
     link?.startsWith('/docs') ? matches('/docs') : matches(link);
 
-  // 某文档分区（/docs/spec、/docs/api）下的文档篇数 —— 作为大卡片右上角角标。
+  // 某文档分区（/docs/spec、/docs/v3api）下的文档篇数 —— 作为大卡片右上角角标。
   const countOf = (prefix: string) => {
     const entry: any = (fullSidebar as any)?.[prefix];
     const groups = Array.isArray(entry) ? entry : [];
@@ -236,7 +231,7 @@ export default memo(function JadeNavbar({ recentRelease }: { recentRelease?: str
 
   // 悬停某个带下拉的触发器：测量其所在胶囊底边 → 面板定位到「胶囊下方 12px」、并相对触发器水平居中。
   // 切换菜单时 active/coords 变化驱动面板滑动 + 内容交叉淡入（见下方共享面板）。
-  // 文档面板加入 v3 卡片后宽约 750px，居中到较窄视口时会被裁掉，故统一夹在视口内（左右各留 12px）。
+  // 文档面板较宽，居中到较窄视口时会被裁掉，故统一夹在视口内（左右各留 12px）。
   const place = (centerX: number, width: number) => {
     const max = Math.max(12, window.innerWidth - width - 12);
     return Math.round(Math.max(12, Math.min(centerX - width / 2, max)));

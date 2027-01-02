@@ -47,13 +47,13 @@ export function createMcpServer(store: DocStore, searcher: Searcher): McpServer 
       title: 'Read a full JadeView doc page',
       description:
         'Return the complete markdown of one documentation page. Accepts either a site route ' +
-        '(e.g. /docs/api/window-api) or a repo path (e.g. docs/api/window-api.md), as returned ' +
+        '(e.g. /docs/v3api/window/window-api) or a repo path (e.g. docs/docs/v3api/window/window-api.md), as returned ' +
         'by search_docs in the "path"/"url" fields.',
       inputSchema: {
         path: z
           .string()
           .min(1)
-          .describe('Route like /docs/api/window-api or repo path like docs/api/window-api.md'),
+          .describe('Route like /docs/v3api/window/window-api or repo path like docs/docs/v3api/window/window-api.md'),
       },
     },
     async ({ path: key }) => {

@@ -65,11 +65,12 @@ export default defineConfig({
   // 用 head 脚本在客户端把它改成中文，避免覆盖 SearchBar slot 引发 dev 的 'dumi' 解析报错。
   headScripts: [
     {
-      // 旧 URL 重定向：文档迁入 /docs 子路由后 /spec/* → /docs/spec/*、/v2api/* → /docs/api/*；
+      // 旧 URL 重定向：v2 API 已下线，/v2api/* 与 /docs/api/* → 对应 v3 页面（无对应页时回退 /docs/v3api）；
+      // 文档迁入 /docs 子路由后 /spec/* → /docs/spec/*；
       // SDK 分区迁入 /sdks 子路由后 /<sdk>/* → /sdks/<sdk>/*、/sdk → /sdks（支持 /en-US 前缀）。
       // 客户端早跳转（在 <head> 内、SPA 渲染前执行），保住旧书签 / 外链 / 搜索引擎收录不 404。
       content:
-        "(function(){if(typeof window==='undefined')return;var p=location.pathname,b='';if(p==='/en-US'||p.indexOf('/en-US/')===0){b='/en-US';p=p.slice(6)||'/';}if(p==='/sdks/web-sdk'||p==='/sdks/web-sdk/'||p==='/web-sdk'||p==='/web-sdk/'){location.replace(b+'/sdks/web-sdk/quickstart'+location.search+location.hash);return;}var m=[['/v2api','/docs/api'],['/spec','/docs/spec'],['/web-sdk','/sdks/web-sdk'],['/python-sdk','/sdks/python-sdk'],['/golang-sdk','/sdks/golang-sdk'],['/easy-language-sdk','/sdks/easy-language-sdk'],['/voldp-sdk','/sdks/voldp-sdk'],['/sdk','/sdks']];for(var i=0;i<m.length;i++){var o=m[i][0],n=m[i][1];if(p===o||p.indexOf(o+'/')===0){location.replace(b+n+p.slice(o.length)+location.search+location.hash);return;}}})();",
+        "(function(){if(typeof window==='undefined')return;var p=location.pathname,b='';if(p==='/en-US'||p.indexOf('/en-US/')===0){b='/en-US';p=p.slice(6)||'/';}if(p==='/sdks/web-sdk'||p==='/sdks/web-sdk/'||p==='/web-sdk'||p==='/web-sdk/'){location.replace(b+'/sdks/web-sdk/quickstart'+location.search+location.hash);return;}var v2={'context-menu-api':'/docs/v3api/menu/context-menu-api','context-menu-items':'/docs/v3api/menu/context-menu-items','dialog-api':'/docs/v3api/native/dialog-api','dialog-frontend-api':'/sdks/web-sdk/dialogs','event-types':'/docs/v3api/messaging/event-types','ipc-api':'/docs/v3api/messaging/ipc-api','jadepack':'/docs/v3api/resources/jadepack','japk-load-memory':'/docs/v3api/resources/japk-load-memory','japk':'/docs/v3api/resources/japk','javascript-api':'/docs/v3api/frontend/javascript-api','local-server-api':'/docs/v3api/resources/local-server-api','notification':'/docs/v3api/native/notification','permission-api':'/docs/v3api/page/permission-api','system-api':'/docs/v3api/system/system-api','theme-management':'/docs/v3api/window/window-appearance','tools-api':'/docs/v3api/system/tools-api','tray-api':'/docs/v3api/native/tray-api','webview-api':'/docs/v3api/page/webview-api','window-api':'/docs/v3api/window/window-api','window-styling':'/docs/v3api/frontend/window-styling','yaml-storage-api':'/docs/v3api/system/yaml-storage-api'};var r=null;if(p==='/v2api'||p.indexOf('/v2api/')===0)r=p.slice(6);else if(p==='/docs/api'||p.indexOf('/docs/api/')===0)r=p.slice(9);if(r!==null){var k=r;while(k.charAt(0)==='/')k=k.slice(1);while(k.length&&k.charAt(k.length-1)==='/')k=k.slice(0,k.length-1);k=k.toLowerCase();if(k.slice(-5)==='.html')k=k.slice(0,-5);location.replace(b+(v2[k]||'/docs/v3api')+location.search+location.hash);return;}var m=[['/spec','/docs/spec'],['/web-sdk','/sdks/web-sdk'],['/python-sdk','/sdks/python-sdk'],['/golang-sdk','/sdks/golang-sdk'],['/easy-language-sdk','/sdks/easy-language-sdk'],['/voldp-sdk','/sdks/voldp-sdk'],['/sdk','/sdks']];for(var i=0;i<m.length;i++){var o=m[i][0],n=m[i][1];if(p===o||p.indexOf(o+'/')===0){location.replace(b+n+p.slice(o.length)+location.search+location.hash);return;}}})();",
     },
     {
       content:
@@ -430,7 +431,7 @@ html[data-prefers-color='light'] .jade-capsule-header a.ant-btn:hover {
     // 去掉导航栏自动注入的「首页」项（lobehub StoreUpdater 默认会前置 getHomeNav）：
     // 点击左上角 Logo 已可回首页，无需再占一个导航位。
     hideHomeNav: true,
-    // 顶部导航：文档指南(/docs/spec) 与 API(/docs/api) 收纳进单一「文档」主入口（子路由）；
+    // 顶部导航：文档指南(/docs/spec) 与 API(/docs/v3api) 收纳进单一「文档」主入口（子路由）；
     //   「文档」内部的分区切换（文档指南 / API）由 Sidebar slot 顶部的分区按钮负责（见参考图）。
     // 注意：lobehub 主题导航为扁平 Tabs，不支持 children 下拉；SDKs 仍为单链接（指向 /sdks 总览）。
     nav: [
@@ -450,7 +451,7 @@ html[data-prefers-color='light'] .jade-capsule-header a.ant-btn:hover {
           title: '文档',
           items: [
             { title: '快速开始', url: '/docs/spec/quickstart' },
-            { title: 'API 参考', url: '/docs/api' },
+            { title: 'API 参考', url: '/docs/v3api' },
             { title: 'SDK 总览', url: '/sdks' },
           ],
         },

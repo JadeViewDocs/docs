@@ -42,7 +42,7 @@ const TOKEN = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '';
 
 // ---------- 文件扫描 / 路由 ----------
 
-/** 递归收集 docs 下所有 md，返回仓库相对路径（docs/docs/api/window-api.md 这种） */
+/** 递归收集 docs 下所有 md，返回仓库相对路径（docs/docs/v3api/index.md 这种） */
 function collectMdFiles(dir = DOCS_DIR) {
   const out = [];
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

@@ -1,5 +1,5 @@
 import { useNavigate, useSiteSearch } from 'dumi';
-import { BookOpen, Code2, History, Package, X } from 'lucide-react';
+import { BookOpen, Code2, Package, X } from 'lucide-react';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useLocaleBase } from '../locales/strings';
 import { Button } from './JadeLiquidControls';
@@ -10,7 +10,6 @@ const sections = [
   { value: 'guide', path: 'docs/spec', zh: '文档指南', en: 'Guide', icon: BookOpen },
   { value: 'sdks', path: 'sdks', zh: 'SDKs', en: 'SDKs', icon: Package },
   { value: 'v3', path: 'docs/v3api', zh: 'V3 API', en: 'V3 API', icon: Code2 },
-  { value: 'v2', path: 'docs/api', zh: 'V2 API', en: 'V2 API', icon: History },
 ];
 
 export default function JadeGlassSearch({ onClose }: { onClose: () => void }) {

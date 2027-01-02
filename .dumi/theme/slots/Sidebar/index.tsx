@@ -2,7 +2,7 @@ import { Glass } from '../../components/JadeLiquidSurface';
 import { createStyles } from 'antd-style';
 import { Link, useLocation } from 'dumi';
 import isEqual from 'fast-deep-equal';
-import { BookOpen, Code2, History, Library, Package, Search } from 'lucide-react';
+import { BookOpen, Code2, Library, Package, Search } from 'lucide-react';
 import { memo } from 'react';
 import JadeDocBadge from '../../components/JadeDocBadge';
 import { useT, useLocaleBase, localeHref } from '../../locales/strings';
@@ -35,10 +35,9 @@ const useStyles = createStyles(({ css, token }) => ({
 }));
 
 // 「文档」主路由下的子分区（title 走 useT 本地化；仅在 /docs/* 页面顶部展示切换）。
-const SECTIONS: { key: 'spec' | 'api' | 'v3api'; root: string; icon: () => React.ReactNode }[] = [
+const SECTIONS: { key: 'spec' | 'v3api'; root: string; icon: () => React.ReactNode }[] = [
   { key: 'spec', root: '/docs/spec', icon: () => <BookOpen size={16} /> },
   { key: 'v3api', root: '/docs/v3api', icon: () => <Code2 size={16} /> },
-  { key: 'api', root: '/docs/api', icon: () => <History size={16} /> },
 ];
 
 // 「SDKs」主路由下的 SDK 列表（title 走 useT 本地化）。

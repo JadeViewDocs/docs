@@ -78,7 +78,7 @@ JadeView 采用了异步设计架构：
 
 ## IPC 通信性能
 
-JadeView 2.4 在 Windows 上重新设计了 `send_ipc_message` 的大消息传输路径：小于 1 MiB 的消息优先使用 WebView2 `PostWebMessageAsString`，大于或等于 1 MiB 的消息优先使用 SharedBuffer；WebView2 不支持 SharedBuffer 时仍可回退到 `bulk_ref` 分片拉取。前端继续通过 [`jade.on`](/docs/api/javascript-api) 接收消息，业务接口不变。
+JadeView 2.4 在 Windows 上重新设计了 `send_ipc_message` 的大消息传输路径：小于 1 MiB 的消息优先使用 WebView2 `PostWebMessageAsString`，大于或等于 1 MiB 的消息优先使用 SharedBuffer；WebView2 不支持 SharedBuffer 时仍可回退到 `bulk_ref` 分片拉取。前端继续通过 [`jade.on`](/docs/v3api/frontend/javascript-api) 接收消息，业务接口不变。
 
 ### Python 压力测试说明
 

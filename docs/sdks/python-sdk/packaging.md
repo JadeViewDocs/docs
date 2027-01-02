@@ -37,7 +37,7 @@ url = server.start("myapp", japk="dist/my-app.japk")
 ```
 
 :::info{title="明文 vs 生产包"}
-`jadeui japk` 生成的是 Electron ASAR 兼容明文包，适合开发 / 内部工具。生产签名与混淆请使用 [JadePack](/jadepack)。通用格式说明见 [JAPK](/docs/api/japk)。
+`jadeui japk` 生成的是 Electron ASAR 兼容明文包，适合开发 / 内部工具。生产签名与混淆请使用 [JadePack](/jadepack)。通用格式说明见 [JAPK](/docs/v3api/resources/japk)。
 :::
 
 ## 宿主 exe（jadeui build）
@@ -191,7 +191,7 @@ window = Window(disable_right_click=False, ...)
 ## 参考链接
 
 - [CLI 工具](./cli)
-- [JAPK](/docs/api/japk)
+- [JAPK](/docs/v3api/resources/japk)
 - [JadePack](/jadepack)
 - [Nuitka 文档](https://nuitka.net/doc/user-manual.html)
 - [JadeUI GitHub](https://github.com/HG-ha/Jadeui)

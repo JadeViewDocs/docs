@@ -169,12 +169,12 @@ export default memo(function DocBreadcrumb() {
   const [, seg1, seg2] = route.split('/'); // seg1: docs | sdks；seg2: 分区
   if (seg1 !== 'docs' && seg1 !== 'sdks') return null;
 
-  const docsTitle = seg2 === 'spec' || seg2 === 'api' || seg2 === 'v3api'
+  const docsTitle = seg2 === 'spec' || seg2 === 'v3api'
     ? t.navbar.docsSections[seg2].title : t.nav.docs;
   const sdkKey = SDK_SECTIONS[seg2];
   const sdkTitle = sdkKey ? t.navbar.sdk[sdkKey].title : t.nav.sdks;
   const pageTitle = title || (seg1 === 'docs' ? docsTitle : sdkTitle);
-  const sectionPath = seg2 && (seg1 === 'docs' ? ['spec', 'api', 'v3api'].includes(seg2) : !!sdkKey) ? `/${seg1}/${seg2}` : undefined;
+  const sectionPath = seg2 && (seg1 === 'docs' ? ['spec', 'v3api'].includes(seg2) : !!sdkKey) ? `/${seg1}/${seg2}` : undefined;
   const rootPath = seg1 === 'docs' ? '/docs/spec' : '/sdks';
   const trail = [
     { path: rootPath, label: seg1 === 'docs' ? t.nav.docs : t.nav.sdks },

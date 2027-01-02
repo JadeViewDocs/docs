@@ -8,9 +8,9 @@ export type Lang = 'zh' | 'en';
 export interface Section {
   /** stable unique id, also the MiniSearch document id */
   id: string;
-  /** repo-relative source file, e.g. docs/api/window-api.md */
+  /** repo-relative source file, e.g. docs/docs/v3api/window/window-api.md */
   path: string;
-  /** site route, e.g. /docs/api/window-api (en gets /en-US prefix) */
+  /** site route, e.g. /docs/v3api/window/window-api (en gets /en-US prefix) */
   route: string;
   /** absolute doc url (baseUrl + route + #anchor) */
   url: string;
@@ -118,7 +118,7 @@ function splitSections(body: string): RawSection[] {
 }
 
 function fileToRoute(relPath: string, lang: Lang): string {
-  // relPath like: docs/api/window-api.md  or  docs/api/index.md
+  // relPath like: docs/docs/v3api/window/window-api.md  or  docs/docs/v3api/index.md
   let p = relPath.replace(/\\/g, '/').replace(/\.(en-US\.)?md$/i, '');
   p = p.replace(/\/index$/i, ''); // index page maps to its folder
   let route = '/' + p.replace(/^\/+/, '');
@@ -164,7 +164,7 @@ export async function buildIndex(docsDir: string, opts: BuildOptions = {}): Prom
       (typeof fm.group === 'object' ? fm.group?.title : (fm.group as string)) ?? '';
     const route = fileToRoute(rel, lang);
 
-    // package-relative content path (e.g. docs/api/window-api.md)
+    // package-relative content path (e.g. docs/docs/v3api/window/window-api.md)
     const repoPath = path.posix.join('docs', rel);
 
     pages.set(route, { path: repoPath, route, url: baseUrl + route, lang, pageTitle, group, raw: parsed.content });

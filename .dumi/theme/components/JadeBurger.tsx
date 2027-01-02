@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'dumi';
 import isEqual from 'fast-deep-equal';
-import { ArrowDownToLine, ArrowUpRight, BookOpen, ChevronDown, ChevronRight, Code2, Github, Grid2X2, History, ListTree, MenuIcon, Package, Terminal, type LucideIcon } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpRight, BookOpen, ChevronDown, ChevronRight, Code2, Github, Grid2X2, ListTree, MenuIcon, Package, Terminal, type LucideIcon } from 'lucide-react';
 import { memo, useState, type ReactNode } from 'react';
 // @ts-ignore Theme store has no declarations for this entry point.
 import { siteSelectors, useSiteStore } from 'dumi-theme-lobehub/dist/store';
@@ -12,7 +12,7 @@ import { NavGlass } from './JadeLiquidSurface';
 import { GlassTabs } from '../vendor/liquid-glass/glass-tabs';
 
 const sections = [['docs', BookOpen], ['sdks', Terminal], ['products', Package]] as const;
-const docSections = [['spec', BookOpen], ['v3api', Code2], ['api', History]] as const;
+const docSections = [['spec', BookOpen], ['v3api', Code2]] as const;
 const sdks = [['web','web-sdk','javascript.svg'], ['rust','rust-sdk','Rs'], ['py','python-sdk','python.svg'], ['go','golang-sdk','go.svg'], ['ey','easy-language-sdk','易'], ['vol','voldp-sdk','火']] as const;
 type Section = typeof sections[number][0];
 type SidebarPage = { title: string; link: string; frontmatter?: { sidebar_parent?: string; badge?: string } };

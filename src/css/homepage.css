@@ -602,7 +602,7 @@ body:has(.jv-lg-nav-panel[data-jv-nav-reveal]) header:has(> .jade-capsule-header
 .jv-nav-tile-copy { display:grid; gap:3px; min-width:0; }
 .jv-nav-tile-copy > strong { font-size:14px; font-weight:650; line-height:1.25; }
 .jv-nav-tile-copy > span { color:var(--jv-muted); font-size:12px; line-height:1.4; overflow-wrap:anywhere; }
-.jv-nav-tiles-docs { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.jv-nav-tiles-docs { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
 .jv-nav-tiles-docs > .jv-nav-tile {
   display:grid;
   grid-template-columns:1fr auto;

@@ -78,7 +78,7 @@ JadeView adopts an asynchronous design architecture:
 
 ## IPC Communication Performance
 
-JadeView 2.4 redesigns the Windows large-message path used by `send_ipc_message`. Messages smaller than 1 MiB prefer WebView2 `PostWebMessageAsString`; messages greater than or equal to 1 MiB prefer SharedBuffer. If SharedBuffer is unavailable, JadeView can still fall back to the `bulk_ref` chunk-fetch path. The renderer continues to receive messages through [`jade.on`](/docs/api/javascript-api), so the public application interface is unchanged.
+JadeView 2.4 redesigns the Windows large-message path used by `send_ipc_message`. Messages smaller than 1 MiB prefer WebView2 `PostWebMessageAsString`; messages greater than or equal to 1 MiB prefer SharedBuffer. If SharedBuffer is unavailable, JadeView can still fall back to the `bulk_ref` chunk-fetch path. The renderer continues to receive messages through [`jade.on`](/docs/v3api/frontend/javascript-api), so the public application interface is unchanged.
 
 ### Python Benchmark Disclosure
 

@@ -23,7 +23,6 @@ const zh = {
     docsSections: {
       spec: { title: '文档指南', desc: '入门教程、核心设计原理与程序发行行为。' },
       v3api: { title: 'v3 API', desc: 'JadeView 3.0 独立 API 文档，与 v2 不兼容。' },
-      api: { title: 'v2 API', desc: '窗口、WebView、IPC、原生 UI 等完整 C API 参考。' },
     },
     download: { title: 'SDK 下载中心', desc: '获取各端 SDK 安装包与历史版本' },
     products: {
@@ -47,10 +46,10 @@ const zh = {
     features: [
       { image: '🦀', title: 'Rust 核心', desc: '核心库采用 Rust 编写，内存安全、线程安全，杜绝空指针与数据竞争；约 3MB 运行时，完整启动仅需约 16ms。', link: '/docs/spec/behavior' },
       { image: '🌐', title: '跨平台 · 系统 WebView', desc: '一套代码同时支持 Windows 与 Linux，复用系统自带 WebView（Windows 上的 WebView2、Linux 上的 WebKitGTK），享受与系统浏览器同级别的安全更新与兼容性。', link: '/docs/spec/compatibility' },
-      { image: '🔗', title: 'C 语言 API', desc: '稳定的二进制接口（ABI），跨语言调用无性能损耗，接口向后兼容。', link: '/docs/api' },
+      { image: '🔗', title: 'C 语言 API', desc: '稳定的二进制接口（ABI），跨语言调用无性能损耗，接口向后兼容。', link: '/docs/v3api' },
       { image: '⚡', title: 'IPC 双向通信', desc: '前后端双向通信延迟低于 1ms、每秒 800+ 请求；jade.invoke / jade.on 高效互通。', link: '/docs/spec/ipc-communication' },
       { image: '🧩', title: 'MCP 协议支持', desc: '基于 Model Context Protocol 标准，支持 AI 模型直接调用 JadeView API，实现智能体驱动的桌面应用开发。', link: '/docs/spec/mcp' },
-      { image: '🔒', title: '资源安全 · JAPK', desc: 'JAPK 资源包支持代码混淆、AES-256-GCM 加密与 Ed25519 签名，可内存载入、无需落地磁盘。', link: '/docs/api/japk' },
+      { image: '🔒', title: '资源安全 · JAPK', desc: 'JAPK 资源包支持代码混淆、AES-256-GCM 加密与 Ed25519 签名，可内存载入、无需落地磁盘。', link: '/docs/v3api/resources/japk' },
     ],
     bentoTitle: '快速上手',
     bentoSub: '用熟悉的 C 接口，几分钟跑起第一个 WebView 窗口。',
@@ -243,7 +242,7 @@ int main() {
       note: '按月付费 · Windows 10 / 11 · NSIS 安装包',
       actions: [
         { text: '下载 JadePack', link: 'https://store.jade.run/downloads/jadepack/latest', external: true, primary: true },
-        { text: '查看接入文档', link: '/docs/api/jadepack' },
+        { text: '查看接入文档', link: '/docs/v3api/resources/jadepack' },
       ],
     },
     features: {
@@ -260,8 +259,8 @@ int main() {
       title: '与 JadeView 集成',
       sub: 'JadePack 产出的 JAPK 包通过 JadeView API 加载。',
       items: [
-        { code: 'set_protocol_service_path', title: '本地文件加载', desc: '注册本地 JAPK / 目录到自定义协议，拿到可直接打开的 URL', link: '/docs/api/japk' },
-        { code: 'JadeView_load_from_bytes', title: '从内存加载', desc: '直接从内存字节加载；签名包加载前用 set_public_key 设公钥', link: '/docs/api/japk-load-memory' },
+        { code: 'set_protocol_service_path', title: '本地文件加载', desc: '注册本地 JAPK / 目录到自定义协议，拿到可直接打开的 URL', link: '/docs/v3api/resources/japk' },
+        { code: 'JadeView_load_from_bytes', title: '从内存加载', desc: '直接从内存字节加载；签名包加载前用 set_public_key 设公钥', link: '/docs/v3api/resources/japk-load-memory' },
       ],
     },
     cta: {
@@ -399,7 +398,6 @@ const en: typeof zh = {
     docsSections: {
       spec: { title: 'Guide', desc: 'Getting-started tutorials, core design principles and release behavior.' },
       v3api: { title: 'v3 API', desc: 'Standalone JadeView 3.0 API reference; not compatible with v2.' },
-      api: { title: 'v2 API', desc: 'Complete C API reference: windows, WebView, IPC, native UI and more.' },
     },
     download: { title: 'SDK Download Center', desc: 'Get SDK installers and past versions for every platform' },
     products: {
@@ -422,10 +420,10 @@ const en: typeof zh = {
     features: [
       { image: '🦀', title: 'Rust Core', desc: 'The core library is written in Rust — memory-safe and thread-safe, eliminating null pointers and data races. ~3MB runtime, full startup in ~16ms.', link: '/docs/spec/behavior' },
       { image: '🌐', title: 'Cross-platform · System WebView', desc: 'One codebase for both Windows and Linux, reusing the system WebView (WebView2 on Windows, WebKitGTK on Linux) for browser-grade security updates and compatibility.', link: '/docs/spec/compatibility' },
-      { image: '🔗', title: 'C API', desc: 'A stable binary interface (ABI) with zero-overhead cross-language calls and backward-compatible APIs.', link: '/docs/api' },
+      { image: '🔗', title: 'C API', desc: 'A stable binary interface (ABI) with zero-overhead cross-language calls and backward-compatible APIs.', link: '/docs/v3api' },
       { image: '⚡', title: 'Two-way IPC', desc: 'Two-way front-end/back-end communication with sub-1ms latency and 800+ requests per second via jade.invoke / jade.on.', link: '/docs/spec/ipc-communication' },
       { image: '🧩', title: 'MCP Protocol Support', desc: 'Based on the Model Context Protocol standard, enabling AI models to directly invoke JadeView APIs for intelligent agent-driven desktop application development.', link: '/docs/spec/mcp' },
-      { image: '🔒', title: 'Asset Security · JAPK', desc: 'JAPK asset packages support code obfuscation, AES-256-GCM encryption and Ed25519 signing, and can be loaded in memory without touching disk.', link: '/docs/api/japk' },
+      { image: '🔒', title: 'Asset Security · JAPK', desc: 'JAPK asset packages support code obfuscation, AES-256-GCM encryption and Ed25519 signing, and can be loaded in memory without touching disk.', link: '/docs/v3api/resources/japk' },
     ],
     bentoTitle: 'Quick Start',
     bentoSub: 'Spin up your first WebView window in minutes using the familiar C API.',
@@ -614,7 +612,7 @@ int main() {
       note: 'Monthly subscription · Windows 10 / 11 · NSIS installer',
       actions: [
         { text: 'Download JadePack', link: 'https://store.jade.run/downloads/jadepack/latest', external: true, primary: true },
-        { text: 'Integration docs', link: '/docs/api/jadepack' },
+        { text: 'Integration docs', link: '/docs/v3api/resources/jadepack' },
       ],
     },
     features: {
@@ -631,8 +629,8 @@ int main() {
       title: 'Integrates with JadeView',
       sub: 'JAPK packages from JadePack load through the JadeView API.',
       items: [
-        { code: 'set_protocol_service_path', title: 'Load from a local file', desc: 'Register a local JAPK / directory to the custom protocol and get a ready-to-open URL', link: '/docs/api/japk' },
-        { code: 'JadeView_load_from_bytes', title: 'Load from memory', desc: 'Load straight from in-memory bytes; set a public key before loading signed packages', link: '/docs/api/japk-load-memory' },
+        { code: 'set_protocol_service_path', title: 'Load from a local file', desc: 'Register a local JAPK / directory to the custom protocol and get a ready-to-open URL', link: '/docs/v3api/resources/japk' },
+        { code: 'JadeView_load_from_bytes', title: 'Load from memory', desc: 'Load straight from in-memory bytes; set a public key before loading signed packages', link: '/docs/v3api/resources/japk-load-memory' },
       ],
     },
     cta: {

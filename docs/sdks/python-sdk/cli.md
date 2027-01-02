@@ -72,7 +72,7 @@ jadeui doctor
 
 ### japk — 打包前端资源
 
-将 HTML/CSS/JS 打成 **明文 ASAR 兼容** `.japk`（不是 Python exe）。官方说明见 [JAPK](/docs/api/japk)。
+将 HTML/CSS/JS 打成 **明文 ASAR 兼容** `.japk`（不是 Python exe）。官方说明见 [JAPK](/docs/v3api/resources/japk)。
 
 ```bash
 # 需已安装 Node.js，并执行: npm install -g @electron/asar
